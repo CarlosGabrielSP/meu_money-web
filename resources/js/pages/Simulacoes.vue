@@ -4,9 +4,11 @@ import { Minus, Plus, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import CampoSelecao from '@/components/CampoSelecao.vue';
+import NavegacaoMes from '@/components/NavegacaoMes.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { mesPorExtenso } from '@/lib/datas';
 import { centavosDe, formatarMoeda, mascararValor } from '@/lib/dinheiro';
 import { simulacoes } from '@/routes';
 
@@ -15,13 +17,14 @@ type Operacao = { id: number; valor: number };
 
 const props = defineProps<{
     carteiraId: number | null;
+    mes: string;
     carteiras: { id: number; nome: string }[];
     saldos: Saldos | null;
 }>();
 
 const valor = ref('');
 const operacoes = ref<Operacao[]>([]);
-const carregandoCarteira = ref(false);
+const carregando = ref(false);
 let proximaOperacao = 1;
 
 const valorEmCentavos = computed(() => centavosDe(valor.value));
@@ -36,29 +39,35 @@ const opcoes = computed(() =>
 );
 
 const rotulos = [
-    { chave: 'atual', texto: 'Saldo atual' },
-    { chave: 'estimado', texto: 'Saldo estimado' },
+    { chave: 'estimado', texto: 'Saldo final' },
+    { chave: 'atual', texto: 'Saldo realizado' },
 ] as const;
 
-function trocarCarteira(id: number | null): void {
-    if (id === null || id === props.carteiraId) {
-        return;
-    }
-
+/**
+ * Reloads the base of another wallet or month; the operations stay and apply to the new base
+ * (RN-342, RN-346).
+ */
+function navegar(mudancas: { carteira?: number; mes?: string }): void {
     router.get(
         simulacoes.url(),
-        { carteira: id },
+        { carteira: props.carteiraId, mes: props.mes, ...mudancas },
         {
             preserveState: true,
             preserveScroll: true,
             onStart: () => {
-                carregandoCarteira.value = true;
+                carregando.value = true;
             },
             onFinish: () => {
-                carregandoCarteira.value = false;
+                carregando.value = false;
             },
         },
     );
+}
+
+function trocarCarteira(id: number | null): void {
+    if (id !== null && id !== props.carteiraId) {
+        navegar({ carteira: id });
+    }
 }
 
 function adicionarOperacao(sinal: 1 | -1): void {
@@ -79,12 +88,12 @@ function removerOperacao(id: number): void {
 </script>
 
 <template>
-    <Head title="Simulações" />
+    <Head title="Simulador" />
 
     <div class="mx-auto grid w-full max-w-5xl gap-4 p-4 md:gap-6 md:p-6">
         <header class="flex items-center justify-between gap-3">
             <h1 class="font-display text-2xl font-semibold tracking-tight">
-                Simulações
+                Simulador
             </h1>
             <BotaoPrivacidade />
         </header>
@@ -103,14 +112,20 @@ function removerOperacao(id: number): void {
                     id="carteira-simulacao"
                     :model-value="carteiraId"
                     :opcoes="opcoes"
-                    :disabled="carregandoCarteira"
+                    :disabled="carregando"
                     @update:model-value="trocarCarteira"
                 />
             </div>
 
+            <NavegacaoMes
+                :mes="mes"
+                :disabled="carregando"
+                @navegar="(novo) => navegar({ mes: novo })"
+            />
+
             <section
                 aria-label="Comparação de saldos"
-                :aria-busy="carregandoCarteira"
+                :aria-busy="carregando"
                 aria-live="polite"
                 class="grid gap-5 rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm sm:grid-cols-2 md:p-6"
             >
@@ -141,6 +156,9 @@ function removerOperacao(id: number): void {
                         </div>
                     </dl>
                 </div>
+                <p class="text-sm text-saldo-foreground/75 sm:col-span-2">
+                    Até o fim de {{ mesPorExtenso(mes) }}
+                </p>
             </section>
 
             <div

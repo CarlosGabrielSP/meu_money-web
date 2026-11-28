@@ -320,3 +320,26 @@ it('saves a quick entry in the selected wallet with the edited description and a
         'executado' => false,
     ]);
 });
+
+it('RN-349 sends the pending shares dated before the current month', function () {
+    exemploSaldos($this->user, $this->carteira, $this->categoria);
+    foreach ([
+        ['2026-09-15', 'despesa', 10000],
+        ['2026-10-25', 'receita', 20000],
+        ['2026-10-31', 'despesa', 50000],
+    ] as [$data, $tipo, $valor]) {
+        lancamentoComCota($this->user, $this->carteira, $this->categoria, ['data' => $data, 'tipo' => $tipo, 'valor' => $valor], ['executado' => false]);
+    }
+
+    $this->actingAs($this->user)->get(route('home', ['carteira' => $this->carteira->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('saldos.pendentesAnteriores', -40000)
+            ->where('saldos.mes.estimado', 150000));
+});
+
+it('RN-349 sends no previous pending shares outside the current month', function (string $mes) {
+    lancamentoComCota($this->user, $this->carteira, $this->categoria, ['data' => '2026-09-15', 'valor' => 10000], ['executado' => false]);
+
+    $this->actingAs($this->user)->get(route('home', ['carteira' => $this->carteira->id, 'mes' => $mes]))
+        ->assertInertia(fn (Assert $page) => $page->where('saldos.pendentesAnteriores', null));
+})->with(['past' => '2026-10', 'future' => '2026-12', 'same month of another year' => '2025-11']);

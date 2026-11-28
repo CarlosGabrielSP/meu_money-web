@@ -1,13 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import {
-    ArrowLeft,
-    ChevronLeft,
-    ChevronRight,
-    ListChecks,
-    ListFilter,
-    Plus,
-} from '@lucide/vue';
+import { ArrowLeft, ListChecks, ListFilter, Plus } from '@lucide/vue';
 import { useIntersectionObserver } from '@vueuse/core';
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
@@ -34,12 +27,13 @@ import LancamentoFormulario from '@/components/lancamentos/LancamentoFormulario.
 import LancamentoItem from '@/components/lancamentos/LancamentoItem.vue';
 import LancamentoItemSimples from '@/components/lancamentos/LancamentoItemSimples.vue';
 import ParticipacaoFormulario from '@/components/lancamentos/ParticipacaoFormulario.vue';
+import NavegacaoMes from '@/components/NavegacaoMes.vue';
 import PerguntaModoSimples from '@/components/PerguntaModoSimples.vue';
 import TourTutorial from '@/components/TourTutorial.vue';
 import { Button } from '@/components/ui/button';
 import { useModoSimples } from '@/composables/useModoSimples';
 import { useNovoLancamento } from '@/composables/useNovoLancamento';
-import { deslocarMes, nomeDoMes } from '@/lib/datas';
+import { nomeDoMes } from '@/lib/datas';
 import { passosModoCompleto, passosModoSimples } from '@/lib/tutorial';
 import { home, tutorialVisto } from '@/routes';
 import { desagrupar } from '@/routes/grupos';
@@ -249,18 +243,6 @@ const opcoesCompartilhado: OpcaoSelecao<string>[] = [
     { valor: 'sim', rotulo: 'Sim' },
     { valor: 'nao', rotulo: 'Não' },
 ];
-
-const nomesDosMeses = Array.from({ length: 12 }, (_, indice) =>
-    new Intl.DateTimeFormat('pt-BR', { month: 'short' })
-        .format(new Date(2000, indice, 1))
-        .replace('.', ''),
-);
-
-function escolherAno(ano: string): void {
-    if (/^\d{4}$/.test(ano)) {
-        navegar({ mes: `${ano}-${props.mes.slice(5, 7)}` });
-    }
-}
 
 function limparFiltros(): void {
     navegar({ tipo: null, categoria: null, status: null, compartilhado: null });
@@ -543,64 +525,11 @@ onMounted(() => {
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2" data-tutorial="mes">
-                <div class="flex flex-wrap items-center gap-2">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Mês anterior"
-                        @click="navegar({ mes: deslocarMes(mes, -1) })"
-                    >
-                        <ChevronLeft />
-                    </Button>
-                    <span
-                        class="min-w-36 text-center font-display text-lg font-semibold"
-                    >
-                        {{ nomeDoMes(mes) }}
-                    </span>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Mês seguinte"
-                        @click="navegar({ mes: deslocarMes(mes, 1) })"
-                    >
-                        <ChevronRight />
-                    </Button>
-                </div>
-                <div class="ml-auto flex items-center gap-1">
-                    <CampoSelecao
-                        :model-value="mes.slice(5, 7)"
-                        :opcoes="
-                            nomesDosMeses.map((nome, indice) => ({
-                                valor: String(indice + 1).padStart(2, '0'),
-                                rotulo: nome,
-                            }))
-                        "
-                        rotulo="Mês"
-                        class="h-8 w-auto"
-                        @update:model-value="
-                            (numero) =>
-                                numero !== null &&
-                                navegar({ mes: `${mes.slice(0, 4)}-${numero}` })
-                        "
-                    />
-                    <label>
-                        <span class="sr-only">Ano</span>
-                        <input
-                            type="number"
-                            min="1000"
-                            max="9999"
-                            :value="mes.slice(0, 4)"
-                            class="h-8 w-20 rounded-md border bg-transparent px-2 text-sm"
-                            @change="
-                                escolherAno(
-                                    ($event.target as HTMLInputElement).value,
-                                )
-                            "
-                        />
-                    </label>
-                </div>
-            </div>
+            <NavegacaoMes
+                :mes="mes"
+                data-tutorial="mes"
+                @navegar="(novo) => navegar({ mes: novo })"
+            />
 
             <div
                 class="grid grid-cols-1 items-start gap-4"
@@ -627,6 +556,7 @@ onMounted(() => {
                             v-model="visaoSaldos"
                             :saldos="saldos"
                             :simples="modoSimples"
+                            :mes="mes"
                         />
                     </div>
                     <AtalhosLancamento

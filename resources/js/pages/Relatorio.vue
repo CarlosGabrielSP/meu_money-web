@@ -280,7 +280,7 @@ const ehCartao = computed(() => props.carteira.tipo === 'cartao');
             >
                 <BlocoRelatorio
                     titulo="Saldo por carteira"
-                    descricao="Saldo atual e estimado para o fim do mês"
+                    descricao="Saldo final e realizado de cada carteira"
                 >
                     <SaldosCarteiras
                         :carteiras="carteiras"

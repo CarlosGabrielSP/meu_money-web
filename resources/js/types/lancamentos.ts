@@ -263,6 +263,8 @@ export type SaldosInicio = {
     despesas: number;
     aReceber: number;
     aPagar: number;
+    /** A receber minus a pagar dated before the month; null outside the current month (RN-349). */
+    pendentesAnteriores?: number | null;
 };
 
 /** One pending share of the overdue or upcoming panel (RN-172, RN-173). */

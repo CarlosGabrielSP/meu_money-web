@@ -19,7 +19,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <!-- Every wallet with the current balance and the one estimated for the end of the month; the
+    <!-- Every common wallet with the final balance first and the realized one below (RN-348); the
          report's wallet is marked and tapping another switches the report (RN-186). -->
     <div class="grid gap-3">
         <ul class="grid gap-1">
@@ -48,11 +48,10 @@ const emit = defineEmits<{
                     >
                     <span class="grid shrink-0 text-right tabular-nums">
                         <span class="font-medium">{{
-                            formatarMoeda(carteira.atual)
+                            formatarMoeda(carteira.estimado)
                         }}</span>
                         <span class="text-xs text-muted-foreground"
-                            >previsto
-                            {{ formatarMoeda(carteira.estimado) }}</span
+                            >realizado {{ formatarMoeda(carteira.atual) }}</span
                         >
                     </span>
                 </button>

@@ -57,6 +57,37 @@ it('CA-218.2 CA-218.3 opens a delegated common wallet with its owner balances fo
     $this->assertDatabaseCount(Lancamento::class, 3);
 });
 
+it('RN-345 uses the balances accumulated until the end of the month in the URL', function (string $mes, int $atual, int $estimado) {
+    $this->travelTo(CarbonImmutable::parse('2026-11-21 10:00'));
+    $user = User::factory()->create();
+    $carteira = Carteira::factory()->for($user)->padrao()->create();
+    $categoria = Categoria::factory()->for($user)->create();
+
+    lancamentoComCota($user, $carteira, $categoria, ['tipo' => 'receita', 'data' => '2026-10-20', 'valor' => 10000], ['executado' => true]);
+    lancamentoComCota($user, $carteira, $categoria, ['tipo' => 'despesa', 'data' => '2026-11-24', 'valor' => 3000], ['executado' => false]);
+    lancamentoComCota($user, $carteira, $categoria, ['tipo' => 'despesa', 'data' => '2027-01-05', 'valor' => 2000], ['executado' => true]);
+
+    $this->actingAs($user)->get(route('simulacoes', ['carteira' => $carteira->id, 'mes' => $mes]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('mes', $mes)
+            ->where('saldos', ['atual' => $atual, 'estimado' => $estimado]));
+})->with([
+    'month before any entry' => ['2026-09', 0, 0],
+    'past month' => ['2026-10', 10000, 10000],
+    'future month' => ['2027-01', 8000, 5000],
+]);
+
+it('RN-345 opens on the current month when the month is missing or invalid', function (?string $mes) {
+    $this->travelTo(CarbonImmutable::parse('2026-11-21 10:00'));
+    $user = User::factory()->create();
+    Carteira::factory()->for($user)->padrao()->create();
+
+    $this->actingAs($user)->get(route('simulacoes', array_filter(['mes' => $mes])))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('mes', '2026-11'));
+})->with([null, '2026-13', 'abc']);
+
 it('CA-218.2 gives no access to another wallet, a pending delegation or a card', function (string $tipo) {
     $membro = User::factory()->create();
     $dono = User::factory()->create();

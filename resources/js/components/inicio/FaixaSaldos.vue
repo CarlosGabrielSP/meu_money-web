@@ -61,19 +61,20 @@ const visao = defineModel<VisaoSaldos>({ required: true });
                     >
                         {{ formatarMoeda(saldos.mes.estimado) }}
                     </strong>
+                    <!-- Final balance in both modes; the full one adds the realized (RN-348). -->
                     <span v-else class="ml-auto shrink-0 tabular-nums">
-                        <span class="text-saldo-foreground/75">Atual </span>
+                        <span class="text-saldo-foreground/75">Final </span>
                         <strong class="font-semibold">{{
-                            formatarMoeda(saldos.acumulado.atual)
+                            formatarMoeda(saldos.acumulado.estimado)
                         }}</strong>
                     </span>
                     <span
                         v-if="!simples && visao === 'acumulado'"
                         class="shrink-0 tabular-nums"
                     >
-                        <span class="text-saldo-foreground/75">Previsto </span>
+                        <span class="text-saldo-foreground/75">Realizado </span>
                         <strong class="font-semibold">{{
-                            formatarMoeda(saldos.acumulado.estimado)
+                            formatarMoeda(saldos.acumulado.atual)
                         }}</strong>
                     </span>
                 </template>

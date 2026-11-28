@@ -10,6 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { formatarMoeda } from '@/lib/dinheiro';
 import { primeiroAcesso } from '@/routes';
 
 const props = defineProps<{
@@ -39,7 +40,6 @@ function responder(modoSimples: boolean): void {
         },
     );
 }
-import { formatarMoeda } from '@/lib/dinheiro';
 </script>
 
 <template>
@@ -57,7 +57,7 @@ import { formatarMoeda } from '@/lib/dinheiro';
                 aria-hidden="true"
             >
                 <div class="flex justify-between">
-                    <span>Saldo atual</span>
+                    <span>Saldo realizado</span>
                     <span class="font-semibold">{{
                         formatarMoeda(700000)
                     }}</span>

@@ -2,9 +2,9 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeft } from '@lucide/vue';
 import { computed } from 'vue';
+import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import { coresCarteira } from '@/components/carteiras/aparencia';
 import { iconesCategoria } from '@/components/categorias/icones';
-import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { dataCompleta } from '@/lib/datas';

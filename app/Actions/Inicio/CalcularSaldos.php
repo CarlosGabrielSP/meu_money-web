@@ -69,4 +69,17 @@ class CalcularSaldos
             'aPagar' => $aPagar,
         ];
     }
+
+    /**
+     * What is still to receive minus what is still to pay with a date before the first day of the
+     * month (RN-349, DEC-110), with the composition of RN-169 and the linked cards' part (RN-226).
+     * It is "a receber" minus "a pagar" at the end of the previous month, because the card part
+     * is a state on a date (the last invoice due until then), not a sum of dated items.
+     */
+    public function pendentesAnteriores(User $user, Carteira $carteira, CarbonImmutable $mes): int
+    {
+        $anterior = $this->handle($user, $carteira, $mes->startOfMonth()->subMonth());
+
+        return $anterior['aReceber'] - $anterior['aPagar'];
+    }
 }

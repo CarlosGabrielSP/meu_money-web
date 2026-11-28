@@ -69,7 +69,7 @@ const itemSimulacoes = computed<NavItem>(() => {
     const carteira = page.props.carteira as CarteiraResumo | undefined;
 
     return {
-        title: 'Simulações',
+        title: 'Simulador',
         href: simulacoes(
             page.component === 'Inicio' && carteira?.tipo === 'comum'
                 ? { query: { carteira: carteira.id } }
@@ -81,7 +81,7 @@ const itemSimulacoes = computed<NavItem>(() => {
 
 /**
  * The simple mode keeps only Início, Adicionar, Relatório, Carteiras (to create a card, DEC-087) and
- * Recebidas and Simulações; the other pages stay reachable by address. Configurações is in the user menu, as in the
+ * Recebidas and Simulador; the other pages stay reachable by address. Configurações is in the user menu, as in the
  * full mode (RN-163, DEC-075).
  */
 const navSimples = computed<NavItem[]>(() => [

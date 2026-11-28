@@ -4,21 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Actions\Inicio\CalcularSaldos;
 use App\Enums\TipoCarteira;
+use App\Http\Requests\SimulacaoRequest;
 use App\Models\Carteira;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SimulacaoController extends Controller
 {
     /**
-     * Returns the current month's balances of an own or actively delegated common wallet (RN-341).
-     * Simulations run in the browser and this route only reads the data (RN-342).
+     * Returns the balances accumulated until the end of the chosen month of an own or actively
+     * delegated common wallet (RN-341, RN-345). The month comes from the URL with the validation of
+     * Início (EscolheMes). Simulations run in the browser and this route only reads the data (RN-342).
      */
-    public function __invoke(Request $request, CalcularSaldos $calcularSaldos): Response
+    public function __invoke(SimulacaoRequest $request, CalcularSaldos $calcularSaldos): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -45,12 +45,14 @@ class SimulacaoController extends Controller
                 ?? $carteiras->first();
         }
 
+        $mes = $request->mes();
         $saldos = $carteira === null
             ? null
-            : $calcularSaldos->handle($carteira->user, $carteira, CarbonImmutable::today()->startOfMonth())['acumulado'];
+            : $calcularSaldos->handle($carteira->user, $carteira, $mes)['acumulado'];
 
         return Inertia::render('Simulacoes', [
             'carteiraId' => $carteira?->id,
+            'mes' => $mes->format('Y-m'),
             'carteiras' => $carteiras->map(fn (Carteira $opcao): array => [
                 'id' => $opcao->id,
                 'nome' => $opcao->user_id === $user->id ? $opcao->nome : "{$opcao->nome} · de {$opcao->user->name}",

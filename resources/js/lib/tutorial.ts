@@ -26,7 +26,7 @@ export const passosModoCompleto: PassoTutorial[] = [
     { alvos: ['mes'], texto: textoMes },
     {
         alvos: ['saldos'],
-        texto: 'Saldo atual conta o que já foi pago ou recebido, e o trilho mostra o estimado para o fim do mês.',
+        texto: 'Saldo final é o que você terá no fim do mês com tudo o que lançou; o trilho mostra o que já foi realizado e o que falta receber e pagar.',
     },
     {
         alvos: ['adicionar'],
@@ -61,7 +61,7 @@ export const passosModoCompleto: PassoTutorial[] = [
 export const passosModoSimples: PassoTutorial[] = [
     {
         alvos: ['saldos'],
-        texto: 'Saldo atual é o que já foi pago e recebido; abaixo, os totais do mês.',
+        texto: 'Saldo final é o que você terá no fim do mês com tudo o que lançou; abaixo, o que já foi realizado e o que falta receber e pagar.',
     },
     { alvos: ['mes'], texto: textoMes },
     {

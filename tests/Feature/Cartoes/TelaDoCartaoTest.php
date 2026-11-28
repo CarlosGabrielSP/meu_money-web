@@ -447,3 +447,10 @@ it('RN-200 refuses leaving a split with the share in a closed invoice of the car
 
     expect($minha->fresh())->not->toBeNull();
 });
+
+it('RN-349 counts the unpaid part of an earlier invoice in the linked wallet', function () {
+    pagarNovembroCom(10000);
+    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00'));
+
+    inicioDe($this->x)->assertInertia(fn (Assert $page) => $page->where('saldos.pendentesAnteriores', -20000));
+});
