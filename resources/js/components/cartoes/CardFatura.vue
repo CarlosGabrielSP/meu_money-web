@@ -17,6 +17,10 @@ const props = defineProps<{
     simples: boolean;
     /** A member of the card pays only an invoice already stored (RN-316, RN-333). */
     membro?: boolean;
+    /** Real invoice under the total, when the Simulador has operations (RN-350). */
+    real?: FaturaDoMes | null;
+    /** The Simulador never writes: no "Pagar" and no date editing (RN-350). */
+    somenteLeitura?: boolean;
 }>();
 
 const pagando = ref(false);
@@ -35,6 +39,14 @@ const receitas = computed(
     () => props.fatura.receitas + props.fatura.receitasContatos,
 );
 const totalDaFatura = computed(() => compras.value - receitas.value);
+const totalReal = computed(() =>
+    props.real
+        ? props.real.compras +
+          props.real.comprasContatos -
+          props.real.receitas -
+          props.real.receitasContatos
+        : 0,
+);
 
 /** Balance of this cycle with the existing payment allocations (RN-343). */
 const saldoSoDestaFatura = computed(
@@ -61,7 +73,11 @@ const credito = computed(() => props.fatura.aPagar < 0);
             </p>
             <div class="ml-auto flex items-center gap-2">
                 <Button
-                    v-if="fatura.aPagar > 0 && !(membro && fatura.id === null)"
+                    v-if="
+                        !somenteLeitura &&
+                        fatura.aPagar > 0 &&
+                        !(membro && fatura.id === null)
+                    "
                     size="sm"
                     class="bg-saldo-foreground text-saldo hover:bg-saldo-foreground/90"
                     data-test="pagar-fatura"
@@ -91,6 +107,12 @@ const credito = computed(() => props.fatura.aPagar < 0);
         >
             {{ formatarMoeda(totalDaFatura) }}
         </p>
+        <p
+            v-if="real"
+            class="mt-1 text-sm text-saldo-foreground/75 tabular-nums"
+        >
+            Real {{ formatarMoeda(totalReal) }}
+        </p>
         <dl
             class="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 text-sm"
         >
@@ -114,7 +136,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
             </template>
             Vence {{ diaEMes(fatura.vencimento) }}
             <Button
-                v-if="!simples && fatura.editavel"
+                v-if="!simples && fatura.editavel && !somenteLeitura"
                 variant="ghost"
                 size="icon"
                 class="size-8 text-saldo-foreground hover:bg-saldo-foreground/10 hover:text-saldo-foreground"
@@ -162,6 +184,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
     </section>
 
     <PagarFaturaPainel
+        v-if="!somenteLeitura"
         v-model:open="pagando"
         :cartao-id="cartaoId"
         :cartao-nome="cartaoNome"
@@ -169,7 +192,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
         :hoje="hoje"
     />
     <DatasFaturaDialog
-        v-if="fatura.editavel"
+        v-if="fatura.editavel && !somenteLeitura"
         v-model:open="editandoDatas"
         :cartao-id="cartaoId"
         :fatura="fatura"

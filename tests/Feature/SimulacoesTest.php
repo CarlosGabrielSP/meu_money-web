@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Cartoes\AtribuirFaturas;
 use App\Enums\StatusMembro;
 use App\Models\Carteira;
 use App\Models\Categoria;
@@ -21,10 +22,10 @@ it('CA-218.1 opens the last common wallet or falls back to the default from a ca
         ->assertInertia(fn (Assert $page) => $page
             ->component('Simulacoes')
             ->where('carteiraId', $ultimaEhCartao ? $padrao->id : $ultima->id)
-            ->has('carteiras', $ultimaEhCartao ? 1 : 2));
+            ->has('carteiras', 2));
 })->with([false, true]);
 
-it('CA-218.2 CA-218.3 opens a delegated common wallet with its owner balances for the current month', function () {
+it('CA-218.2 CA-218.3 RN-350 opens a delegated common wallet with its owner balances for the current month', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-21 10:00'));
     $membro = User::factory()->create();
     $dono = User::factory()->create(['name' => 'Carlos']);
@@ -48,10 +49,13 @@ it('CA-218.2 CA-218.3 opens a delegated common wallet with its owner balances fo
             ->component('Simulacoes')
             ->where('carteiraId', $compartilhada->id)
             ->where('carteiras', [
-                ['id' => $compartilhada->id, 'nome' => 'Casa · de Carlos'],
-                ['id' => $propria->id, 'nome' => 'Minha carteira'],
+                ['id' => $cartao->id, 'nome' => 'Cartão · de Carlos', 'tipo' => 'cartao'],
+                ['id' => $compartilhada->id, 'nome' => 'Casa · de Carlos', 'tipo' => 'comum'],
+                ['id' => $propria->id, 'nome' => 'Minha carteira', 'tipo' => 'comum'],
             ])
-            ->where('saldos', ['atual' => 10000, 'estimado' => 7000]));
+            ->where('saldos.acumulado', ['estimado' => 7000, 'atual' => 10000])
+            ->where('saldos.pendentesAnteriores', 0)
+            ->where('fatura', null));
 
     expect($membro->fresh()->ultima_carteira_id)->toBe($propria->id);
     $this->assertDatabaseCount(Lancamento::class, 3);
@@ -71,7 +75,7 @@ it('RN-345 uses the balances accumulated until the end of the month in the URL',
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('mes', $mes)
-            ->where('saldos', ['atual' => $atual, 'estimado' => $estimado]));
+            ->where('saldos.acumulado', ['estimado' => $estimado, 'atual' => $atual]));
 })->with([
     'month before any entry' => ['2026-09', 0, 0],
     'past month' => ['2026-10', 10000, 10000],
@@ -88,12 +92,10 @@ it('RN-345 opens on the current month when the month is missing or invalid', fun
         ->assertInertia(fn (Assert $page) => $page->where('mes', '2026-11'));
 })->with([null, '2026-13', 'abc']);
 
-it('CA-218.2 gives no access to another wallet, a pending delegation or a card', function (string $tipo) {
+it('CA-218.2 gives no access to another wallet or a pending delegation', function (string $tipo) {
     $membro = User::factory()->create();
     $dono = User::factory()->create();
-    $carteira = $tipo === 'cartão'
-        ? cartaoDe($membro, 'Cartão')
-        : Carteira::factory()->for($dono)->create();
+    $carteira = Carteira::factory()->for($dono)->create();
 
     if ($tipo === 'pendente') {
         delegarCarteira($carteira, $membro, StatusMembro::Pendente);
@@ -101,19 +103,58 @@ it('CA-218.2 gives no access to another wallet, a pending delegation or a card',
 
     $this->actingAs($membro)->get(route('simulacoes', ['carteira' => $carteira->id]))
         ->assertNotFound();
-})->with(['alheia', 'pendente', 'cartão']);
+})->with(['alheia', 'pendente']);
 
-it('CA-218.2 shows an empty state when no common wallet is available', function () {
+it('CA-218.2 shows an empty state when no wallet is available', function () {
     $user = User::factory()->create();
-    cartaoDe($user, 'Cartão');
 
     $this->actingAs($user)->get(route('simulacoes'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('carteiraId', null)
             ->has('carteiras', 0)
-            ->where('saldos', null));
+            ->where('saldos', null)
+            ->where('fatura', null));
 });
+
+it('RN-350 opens a card with the invoice of its open month and no balances', function (?string $mes, string $esperado, int $compras) {
+    $this->travelTo(CarbonImmutable::parse('2026-11-21 10:00'));
+    $user = User::factory()->create();
+    Carteira::factory()->for($user)->padrao()->create();
+    $cartao = cartaoDe($user, 'Nubank');
+    $categoria = Categoria::factory()->for($user)->create();
+    $compra = lancamentoComCota($user, $cartao, $categoria, ['tipo' => 'despesa', 'data' => '2026-11-15', 'valor' => 5000]);
+    app(AtribuirFaturas::class)->porLancamentos([$compra->id], permitirFechadas: true);
+
+    $this->actingAs($user)->get(route('simulacoes', array_filter(['carteira' => $cartao->id, 'mes' => $mes])))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('carteiraId', $cartao->id)
+            ->where('mes', $esperado)
+            ->where('cartao', ['nome' => 'Nubank', 'autorDoEspelho' => null])
+            ->where('saldos', null)
+            ->where('fatura.compras', $compras));
+
+    $this->assertDatabaseCount(Lancamento::class, 1);
+})->with([
+    'open invoice month' => [null, '2026-12', 5000],
+    'month in the URL' => ['2027-01', '2027-01', 0],
+]);
+
+it('RN-350 sends the previous pending shares only in the current month', function (string $mes, ?int $pendentes) {
+    $this->travelTo(CarbonImmutable::parse('2026-11-21 10:00'));
+    $user = User::factory()->create();
+    $carteira = Carteira::factory()->for($user)->padrao()->create();
+    $categoria = Categoria::factory()->for($user)->create();
+    lancamentoComCota($user, $carteira, $categoria, ['tipo' => 'despesa', 'data' => '2026-10-10', 'valor' => 4000], ['executado' => false]);
+
+    $this->actingAs($user)->get(route('simulacoes', ['carteira' => $carteira->id, 'mes' => $mes]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('saldos.pendentesAnteriores', $pendentes));
+})->with([
+    'current month' => ['2026-11', -4000],
+    'next month' => ['2026-12', null],
+]);
 
 it('requires authentication to open simulations', function () {
     $this->get(route('simulacoes'))->assertRedirect(route('login'));

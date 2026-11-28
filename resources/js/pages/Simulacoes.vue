@@ -4,32 +4,56 @@ import { Minus, Plus, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import CampoSelecao from '@/components/CampoSelecao.vue';
+import CardFatura from '@/components/cartoes/CardFatura.vue';
+import CardSaldos from '@/components/inicio/CardSaldos.vue';
 import NavegacaoMes from '@/components/NavegacaoMes.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { mesPorExtenso } from '@/lib/datas';
+import { useModoSimples } from '@/composables/useModoSimples';
 import { centavosDe, formatarMoeda, mascararValor } from '@/lib/dinheiro';
 import { simulacoes } from '@/routes';
+import type { FaturaDoMes, SaldosInicio, VisaoSaldos } from '@/types';
 
-type Saldos = { atual: number; estimado: number };
+/** Positive is a simulated income ("Somar"), negative a simulated expense ("Subtrair") (RN-350). */
 type Operacao = { id: number; valor: number };
 
 const props = defineProps<{
     carteiraId: number | null;
     mes: string;
-    carteiras: { id: number; nome: string }[];
-    saldos: Saldos | null;
+    carteiras: { id: number; nome: string; tipo: string }[];
+    cartao: { nome: string; autorDoEspelho: string | null } | null;
+    saldos: SaldosInicio | null;
+    fatura: FaturaDoMes | null;
+    hoje: string;
 }>();
 
+const modoSimples = useModoSimples();
 const valor = ref('');
 const operacoes = ref<Operacao[]>([]);
 const carregando = ref(false);
+const visaoSaldos = ref<VisaoSaldos>('acumulado');
 let proximaOperacao = 1;
 
 const valorEmCentavos = computed(() => centavosDe(valor.value));
-const ajuste = computed(() =>
-    operacoes.value.reduce((total, operacao) => total + operacao.valor, 0),
+const receitasSimuladas = computed(() =>
+    operacoes.value.reduce(
+        (total, operacao) => total + Math.max(operacao.valor, 0),
+        0,
+    ),
+);
+const despesasSimuladas = computed(() =>
+    operacoes.value.reduce(
+        (total, operacao) => total + Math.max(-operacao.valor, 0),
+        0,
+    ),
+);
+const ajuste = computed(
+    () => receitasSimuladas.value - despesasSimuladas.value,
+);
+const simulando = computed(() => operacoes.value.length > 0);
+const disponivel = computed(
+    () => props.saldos !== null || props.fatura !== null,
 );
 const opcoes = computed(() =>
     props.carteiras.map((carteira) => ({
@@ -38,14 +62,55 @@ const opcoes = computed(() =>
     })),
 );
 
-const rotulos = [
-    { chave: 'estimado', texto: 'Saldo final' },
-    { chave: 'atual', texto: 'Saldo realizado' },
-] as const;
+/**
+ * A common wallet takes each operation as an executed entry of the shown month: it moves both
+ * accumulated balances, the month results and the month totals; pending amounts stay (RN-350).
+ */
+const saldosSimulados = computed<SaldosInicio | null>(() => {
+    const saldos = props.saldos;
+
+    if (saldos === null) {
+        return null;
+    }
+
+    return {
+        ...saldos,
+        acumulado: {
+            estimado: saldos.acumulado.estimado + ajuste.value,
+            atual: saldos.acumulado.atual + ajuste.value,
+        },
+        mes: {
+            estimado: saldos.mes.estimado + ajuste.value,
+            atual: saldos.mes.atual + ajuste.value,
+        },
+        receitas: saldos.receitas + receitasSimuladas.value,
+        despesas: saldos.despesas + despesasSimuladas.value,
+    };
+});
+
+/**
+ * A card takes each operation as an item of the shown invoice: an income lowers the total and
+ * what is to pay, a purchase raises them; payments and the previous balance stay (RN-350).
+ */
+const faturaSimulada = computed<FaturaDoMes | null>(() => {
+    const fatura = props.fatura;
+
+    if (fatura === null) {
+        return null;
+    }
+
+    return {
+        ...fatura,
+        compras: fatura.compras + despesasSimuladas.value,
+        receitas: fatura.receitas + receitasSimuladas.value,
+        aPagar: fatura.aPagar - ajuste.value,
+        aPagarAutor: fatura.aPagarAutor - ajuste.value,
+    };
+});
 
 /**
  * Reloads the base of another wallet or month; the operations stay and apply to the new base
- * (RN-342, RN-346).
+ * (RN-342, RN-346). A card opens on the month of its open invoice, as on Início (RN-350).
  */
 function navegar(mudancas: { carteira?: number; mes?: string }): void {
     router.get(
@@ -65,13 +130,19 @@ function navegar(mudancas: { carteira?: number; mes?: string }): void {
 }
 
 function trocarCarteira(id: number | null): void {
-    if (id !== null && id !== props.carteiraId) {
-        navegar({ carteira: id });
+    if (id === null || id === props.carteiraId) {
+        return;
     }
+
+    const cartao =
+        props.carteiras.find((carteira) => carteira.id === id)?.tipo ===
+        'cartao';
+
+    navegar(cartao ? { carteira: id, mes: undefined } : { carteira: id });
 }
 
 function adicionarOperacao(sinal: 1 | -1): void {
-    if (valorEmCentavos.value <= 0 || props.saldos === null) {
+    if (valorEmCentavos.value <= 0 || !disponivel.value) {
         return;
     }
 
@@ -99,10 +170,10 @@ function removerOperacao(id: number): void {
         </header>
 
         <p
-            v-if="!saldos"
+            v-if="!disponivel"
             class="rounded-2xl border border-dashed p-6 text-sm text-muted-foreground"
         >
-            Nenhuma carteira comum está disponível para simular.
+            Nenhuma carteira está disponível para simular.
         </p>
 
         <template v-else>
@@ -123,43 +194,28 @@ function removerOperacao(id: number): void {
                 @navegar="(novo) => navegar({ mes: novo })"
             />
 
-            <section
-                aria-label="Comparação de saldos"
-                :aria-busy="carregando"
-                aria-live="polite"
-                class="grid gap-5 rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm sm:grid-cols-2 md:p-6"
-            >
-                <div
-                    v-for="{ chave, texto } in rotulos"
-                    :key="chave"
-                    class="grid min-w-0 gap-2"
-                >
-                    <h2 class="text-sm font-medium">{{ texto }}</h2>
-                    <dl
-                        class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-end gap-3"
-                    >
-                        <div class="grid gap-0.5 text-saldo-foreground/75">
-                            <dt class="text-sm">Real</dt>
-                            <dd class="font-medium break-words tabular-nums">
-                                {{ formatarMoeda(saldos[chave]) }}
-                            </dd>
-                        </div>
-                        <div class="grid gap-0.5">
-                            <dt class="text-sm text-saldo-foreground/75">
-                                Simulado
-                            </dt>
-                            <dd
-                                class="font-display text-2xl font-semibold tracking-tight break-words tabular-nums lg:text-3xl"
-                            >
-                                {{ formatarMoeda(saldos[chave] + ajuste) }}
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-                <p class="text-sm text-saldo-foreground/75 sm:col-span-2">
-                    Até o fim de {{ mesPorExtenso(mes) }}
-                </p>
-            </section>
+            <!-- The Início card with the simulated values and the real highlight under it (RN-350). -->
+            <div :aria-busy="carregando" aria-live="polite">
+                <CardFatura
+                    v-if="faturaSimulada && fatura && cartao && carteiraId"
+                    :cartao-id="carteiraId"
+                    :cartao-nome="cartao.nome"
+                    :autor-do-espelho="cartao.autorDoEspelho"
+                    :fatura="faturaSimulada"
+                    :hoje="hoje"
+                    :simples="modoSimples"
+                    :real="simulando ? fatura : null"
+                    somente-leitura
+                />
+                <CardSaldos
+                    v-else-if="saldosSimulados"
+                    v-model="visaoSaldos"
+                    :saldos="saldosSimulados"
+                    :simples="modoSimples"
+                    :mes="mes"
+                    :real="simulando ? saldos : null"
+                />
+            </div>
 
             <div
                 class="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"
@@ -229,7 +285,7 @@ function removerOperacao(id: number): void {
                             class="flex items-center justify-between gap-2 px-3 py-1.5 text-sm"
                         >
                             <span class="text-muted-foreground">
-                                {{ operacao.valor > 0 ? 'Entrada' : 'Saída' }}
+                                {{ operacao.valor > 0 ? 'Receita' : 'Despesa' }}
                             </span>
                             <span class="ml-auto font-medium tabular-nums">
                                 {{ formatarMoeda(operacao.valor) }}

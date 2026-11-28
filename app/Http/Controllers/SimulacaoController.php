@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Cartoes\FaturaDoMes;
 use App\Actions\Inicio\CalcularSaldos;
 use App\Enums\TipoCarteira;
 use App\Http\Requests\SimulacaoRequest;
 use App\Models\Carteira;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,17 +16,18 @@ use Inertia\Response;
 class SimulacaoController extends Controller
 {
     /**
-     * Returns the balances accumulated until the end of the chosen month of an own or actively
-     * delegated common wallet (RN-341, RN-345). The month comes from the URL with the validation of
-     * Início (EscolheMes). Simulations run in the browser and this route only reads the data (RN-342).
+     * Data of the Início card for the chosen month of an own wallet or card (mirrors included) or
+     * of an actively delegated one (RN-341, RN-345, RN-350): the balances of a common wallet, with the
+     * earlier pending shares in the current month (RN-349), or the invoice of a card, which opens on
+     * the month of its open invoice (RN-223). Simulations run in the browser and this route only
+     * reads the data (RN-342).
      */
-    public function __invoke(SimulacaoRequest $request, CalcularSaldos $calcularSaldos): Response
+    public function __invoke(SimulacaoRequest $request, CalcularSaldos $calcularSaldos, FaturaDoMes $faturaDoMes): Response
     {
         /** @var User $user */
         $user = $request->user();
 
         $carteiras = Carteira::query()
-            ->where('tipo', TipoCarteira::Comum)
             ->where(fn (Builder $consulta) => $consulta
                 ->where('user_id', $user->id)
                 ->orWhereIn('id', $user->carteirasDelegadas()->select('carteiras.id')))
@@ -34,7 +37,8 @@ class SimulacaoController extends Controller
             ->get(['id', 'user_id', 'nome', 'tipo', 'padrao']);
 
         $informada = $request->query('carteira');
-        $proprias = $carteiras->where('user_id', $user->id);
+        $comuns = $carteiras->where('tipo', TipoCarteira::Comum);
+        $proprias = $comuns->where('user_id', $user->id);
 
         if (is_string($informada) && ctype_digit($informada)) {
             $carteira = $carteiras->find((int) $informada);
@@ -42,13 +46,18 @@ class SimulacaoController extends Controller
         } else {
             $carteira = $proprias->find($user->ultima_carteira_id)
                 ?? $proprias->firstWhere('padrao', true)
+                ?? $comuns->first()
                 ?? $carteiras->first();
         }
 
-        $mes = $request->mes();
-        $saldos = $carteira === null
-            ? null
-            : $calcularSaldos->handle($carteira->user, $carteira, $mes)['acumulado'];
+        $hoje = CarbonImmutable::today();
+        $noCartao = $carteira?->isCartao() ?? false;
+        $mes = match (true) {
+            $request->mesInformado() => $request->mes(),
+            $carteira !== null && $noCartao => $faturaDoMes->mesDaAberta($carteira, $hoje),
+            default => $hoje->startOfMonth(),
+        };
+        $dono = $carteira?->user;
 
         return Inertia::render('Simulacoes', [
             'carteiraId' => $carteira?->id,
@@ -56,8 +65,18 @@ class SimulacaoController extends Controller
             'carteiras' => $carteiras->map(fn (Carteira $opcao): array => [
                 'id' => $opcao->id,
                 'nome' => $opcao->user_id === $user->id ? $opcao->nome : "{$opcao->nome} · de {$opcao->user->name}",
-            ]),
-            'saldos' => $saldos,
+                'tipo' => $opcao->tipo->value,
+            ])->values(),
+            'cartao' => $carteira !== null && $noCartao ? [
+                'nome' => $carteira->nome,
+                'autorDoEspelho' => Carteira::autorDoEspelho($carteira->id),
+            ] : null,
+            'saldos' => $carteira === null || $dono === null || $noCartao ? null : [
+                ...$calcularSaldos->handle($dono, $carteira, $mes),
+                'pendentesAnteriores' => $mes->isSameMonth($hoje) ? $calcularSaldos->pendentesAnteriores($dono, $carteira, $mes) : null,
+            ],
+            'fatura' => $carteira !== null && $dono !== null && $noCartao ? $faturaDoMes->handle($dono, $carteira, $mes, $hoje) : null,
+            'hoje' => $hoje->toDateString(),
         ]);
     }
 }

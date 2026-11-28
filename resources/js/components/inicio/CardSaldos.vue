@@ -9,6 +9,8 @@ const props = defineProps<{
     simples: boolean;
     /** Shown month, "2026-11". */
     mes: string;
+    /** Real balances under the highlight, when the Simulador has operations (RN-350). */
+    real?: SaldosInicio | null;
 }>();
 
 const visao = defineModel<VisaoSaldos>({ required: true });
@@ -70,6 +72,12 @@ function largura(valor: number): string {
                 >
                     {{ formatarMoeda(saldos.acumulado.estimado) }}
                 </p>
+                <p
+                    v-if="real"
+                    class="text-sm text-saldo-foreground/75 tabular-nums"
+                >
+                    Real {{ formatarMoeda(real.acumulado.estimado) }}
+                </p>
             </div>
 
             <!-- Month track, full mode only (RN-175): from the realized balance to the final one;
@@ -129,6 +137,12 @@ function largura(valor: number): string {
                 >
                     {{ formatarMoeda(saldos.mes.estimado) }}
                 </p>
+                <p
+                    v-if="real"
+                    class="text-sm text-saldo-foreground/75 tabular-nums"
+                >
+                    Real {{ formatarMoeda(real.mes.estimado) }}
+                </p>
             </div>
 
             <!-- Month totals; the simple mode has no "Movimentação realizada no mês" (RN-344). -->
@@ -147,7 +161,7 @@ function largura(valor: number): string {
                 </div>
                 <div v-if="!simples" class="grid gap-0.5">
                     <dt class="text-saldo-foreground/75">
-                        Movimentação no mês
+                        Movimentação realizada no mês
                     </dt>
                     <dd class="font-medium tabular-nums">
                         {{ formatarMoeda(saldos.mes.atual) }}

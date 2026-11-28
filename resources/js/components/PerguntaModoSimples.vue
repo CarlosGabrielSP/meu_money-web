@@ -57,9 +57,9 @@ function responder(modoSimples: boolean): void {
                 aria-hidden="true"
             >
                 <div class="flex justify-between">
-                    <span>Saldo realizado</span>
+                    <span>Saldo final</span>
                     <span class="font-semibold">{{
-                        formatarMoeda(700000)
+                        formatarMoeda(550000)
                     }}</span>
                 </div>
                 <div

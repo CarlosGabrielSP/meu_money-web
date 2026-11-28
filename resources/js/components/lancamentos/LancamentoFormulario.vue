@@ -529,8 +529,8 @@ function removerAnexo(): void {
                             id="descricao"
                             :placeholder="
                                 form.tipo === 'receita'
-                                    ? 'Descrição (ex.: Salário)'
-                                    : 'Descrição (ex.: Almoço)'
+                                    ? 'Descrição da Receita (ex.: Salário)'
+                                    : 'Descrição da Despesa (ex.: Almoço)'
                             "
                             v-model="form.descricao"
                             maxlength="255"
