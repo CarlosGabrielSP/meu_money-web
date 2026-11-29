@@ -478,7 +478,6 @@ function removerAnexo(): void {
                     class="grid gap-4 px-4 pb-6"
                     @submit.prevent="salvar(false)"
                 >
-
                     <ToggleGroupRoot
                         type="single"
                         aria-label="Tipo de lançamento"

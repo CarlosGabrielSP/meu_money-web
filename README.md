@@ -4,16 +4,16 @@ Meu Money é uma aplicação web privada para acompanhar finanças pessoais, org
 
 ## O que você pode fazer
 
-| Área | Recursos |
-| --- | --- |
-| **Início** | Consultar lançamentos do mês, acompanhar saldos e pendências e registrar receitas e despesas. Os atalhos de lançamento rápido usam as categorias mais frequentes do seu histórico de lançamentos à vista. |
-| **Carteiras e cartões** | Separar movimentações por conta, acompanhar faturas por competência e registrar pagamentos pela carteira vinculada. |
-| **Lançamentos** | Criar receitas e despesas à vista, parceladas ou recorrentes, organizar lançamentos em categorias e grupos e adicionar anexos. |
-| **Compartilhamento** | Dividir lançamentos com contatos, acompanhar valores a receber e delegar operações em carteiras e cartões por convite. |
-| **Relatório e simulações** | Comparar receitas, despesas e evolução de saldos. Simular entradas e saídas a partir dos saldos atuais, sem gravar lançamentos. |
-| **Preferências** | Alternar entre os modos simples e completo, personalizar a aparência e ocultar valores na tela. |
+| Área                       | Recursos                                                                                                                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Início**                 | Consultar lançamentos do mês, acompanhar saldos e pendências e registrar receitas e despesas. Os atalhos de lançamento rápido usam as categorias mais frequentes do seu histórico de lançamentos à vista. |
+| **Carteiras e cartões**    | Separar movimentações por conta, acompanhar faturas por competência e registrar pagamentos pela carteira vinculada.                                                                                       |
+| **Lançamentos**            | Criar receitas e despesas à vista, parceladas ou recorrentes, organizar lançamentos em categorias e grupos e adicionar anexos.                                                                            |
+| **Compartilhamento**       | Dividir lançamentos com contatos, acompanhar valores a receber e delegar operações em carteiras e cartões por convite.                                                                                    |
+| **Relatório e simulações** | Comparar receitas, despesas e evolução de saldos. Simular receitas e despesas no card de uma carteira ou cartão, em qualquer mês, sem gravar lançamentos.                                                 |
+| **Preferências**           | Alternar entre os modos simples e completo, personalizar a aparência e ocultar valores na tela.                                                                                                           |
 
-Em uma carteira comum, **Acumulado** acompanha o saldo da carteira até o mês selecionado. O **Saldo atual** considera as movimentações realizadas, enquanto o **Saldo estimado** também incorpora os valores a receber e a pagar. **Resultado do mês** mostra a diferença entre receitas e despesas daquele período. Nos cartões, a visão principal é a fatura da competência selecionada.
+Em uma carteira comum, **Acumulado** acompanha o saldo da carteira até o fim do mês selecionado. O **Saldo final**, em destaque, soma ao **Saldo realizado** (movimentações pagas e recebidas) os valores a receber e a pagar. **Resultado do mês** mostra a diferença entre receitas e despesas daquele período e, no mês atual, os pendentes de meses anteriores. Nos cartões, a visão principal é a fatura da competência selecionada.
 
 ## Tecnologias e requisitos
 
@@ -63,27 +63,27 @@ O arquivo [`.env.example`](.env.example) lista as variáveis do projeto. Mantenh
 
 ## Organização do código
 
-| Caminho | Responsabilidade |
-| --- | --- |
-| [`app/Actions`](app/Actions) | Regras e operações de domínio, como cálculo de saldos e faturas, rateio e recorrências. |
-| [`app/Http`](app/Http) e [`app/Policies`](app/Policies) | Entrada HTTP, validação de formulários e autorização. |
-| [`database`](database) | Migrações, factories e dados de inicialização. |
-| [`resources/js/pages`](resources/js/pages) e [`resources/js/components`](resources/js/components) | Páginas Inertia e componentes Vue. |
-| [`routes`](routes) | Rotas HTTP e agendamentos. |
-| [`tests`](tests) | Testes de funcionalidade e de unidade com Pest. |
+| Caminho                                                                                           | Responsabilidade                                                                        |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [`app/Actions`](app/Actions)                                                                      | Regras e operações de domínio, como cálculo de saldos e faturas, rateio e recorrências. |
+| [`app/Http`](app/Http) e [`app/Policies`](app/Policies)                                           | Entrada HTTP, validação de formulários e autorização.                                   |
+| [`database`](database)                                                                            | Migrações, factories e dados de inicialização.                                          |
+| [`resources/js/pages`](resources/js/pages) e [`resources/js/components`](resources/js/components) | Páginas Inertia e componentes Vue.                                                      |
+| [`routes`](routes)                                                                                | Rotas HTTP e agendamentos.                                                              |
+| [`tests`](tests)                                                                                  | Testes de funcionalidade e de unidade com Pest.                                         |
 
 ## Comandos de desenvolvimento
 
-| Comando | Para que serve |
-| --- | --- |
-| `composer run dev` | Iniciar o ambiente de desenvolvimento com servidor Laravel e Vite. |
-| `npm run build` | Compilar os assets de produção. |
-| `npm run check` | Verificar o frontend com Vite Plus. |
-| `npm run types:check` | Validar os tipos de Vue e TypeScript. |
-| `composer run lint:check` | Conferir a formatação PHP com Pint. |
-| `composer run types:check` | Analisar o PHP com Larastan. |
-| `vendor/bin/pest --compact` | Rodar a suíte PHP, configurada para SQLite em memória. |
-| `composer run ci:check` | Rodar as verificações de frontend e backend usadas pelo projeto. |
+| Comando                     | Para que serve                                                     |
+| --------------------------- | ------------------------------------------------------------------ |
+| `composer run dev`          | Iniciar o ambiente de desenvolvimento com servidor Laravel e Vite. |
+| `npm run build`             | Compilar os assets de produção.                                    |
+| `npm run check`             | Verificar o frontend com Vite Plus.                                |
+| `npm run types:check`       | Validar os tipos de Vue e TypeScript.                              |
+| `composer run lint:check`   | Conferir a formatação PHP com Pint.                                |
+| `composer run types:check`  | Analisar o PHP com Larastan.                                       |
+| `vendor/bin/pest --compact` | Rodar a suíte PHP, configurada para SQLite em memória.             |
+| `composer run ci:check`     | Rodar as verificações de frontend e backend usadas pelo projeto.   |
 
 Para verificar apenas o fluxo do Início:
 

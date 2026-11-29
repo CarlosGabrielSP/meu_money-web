@@ -104,13 +104,12 @@ const faturaSimulada = computed<FaturaDoMes | null>(() => {
         compras: fatura.compras + despesasSimuladas.value,
         receitas: fatura.receitas + receitasSimuladas.value,
         aPagar: fatura.aPagar - ajuste.value,
-        aPagarAutor: fatura.aPagarAutor - ajuste.value,
     };
 });
 
 /**
  * Reloads the base of another wallet or month; the operations stay and apply to the new base
- * (RN-342, RN-346). A card opens on the month of its open invoice, as on Início (RN-350).
+ * (RN-342, RN-346). The month stays on a wallet or card change, as on Início (RN-350).
  */
 function navegar(mudancas: { carteira?: number; mes?: string }): void {
     router.get(
@@ -130,15 +129,9 @@ function navegar(mudancas: { carteira?: number; mes?: string }): void {
 }
 
 function trocarCarteira(id: number | null): void {
-    if (id === null || id === props.carteiraId) {
-        return;
+    if (id !== null && id !== props.carteiraId) {
+        navegar({ carteira: id });
     }
-
-    const cartao =
-        props.carteiras.find((carteira) => carteira.id === id)?.tipo ===
-        'cartao';
-
-    navegar(cartao ? { carteira: id, mes: undefined } : { carteira: id });
 }
 
 function adicionarOperacao(sinal: 1 | -1): void {

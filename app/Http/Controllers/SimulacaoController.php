@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Cartoes\CalcularFaturas;
 use App\Actions\Cartoes\FaturaDoMes;
+use App\Actions\Cartoes\SaldosVinculados;
 use App\Actions\Inicio\CalcularSaldos;
 use App\Enums\TipoCarteira;
 use App\Http\Requests\SimulacaoRequest;
@@ -22,8 +24,13 @@ class SimulacaoController extends Controller
      * the month of its open invoice (RN-223). Simulations run in the browser and this route only
      * reads the data (RN-342).
      */
-    public function __invoke(SimulacaoRequest $request, CalcularSaldos $calcularSaldos, FaturaDoMes $faturaDoMes): Response
-    {
+    public function __invoke(
+        SimulacaoRequest $request,
+        CalcularSaldos $calcularSaldos,
+        FaturaDoMes $faturaDoMes,
+        CalcularFaturas $calcularFaturas,
+        SaldosVinculados $saldosVinculados,
+    ): Response {
         /** @var User $user */
         $user = $request->user();
 
@@ -58,6 +65,8 @@ class SimulacaoController extends Controller
             default => $hoje->startOfMonth(),
         };
         $dono = $carteira?->user;
+        // Invoice amounts of the owner's cards, computed once for the card and the linked wallet part.
+        $faturas = $dono === null ? [] : $calcularFaturas->handle($dono, ate: $mes->endOfMonth());
 
         return Inertia::render('Simulacoes', [
             'carteiraId' => $carteira?->id,
@@ -72,10 +81,10 @@ class SimulacaoController extends Controller
                 'autorDoEspelho' => Carteira::autorDoEspelho($carteira->id),
             ] : null,
             'saldos' => $carteira === null || $dono === null || $noCartao ? null : [
-                ...$calcularSaldos->handle($dono, $carteira, $mes),
+                ...$calcularSaldos->handle($dono, $carteira, $mes, $saldosVinculados->handle($dono, $mes, $faturas)),
                 'pendentesAnteriores' => $mes->isSameMonth($hoje) ? $calcularSaldos->pendentesAnteriores($dono, $carteira, $mes) : null,
             ],
-            'fatura' => $carteira !== null && $dono !== null && $noCartao ? $faturaDoMes->handle($dono, $carteira, $mes, $hoje) : null,
+            'fatura' => $carteira !== null && $dono !== null && $noCartao ? $faturaDoMes->handle($dono, $carteira, $mes, $hoje, $faturas) : null,
             'hoje' => $hoje->toDateString(),
         ]);
     }

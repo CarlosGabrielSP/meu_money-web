@@ -527,7 +527,16 @@
         summary,
         select,
         label[for],
-        input:is([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='range']),
+        input:is(
+            [type='button'],
+            [type='submit'],
+            [type='reset'],
+            [type='checkbox'],
+            [type='radio'],
+            [type='file'],
+            [type='color'],
+            [type='range']
+        ),
         [role='button'],
         [role='link'],
         [role='tab'],
