@@ -196,7 +196,7 @@ function exemploGastos(): void
     cotaEm($x, $categoria('Lazer'), '2026-10-08', 'despesa', 90000);
 }
 
-it('CA-134.1 CA-134.2 sends the three categories with the largest expenses of the month regardless of filters', function (bool $filtrarSaude) {
+it('CA-134.2 RN-355 sends every category with expenses of the month, largest first, regardless of filters', function (bool $filtrarSaude) {
     exemploGastos();
     $parametros = $filtrarSaude ? ['categoria' => Categoria::query()->globais()->where('nome', 'Saúde')->value('id')] : [];
 
@@ -206,6 +206,7 @@ it('CA-134.1 CA-134.2 sends the three categories with the largest expenses of th
             ['nome' => 'Moradia', 'icone' => 'house', 'valor' => 150000],
             ['nome' => 'Mercado', 'icone' => 'shopping-cart', 'valor' => 40000],
             ['nome' => 'Lazer', 'icone' => 'gamepad-2', 'valor' => 20000],
+            ['nome' => 'Saúde', 'icone' => 'heart-pulse', 'valor' => 5000],
         ]));
 })->with([
     'no filter' => [false],

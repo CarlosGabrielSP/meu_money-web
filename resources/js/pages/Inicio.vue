@@ -585,8 +585,9 @@ onMounted(() => {
                             saldos?.despesas ?? fatura?.compras ?? 0
                         "
                         :carteira-id="carteira.id"
-                        :titulo="ehCartao ? 'Gastos da fatura' : undefined"
-                        :recolhivel-no-mobile="!ehCartao"
+                        :mes="mes"
+                        :mes-atual="mes === mesAtual"
+                        :na-fatura="ehCartao"
                         :sem-relatorio="delegacao !== null"
                     />
                 </div>

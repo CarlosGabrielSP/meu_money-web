@@ -938,6 +938,14 @@ function removerAnexo(): void {
                             Salvar e adicionar outro
                         </Button>
                         <Button
+                            type="button"
+                            variant="outline"
+                            data-test="cancelar-formulario"
+                            @click="aberto = false"
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
                             v-if="
                                 editando &&
                                 !faturaFechada &&

@@ -198,6 +198,14 @@ function removerOperacao(id: number): void {
                     :hoje="hoje"
                     :simples="modoSimples"
                     :real="simulando ? fatura : null"
+                    :simuladas="
+                        simulando
+                            ? {
+                                  receitas: receitasSimuladas,
+                                  despesas: despesasSimuladas,
+                              }
+                            : null
+                    "
                     somente-leitura
                 />
                 <CardSaldos
@@ -207,6 +215,14 @@ function removerOperacao(id: number): void {
                     :simples="modoSimples"
                     :mes="mes"
                     :real="simulando ? saldos : null"
+                    :simuladas="
+                        simulando
+                            ? {
+                                  receitas: receitasSimuladas,
+                                  despesas: despesasSimuladas,
+                              }
+                            : null
+                    "
                 />
             </div>
 

@@ -28,23 +28,25 @@ class CalcularSaldos
      * The "a receber" items of the contacts' parts the user settled (RN-216, RN-245): their receipts
      * enter the current balance and what is still pending enters "a receber", so the estimated
      * balance gains their total; they stay out of the month income and result (RN-243, P-047).
+     * The parts of each value go in "composicao", so the card can show the exact calculation (RN-359).
      *
      * @param  array<int, array{pagamentosAte: int, pagamentosNoMes: int, aPagar: int, receitas: int, despesas: int, quitacoesAte: int, recebimentosAte: int}>|null  $vinculados  SaldosVinculados of the month, to reuse in the request
-     * @return array{acumulado: array{estimado: int, atual: int}, mes: array{estimado: int, atual: int}, receitas: int, despesas: int, aReceber: int, aPagar: int}
+     * @return array{acumulado: array{estimado: int, atual: int}, mes: array{estimado: int, atual: int}, receitas: int, despesas: int, aReceber: int, aPagar: int, composicao: array{receitasRecebidas: int, despesasPagas: int, pagamentosFatura: int, recebidoDeContatos: int, receitasPendentes: int, partesContatosAReceber: int, despesasPendentes: int, faturasAPagar: int, receitasCarteira: int, receitasFaturas: int, despesasCarteira: int, comprasFaturas: int, receitasRecebidasNoMes: int, despesasPagasNoMes: int, pagamentosFaturaNoMes: int}}
      */
     public function handle(User $user, Carteira $carteira, CarbonImmutable $mes, ?array $vinculados = null): array
     {
         $inicio = $mes->startOfMonth()->toDateString();
         $proximoMes = $mes->startOfMonth()->addMonth()->toDateString();
-        $comSinal = "case when lancamentos.tipo = 'receita' then cotas.valor else -cotas.valor end";
 
         $saldos = Cota::query()
             ->join('lancamentos', 'lancamentos.id', '=', 'cotas.lancamento_id')
             ->where('cotas.user_id', $user->id)
             ->where('cotas.carteira_id', $carteira->id)
             ->where('lancamentos.data', '<', $proximoMes)
-            ->selectRaw("coalesce(sum(case when cotas.executado then {$comSinal} else 0 end), 0) as acumulado_atual")
-            ->selectRaw("coalesce(sum(case when lancamentos.data >= ? and cotas.executado then {$comSinal} else 0 end), 0) as mes_atual", [$inicio])
+            ->selectRaw("coalesce(sum(case when cotas.executado and lancamentos.tipo = 'receita' then cotas.valor else 0 end), 0) as receitas_recebidas")
+            ->selectRaw("coalesce(sum(case when cotas.executado and lancamentos.tipo = 'despesa' then cotas.valor else 0 end), 0) as despesas_pagas")
+            ->selectRaw("coalesce(sum(case when lancamentos.data >= ? and cotas.executado and lancamentos.tipo = 'receita' then cotas.valor else 0 end), 0) as receitas_recebidas_mes", [$inicio])
+            ->selectRaw("coalesce(sum(case when lancamentos.data >= ? and cotas.executado and lancamentos.tipo = 'despesa' then cotas.valor else 0 end), 0) as despesas_pagas_mes", [$inicio])
             ->selectRaw("coalesce(sum(case when lancamentos.data >= ? and lancamentos.tipo = 'receita' then cotas.valor else 0 end), 0) as receitas", [$inicio])
             ->selectRaw("coalesce(sum(case when lancamentos.data >= ? and lancamentos.tipo = 'despesa' then cotas.valor else 0 end), 0) as despesas", [$inicio])
             ->selectRaw("coalesce(sum(case when not cotas.executado and lancamentos.tipo = 'receita' then cotas.valor else 0 end), 0) as a_receber")
@@ -54,32 +56,70 @@ class CalcularSaldos
 
         $cartoes = ($vinculados ?? $this->saldosVinculados->handle($user, $mes))[$carteira->id]
             ?? ['pagamentosAte' => 0, 'pagamentosNoMes' => 0, 'aPagar' => 0, 'receitas' => 0, 'despesas' => 0, 'quitacoesAte' => 0, 'recebimentosAte' => 0];
-        $atual = (int) $saldos?->acumulado_atual - $cartoes['pagamentosAte'] + $cartoes['recebimentosAte'];
-        $receitas = (int) $saldos?->receitas + $cartoes['receitas'];
-        $despesas = (int) $saldos?->despesas + $cartoes['despesas'];
-        $aReceber = (int) $saldos?->a_receber + $cartoes['quitacoesAte'] - $cartoes['recebimentosAte'];
-        $aPagar = (int) $saldos?->a_pagar + $cartoes['aPagar'];
+        $composicao = [
+            'receitasRecebidas' => (int) $saldos?->receitas_recebidas,
+            'despesasPagas' => (int) $saldos?->despesas_pagas,
+            'pagamentosFatura' => $cartoes['pagamentosAte'],
+            'recebidoDeContatos' => $cartoes['recebimentosAte'],
+            'receitasPendentes' => (int) $saldos?->a_receber,
+            'partesContatosAReceber' => $cartoes['quitacoesAte'] - $cartoes['recebimentosAte'],
+            'despesasPendentes' => (int) $saldos?->a_pagar,
+            'faturasAPagar' => $cartoes['aPagar'],
+            'receitasCarteira' => (int) $saldos?->receitas,
+            'receitasFaturas' => $cartoes['receitas'],
+            'despesasCarteira' => (int) $saldos?->despesas,
+            'comprasFaturas' => $cartoes['despesas'],
+            'receitasRecebidasNoMes' => (int) $saldos?->receitas_recebidas_mes,
+            'despesasPagasNoMes' => (int) $saldos?->despesas_pagas_mes,
+            'pagamentosFaturaNoMes' => $cartoes['pagamentosNoMes'],
+        ];
+        $atual = $composicao['receitasRecebidas'] - $composicao['despesasPagas'] - $composicao['pagamentosFatura'] + $composicao['recebidoDeContatos'];
+        $receitas = $composicao['receitasCarteira'] + $composicao['receitasFaturas'];
+        $despesas = $composicao['despesasCarteira'] + $composicao['comprasFaturas'];
+        $aReceber = $composicao['receitasPendentes'] + $composicao['partesContatosAReceber'];
+        $aPagar = $composicao['despesasPendentes'] + $composicao['faturasAPagar'];
+        $mesAtual = $composicao['receitasRecebidasNoMes'] - $composicao['despesasPagasNoMes'] - $composicao['pagamentosFaturaNoMes'];
 
         return [
             'acumulado' => ['estimado' => $atual + $aReceber - $aPagar, 'atual' => $atual],
-            'mes' => ['estimado' => $receitas - $despesas, 'atual' => (int) $saldos?->mes_atual - $cartoes['pagamentosNoMes']],
+            'mes' => ['estimado' => $receitas - $despesas, 'atual' => $mesAtual],
             'receitas' => $receitas,
             'despesas' => $despesas,
             'aReceber' => $aReceber,
             'aPagar' => $aPagar,
+            'composicao' => $composicao,
         ];
     }
 
     /**
-     * What is still to receive minus what is still to pay with a date before the first day of the
-     * month (RN-349, DEC-110), with the composition of RN-169 and the linked cards' part (RN-226).
-     * It is "a receber" minus "a pagar" at the end of the previous month, because the card part
-     * is a state on a date (the last invoice due until then), not a sum of dated items.
+     * The previous pending shares of the card (RN-349), only in the current month, with their two
+     * parts for the calculation (RN-359); null in other months.
+     *
+     * @return array{pendentesAnteriores: int|null, anteriores: array{aReceber: int, aPagar: int}|null}
      */
-    public function pendentesAnteriores(User $user, Carteira $carteira, CarbonImmutable $mes): int
+    public function pendentesDoMes(User $user, Carteira $carteira, CarbonImmutable $mes, CarbonImmutable $hoje): array
+    {
+        if (! $mes->isSameMonth($hoje)) {
+            return ['pendentesAnteriores' => null, 'anteriores' => null];
+        }
+
+        $anteriores = $this->anteriores($user, $carteira, $mes);
+
+        return ['pendentesAnteriores' => $anteriores['aReceber'] - $anteriores['aPagar'], 'anteriores' => $anteriores];
+    }
+
+    /**
+     * The two parts of the previous pending shares (RN-349, DEC-110): what is still to receive and to
+     * pay at the end of the previous month, with the composition of RN-169 and the linked cards' part
+     * (RN-226); the card part is a state on a date (the last invoice due until then), not a sum of
+     * dated items. The calculation of the card shows both (RN-359).
+     *
+     * @return array{aReceber: int, aPagar: int}
+     */
+    public function anteriores(User $user, Carteira $carteira, CarbonImmutable $mes): array
     {
         $anterior = $this->handle($user, $carteira, $mes->startOfMonth()->subMonth());
 
-        return $anterior['aReceber'] - $anterior['aPagar'];
+        return ['aReceber' => $anterior['aReceber'], 'aPagar' => $anterior['aPagar']];
     }
 }

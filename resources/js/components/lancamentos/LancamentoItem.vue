@@ -2,9 +2,8 @@
 import { router } from '@inertiajs/vue3';
 import { Paperclip, Repeat, Users } from '@lucide/vue';
 import { computed, onBeforeUnmount } from 'vue';
-import CategoriaIcone from '@/components/categorias/CategoriaIcone.vue';
+import CaixaExecutado from '@/components/lancamentos/CaixaExecutado.vue';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import { diaEMes } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
 import { executado } from '@/routes/cotas';
@@ -101,23 +100,24 @@ function alternar(marcado: boolean): void {
         }"
     >
         <template v-if="selecionando">
-            <span v-if="!selecionavel" class="size-4 shrink-0" />
-            <Checkbox
+            <span v-if="!selecionavel" class="size-6 shrink-0" />
+            <CaixaExecutado
                 v-else
-                class="rounded-full"
+                redondo
                 :model-value="selecionado"
-                :aria-label="`Selecionar: ${item.descricao}`"
+                :rotulo="`Selecionar: ${item.descricao}`"
                 @update:model-value="emit('selecionar', item)"
             />
         </template>
         <span
             v-else-if="item.cotaId === null || item.cartao"
-            class="size-4 shrink-0"
+            class="size-6 shrink-0"
         />
-        <Checkbox
+        <CaixaExecutado
             v-else
             :model-value="item.executado"
-            :aria-label="`${item.tipo === 'receita' ? 'Recebido' : 'Pago'}: ${item.descricao}`"
+            :tipo="item.tipo"
+            :rotulo="`${item.tipo === 'receita' ? 'Recebido' : 'Pago'}: ${item.descricao}`"
             data-tutorial="executado"
             @update:model-value="alternar($event === true)"
         />
@@ -136,7 +136,6 @@ function alternar(marcado: boolean): void {
             @pointercancel="cancelarPressao"
             @contextmenu="selecionavel && $event.preventDefault()"
         >
-            <CategoriaIcone :icone="item.categoriaIcone" />
             <span class="min-w-0 flex-1">
                 <span class="flex items-center gap-1.5">
                     <span class="truncate font-medium">{{

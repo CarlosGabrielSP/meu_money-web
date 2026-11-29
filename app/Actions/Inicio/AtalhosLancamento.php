@@ -2,15 +2,52 @@
 
 namespace App\Actions\Inicio;
 
+use App\Models\AtalhoLancamento;
 use App\Models\Categoria;
 use App\Models\User;
 
 class AtalhosLancamento
 {
     /**
+     * How many quick entries the automatic list shows, alone or to fill the pinned ones (RN-351, RN-360).
+     */
+    public const int AUTOMATICOS = 5;
+
+    /**
+     * The user's pinned quick entries in their order, filled up to 5 with the automatic ones not
+     * pinned; with none pinned, the automatic ones alone (RN-360, DEC-120).
+     *
      * @return list<array{id: int, nome: string, icone: string, tipo: string}>
      */
     public function handle(User $user): array
+    {
+        $fixados = array_values($user->atalhosLancamento()
+            ->with('categoria:id,nome,icone')
+            ->get()
+            ->map(fn (AtalhoLancamento $atalho): array => [
+                'id' => $atalho->categoria_id,
+                'nome' => $atalho->categoria->nome,
+                'icone' => $atalho->categoria->icone->value,
+                'tipo' => $atalho->tipo->value,
+            ])
+            ->all());
+        $faltam = self::AUTOMATICOS - count($fixados);
+
+        if ($faltam <= 0) {
+            return $fixados;
+        }
+
+        return [...$fixados, ...$this->automaticos($user, $faltam, array_column($fixados, 'id'))];
+    }
+
+    /**
+     * The most used categories in the user's single entries, with the type of the latest entry
+     * (RN-351), leaving out the pinned ones.
+     *
+     * @param  list<int>  $excluidas
+     * @return list<array{id: int, nome: string, icone: string, tipo: string}>
+     */
+    private function automaticos(User $user, int $quantidade, array $excluidas): array
     {
         $frequencias = Categoria::query()
             ->whereIn('categorias.id', Categoria::query()->visiveisPara($user)->select('id'))
@@ -19,13 +56,14 @@ class AtalhosLancamento
             ->where('cotas.user_id', $user->id)
             ->where('lancamentos.user_id', $user->id)
             ->whereNull('lancamentos.parcelamento_id')
+            ->whereNotIn('categorias.id', $excluidas)
             ->where(fn ($query) => $query->where('categorias.tipo', 'ambos')->orWhereColumn('categorias.tipo', 'lancamentos.tipo'))
             ->select('categorias.id', 'categorias.nome', 'categorias.icone')
             ->selectRaw('count(*) as frequencia, max(lancamentos.id) as ultimo_id')
             ->groupBy('categorias.id', 'categorias.nome', 'categorias.icone')
             ->orderByDesc('frequencia')
             ->orderBy('categorias.id')
-            ->limit(5)
+            ->limit($quantidade)
             ->toBase();
 
         return array_values(Categoria::query()

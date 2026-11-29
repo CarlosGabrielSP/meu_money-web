@@ -12,7 +12,7 @@ const textoMes =
 
 const passoAtalhos: PassoTutorial = {
     alvos: ['atalhos-lancamento'],
-    texto: 'Toque numa categoria frequente para lançar à vista. Informe o valor e, se quiser, edite a descrição antes de salvar.',
+    texto: 'Toque numa categoria para lançar à vista. Informe o valor e, se quiser, edite a descrição antes de salvar. Escolha quais aparecem em Configurações do Usuário.',
 };
 
 /**
@@ -26,7 +26,7 @@ export const passosModoCompleto: PassoTutorial[] = [
     { alvos: ['mes'], texto: textoMes },
     {
         alvos: ['saldos'],
-        texto: 'Saldo final é o que você terá no fim do mês com tudo o que lançou; o trilho mostra o que já foi realizado e o que falta receber e pagar.',
+        texto: 'Saldo final, à esquerda, é o que você terá no fim do mês com tudo o que lançou; Saldo realizado, à direita, é o que já entrou e saiu. O trilho mostra o que falta receber e pagar.',
     },
     {
         alvos: ['adicionar'],
@@ -51,7 +51,7 @@ export const passosModoCompleto: PassoTutorial[] = [
     },
     {
         alvos: ['configuracoes', 'mais'],
-        texto: 'Em Configurações você muda a aparência, liga o modo simples e revê este tutorial.',
+        texto: 'Em Configurações do Usuário você muda a aparência, escolhe os lançamentos rápidos, liga o modo simples e revê este tutorial.',
     },
 ];
 
@@ -79,7 +79,7 @@ export const passosModoSimples: PassoTutorial[] = [
     },
     {
         alvos: ['configuracoes', 'mais'],
-        texto: 'Em Configurações você desliga o modo simples e revê este tutorial.',
+        texto: 'Em Configurações do Usuário você desliga o modo simples, escolhe os lançamentos rápidos e revê este tutorial.',
     },
 ];
 

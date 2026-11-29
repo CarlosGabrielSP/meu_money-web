@@ -9,6 +9,7 @@ import { useModoSimples } from '@/composables/useModoSimples';
 import { toUrl } from '@/lib/utils';
 import { home, logout } from '@/routes';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editLancamentosRapidos } from '@/routes/lancamentos-rapidos';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
@@ -26,6 +27,10 @@ const sidebarNavItems: NavItem[] = [
         title: 'Aparência',
         href: editAppearance(),
     },
+    {
+        title: 'Lançamentos rápidos',
+        href: editLancamentosRapidos(),
+    },
 ];
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
@@ -35,7 +40,7 @@ const modoSimples = useModoSimples();
 <template>
     <div class="px-4 py-6">
         <Heading
-            title="Configurações"
+            title="Configurações do Usuário"
             description="Gerencie seu perfil e sua conta"
         />
 

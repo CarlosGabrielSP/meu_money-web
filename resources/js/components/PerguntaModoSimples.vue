@@ -78,7 +78,8 @@ function responder(modoSimples: boolean): void {
             </div>
 
             <p class="text-sm text-muted-foreground">
-                Você pode mudar depois em Configurações &gt; Aparência.
+                Você pode mudar depois em Configurações do Usuário &gt;
+                Aparência.
             </p>
 
             <!-- Order of note 07: [Sim] [Não, agora não]. -->

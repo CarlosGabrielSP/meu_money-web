@@ -4,10 +4,10 @@ import { ChevronRight, EllipsisVertical, Layers } from '@lucide/vue';
 import { ref } from 'vue';
 import { toast } from 'vue-sonner';
 import InputError from '@/components/InputError.vue';
+import CaixaExecutado from '@/components/lancamentos/CaixaExecutado.vue';
 import LancamentoItem from '@/components/lancamentos/LancamentoItem.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -98,16 +98,17 @@ function excluir(): void {
             <!-- A group in a card has no status (RN-211). -->
             <span
                 v-if="selecionando || grupo.status === null"
-                class="size-4 shrink-0"
+                class="size-6 shrink-0"
             />
-            <Checkbox
+            <CaixaExecutado
                 v-else
+                :tipo="grupo.tipo"
                 :model-value="
                     grupo.status === 'parcial'
                         ? 'indeterminate'
                         : grupo.status === 'executado'
                 "
-                :aria-label="`Marcar grupo como ${grupo.tipo === 'receita' ? 'recebido' : 'pago'}: ${grupo.nome}`"
+                :rotulo="`Marcar grupo como ${grupo.tipo === 'receita' ? 'recebido' : 'pago'}: ${grupo.nome}`"
                 data-tutorial="executado"
                 @update:model-value="executar"
             />

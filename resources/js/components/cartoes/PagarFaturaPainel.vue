@@ -177,7 +177,20 @@ function enviar(): void {
                         :message="(form.errors as Record<string, string>).data"
                     />
                 </div>
-                <Button type="submit" :disabled="form.processing">Pagar</Button>
+                <!-- Cancelar closes the panel, besides the X at the top (RN-358). -->
+                <div class="flex flex-wrap gap-2">
+                    <Button type="submit" :disabled="form.processing"
+                        >Pagar</Button
+                    >
+                    <Button
+                        type="button"
+                        variant="outline"
+                        data-test="cancelar-formulario"
+                        @click="aberto = false"
+                    >
+                        Cancelar
+                    </Button>
+                </div>
             </form>
         </SheetContent>
     </Sheet>

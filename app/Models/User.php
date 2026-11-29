@@ -117,6 +117,16 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Quick entries pinned by the user, in the user's order (RN-360).
+     *
+     * @return HasMany<AtalhoLancamento, $this>
+     */
+    public function atalhosLancamento(): HasMany
+    {
+        return $this->hasMany(AtalhoLancamento::class)->orderBy('ordem');
+    }
+
+    /**
      * @return HasMany<Grupo, $this>
      */
     public function grupos(): HasMany

@@ -26,15 +26,16 @@ import {
     SidebarTrigger,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { useEnderecoSimulador } from '@/composables/useEnderecoSimulador';
 import { useModoSimples } from '@/composables/useModoSimples';
 import { useNovoLancamento } from '@/composables/useNovoLancamento';
-import { home, relatorio, simulacoes } from '@/routes';
+import { home, relatorio } from '@/routes';
 import { index as usuariosIndex } from '@/routes/admin/usuarios';
 import { index as carteirasIndex } from '@/routes/carteiras';
 import { index as categoriasIndex } from '@/routes/categorias';
 import { index as contatosIndex } from '@/routes/contatos';
 import { index as recebidasIndex } from '@/routes/recebidas';
-import type { CarteiraResumo, NavItem } from '@/types';
+import type { NavItem } from '@/types';
 
 const page = usePage();
 const modoSimples = useModoSimples();
@@ -65,24 +66,18 @@ const administracao = computed<NavItem[]>(() =>
         : [],
 );
 
-const itemSimulacoes = computed<NavItem>(() => {
-    const carteira = page.props.carteira as CarteiraResumo | undefined;
+const enderecoSimulador = useEnderecoSimulador();
 
-    return {
-        title: 'Simulador',
-        href: simulacoes(
-            page.component === 'Inicio' && carteira?.tipo === 'comum'
-                ? { query: { carteira: carteira.id } }
-                : undefined,
-        ),
-        icon: Calculator,
-    };
-});
+const itemSimulacoes = computed<NavItem>(() => ({
+    title: 'Simulador',
+    href: enderecoSimulador.value,
+    icon: Calculator,
+}));
 
 /**
- * The simple mode keeps only Início, Adicionar, Relatório, Carteiras (to create a card, DEC-087) and
- * Recebidas and Simulador; the other pages stay reachable by address. Configurações is in the user menu, as in the
- * full mode (RN-163, DEC-075).
+ * The simple mode keeps only Início, Adicionar, Carteiras (to create a card, DEC-087), Relatório,
+ * Simulador and Recebidas, in this order (RN-357); the other pages stay reachable by address.
+ * Configurações is in the user menu, as in the full mode (RN-163, DEC-075).
  */
 const navSimples = computed<NavItem[]>(() => [
     {
@@ -97,17 +92,17 @@ const navSimples = computed<NavItem[]>(() => [
         acao: adicionar,
     },
     {
-        title: 'Relatório',
-        href: relatorio(),
-        icon: ChartPie,
-    },
-    itemSimulacoes.value,
-    {
         title: 'Carteiras',
         href: carteirasIndex(),
         icon: Wallet,
         contador: page.props.contadores.membros,
     },
+    {
+        title: 'Relatório',
+        href: relatorio(),
+        icon: ChartPie,
+    },
+    itemSimulacoes.value,
     {
         title: 'Recebidas',
         href: recebidasIndex(),
@@ -118,11 +113,18 @@ const navSimples = computed<NavItem[]>(() => [
     ...administracao.value,
 ]);
 
+/** Full mode menu order (RN-357, DEC-118). */
 const navCompleta = computed<NavItem[]>(() => [
     {
         title: 'Início',
         href: home(),
         icon: House,
+    },
+    {
+        title: 'Carteiras',
+        href: carteirasIndex(),
+        icon: Wallet,
+        contador: page.props.contadores.membros,
     },
     {
         title: 'Relatório',
@@ -131,10 +133,11 @@ const navCompleta = computed<NavItem[]>(() => [
     },
     itemSimulacoes.value,
     {
-        title: 'Carteiras',
-        href: carteirasIndex(),
-        icon: Wallet,
-        contador: page.props.contadores.membros,
+        title: 'Recebidas',
+        href: recebidasIndex(),
+        icon: Inbox,
+        contador: page.props.contadores.recebidas,
+        tutorial: 'recebidas',
     },
     {
         title: 'Categorias',
@@ -146,13 +149,6 @@ const navCompleta = computed<NavItem[]>(() => [
         href: contatosIndex(),
         icon: Users,
         contador: page.props.contadores.convites,
-    },
-    {
-        title: 'Recebidas',
-        href: recebidasIndex(),
-        icon: Inbox,
-        contador: page.props.contadores.recebidas,
-        tutorial: 'recebidas',
     },
     ...administracao.value,
 ]);

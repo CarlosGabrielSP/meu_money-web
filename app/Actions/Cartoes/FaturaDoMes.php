@@ -37,8 +37,8 @@ class FaturaDoMes
      * is shared. A mirror never edits its dates (RN-238). "aPagarAutor" is the to pay without the
      * contacts' open parts, the amount the "Pagar" form suggests (S3, RN-245).
      *
-     * @param  array<int, list<array{fatura: Fatura, compras: int, receitas: int, comprasContatos: int, receitasContatos: int, quitadoPeloAutor: int, pagamentos: int, saldoAnterior: int, aPagar: int, aPagarAutor: int}>>|null  $faturas  CalcularFaturas, to reuse in the request
-     * @return array{id: int|null, referencia: string, competencia: string, estado: string, inicio: string, fechamento: string, vencimento: string, saldoAnterior: int, compras: int, receitas: int, comprasContatos: int, receitasContatos: int, pagamentos: int, aPagar: int, aPagarAutor: int, editavel: bool, limites: array{fechamentoMin: string, fechamentoMax: string, vencimentoMin: string, vencimentoMax: string}, pagaPor: string|null, pagamentosLista: list<array{id: int, data: string, valor: int, origem: string|null, carteiraId: int|null, pagoPor: string|null}>, partes: list<array{userId: int, nome: string, voce: bool, parte: int, quitadoPeloContato: int, quitadoPeloAutor: int, aberto: int}>}
+     * @param  array<int, list<array{fatura: Fatura, compras: int, receitas: int, comprasContatos: int, receitasContatos: int, quitadoPorContatos?: int, quitadoPeloAutor: int, pagamentos: int, saldoAnterior: int, aPagar: int, aPagarAutor: int}>>|null  $faturas  CalcularFaturas, to reuse in the request
+     * @return array{id: int|null, referencia: string, competencia: string, estado: string, inicio: string, fechamento: string, vencimento: string, saldoAnterior: int, compras: int, receitas: int, comprasContatos: int, receitasContatos: int, quitadoPorContatos: int, pagamentos: int, aPagar: int, aPagarAutor: int, editavel: bool, limites: array{fechamentoMin: string, fechamentoMax: string, vencimentoMin: string, vencimentoMax: string}, pagaPor: string|null, pagamentosLista: list<array{id: int, data: string, valor: int, origem: string|null, carteiraId: int|null, pagoPor: string|null}>, partes: list<array{userId: int, nome: string, voce: bool, parte: int, quitadoPeloContato: int, quitadoPeloAutor: int, aberto: int}>}
      */
     public function handle(User $user, Carteira $cartao, CarbonImmutable $mes, CarbonImmutable $hoje, ?array $faturas = null): array
     {
@@ -66,6 +66,7 @@ class FaturaDoMes
             'receitas' => $linha['receitas'] ?? 0,
             'comprasContatos' => $linha['comprasContatos'] ?? 0,
             'receitasContatos' => $linha['receitasContatos'] ?? 0,
+            'quitadoPorContatos' => $linha['quitadoPorContatos'] ?? 0,
             'pagamentos' => $linha['pagamentos'] ?? 0,
             'aPagar' => $aPagar,
             'aPagarAutor' => $aPagarAutor,

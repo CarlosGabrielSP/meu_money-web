@@ -10,13 +10,8 @@ use Carbon\CarbonImmutable;
 class GastosDoMes
 {
     /**
-     * How many categories the main screen shows (RN-174).
-     */
-    public const int QUANTIDADE = 3;
-
-    /**
-     * The categories with the largest estimated expenses of the user in the wallet and month, ties by
-     * name, regardless of filters (RN-174). A card shows the purchases of the invoice on screen, the
+     * Every category with estimated expenses of the user in the wallet and month, largest first, ties
+     * by name, regardless of filters (RN-174, RN-355). A card shows the purchases of the invoice on screen, the
      * same as its list, whatever its due date (RN-224); a common wallet also counts the purchases of
      * the invoices it pays by their due date (RN-226).
      *
@@ -41,7 +36,6 @@ class GastosDoMes
             ->selectRaw('categorias.nome, categorias.icone, sum(cotas.valor) as valor')
             ->orderByDesc('valor')
             ->orderBy('categorias.nome')
-            ->limit(self::QUANTIDADE)
             ->toBase()
             ->get()
             ->map(fn (object $linha): array => [

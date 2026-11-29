@@ -124,10 +124,9 @@ class InicioController extends Controller
             'mes' => $mes->format('Y-m'),
             'hoje' => $hoje->toDateString(),
             'filtros' => $filtros,
-            // The previous pending shares appear only in the current month (RN-349).
             'saldos' => $noCartao ? null : [
                 ...$calcularSaldos->handle($dono, $carteira, $mes, $vinculados),
-                'pendentesAnteriores' => $mes->isSameMonth($hoje) ? $calcularSaldos->pendentesAnteriores($dono, $carteira, $mes) : null,
+                ...$calcularSaldos->pendentesDoMes($dono, $carteira, $mes, $hoje),
             ],
             'fatura' => $fatura,
             'atalhosLancamento' => fn (): array => $delegada || $carteira->isEspelho() ? [] : $atalhosLancamento->handle($user),

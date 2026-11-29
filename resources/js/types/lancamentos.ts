@@ -51,6 +51,8 @@ export type FaturaDoMes = {
     receitas: number;
     comprasContatos: number;
     receitasContatos: number;
+    /** Paid by the contacts toward their parts, for the calculation (RN-359). */
+    quitadoPorContatos: number;
     pagamentos: number;
     aPagar: number;
     /** To pay without the contacts' open parts, the "Pagar" suggestion (S3, RN-245). */
@@ -265,6 +267,29 @@ export type SaldosInicio = {
     aPagar: number;
     /** A receber minus a pagar dated before the month; null outside the current month (RN-349). */
     pendentesAnteriores?: number | null;
+    /** The two parts of pendentesAnteriores (RN-359). */
+    anteriores?: { aReceber: number; aPagar: number } | null;
+    /** The parts of each value, for the calculation popovers (RN-359). */
+    composicao: ComposicaoSaldos;
+};
+
+/** Parts of the balances (RN-359); see CalcularSaldos. */
+export type ComposicaoSaldos = {
+    receitasRecebidas: number;
+    despesasPagas: number;
+    pagamentosFatura: number;
+    recebidoDeContatos: number;
+    receitasPendentes: number;
+    partesContatosAReceber: number;
+    despesasPendentes: number;
+    faturasAPagar: number;
+    receitasCarteira: number;
+    receitasFaturas: number;
+    despesasCarteira: number;
+    comprasFaturas: number;
+    receitasRecebidasNoMes: number;
+    despesasPagasNoMes: number;
+    pagamentosFaturaNoMes: number;
 };
 
 /** One pending share of the overdue or upcoming panel (RN-172, RN-173). */

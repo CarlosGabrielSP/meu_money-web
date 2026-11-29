@@ -2,7 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
-import { Checkbox } from '@/components/ui/checkbox';
+import CaixaExecutado from '@/components/lancamentos/CaixaExecutado.vue';
 import {
     Sheet,
     SheetContent,
@@ -133,9 +133,10 @@ function alternar(
                         :key="linha.cotaId"
                         class="flex items-center gap-3 py-3"
                     >
-                        <Checkbox
+                        <CaixaExecutado
                             :model-value="linha.executado"
-                            :aria-label="`${linha.tipo === 'receita' ? 'Recebido' : 'Pago'}: ${linha.descricao}`"
+                            :tipo="linha.tipo"
+                            :rotulo="`${linha.tipo === 'receita' ? 'Recebido' : 'Pago'}: ${linha.descricao}`"
                             @update:model-value="
                                 alternar(linha, $event === true)
                             "

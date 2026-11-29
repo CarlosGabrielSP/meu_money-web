@@ -13,7 +13,7 @@ Meu Money é uma aplicação web privada para acompanhar finanças pessoais, org
 | **Relatório e simulações** | Comparar receitas, despesas e evolução de saldos. Simular receitas e despesas no card de uma carteira ou cartão, em qualquer mês, sem gravar lançamentos.                                                 |
 | **Preferências**           | Alternar entre os modos simples e completo, personalizar a aparência e ocultar valores na tela.                                                                                                           |
 
-Em uma carteira comum, **Acumulado** acompanha o saldo da carteira até o fim do mês selecionado. O **Saldo final**, em destaque, soma ao **Saldo realizado** (movimentações pagas e recebidas) os valores a receber e a pagar. **Resultado do mês** mostra a diferença entre receitas e despesas daquele período e, no mês atual, os pendentes de meses anteriores. Nos cartões, a visão principal é a fatura da competência selecionada.
+Em uma carteira comum, a visão **Saldo** acompanha o saldo da carteira até o fim do mês selecionado. O **Saldo final**, em destaque, soma ao **Saldo realizado** (movimentações pagas e recebidas) os valores a receber e a pagar. **Resultado do mês** mostra a diferença entre receitas e despesas daquele período e, no mês atual, os pendentes de meses anteriores. Nos cartões, a visão principal é a fatura da competência selecionada.
 
 ## Tecnologias e requisitos
 

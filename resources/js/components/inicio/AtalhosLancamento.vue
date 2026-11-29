@@ -79,7 +79,16 @@ function salvar(): void {
         aria-label="Lançamentos rápidos"
         data-tutorial="atalhos-lancamento"
     >
-        <ul class="grid grid-cols-5 gap-1 sm:gap-2">
+        <!-- Up to 5 in one row; 6 to 8 in two rows of 4 on mobile and one row on desktop (RN-360). -->
+        <ul
+            class="grid gap-1 sm:gap-2"
+            :class="
+                atalhos.length > 5
+                    ? 'grid-cols-4 md:grid-cols-[repeat(var(--colunas),minmax(0,1fr))]'
+                    : 'grid-cols-5'
+            "
+            :style="{ '--colunas': atalhos.length }"
+        >
             <li v-for="atalho in atalhos" :key="atalho.id" class="min-w-0">
                 <button
                     type="button"

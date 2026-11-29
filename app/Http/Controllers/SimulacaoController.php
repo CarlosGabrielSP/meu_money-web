@@ -82,7 +82,7 @@ class SimulacaoController extends Controller
             ] : null,
             'saldos' => $carteira === null || $dono === null || $noCartao ? null : [
                 ...$calcularSaldos->handle($dono, $carteira, $mes, $saldosVinculados->handle($dono, $mes, $faturas)),
-                'pendentesAnteriores' => $mes->isSameMonth($hoje) ? $calcularSaldos->pendentesAnteriores($dono, $carteira, $mes) : null,
+                ...$calcularSaldos->pendentesDoMes($dono, $carteira, $mes, $hoje),
             ],
             'fatura' => $carteira !== null && $dono !== null && $noCartao ? $faturaDoMes->handle($dono, $carteira, $mes, $hoje, $faturas) : null,
             'hoje' => $hoje->toDateString(),

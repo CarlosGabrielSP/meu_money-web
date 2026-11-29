@@ -2,6 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import { Users } from '@lucide/vue';
 import { computed } from 'vue';
+import CaixaExecutado from '@/components/lancamentos/CaixaExecutado.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { diaEMes } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
@@ -46,11 +47,12 @@ function alternar(marcado: boolean): void {
             />
             Recebido
         </label>
-        <Checkbox
+        <CaixaExecutado
             v-else
+            tipo="receita"
             :model-value="todoRecebido"
             :disabled="travado"
-            :aria-label="`Recebido: A receber de ${item.nome}`"
+            :rotulo="`Recebido: A receber de ${item.nome}`"
             @update:model-value="alternar($event === true)"
         />
         <span

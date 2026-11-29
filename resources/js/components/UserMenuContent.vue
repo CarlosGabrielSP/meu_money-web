@@ -7,6 +7,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import { useSidebar } from '@/components/ui/sidebar';
 import UserInfo from '@/components/UserInfo.vue';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
@@ -18,6 +19,18 @@ type Props = {
 
 const handleLogout = () => {
     router.flushAll();
+};
+
+const { isMobile, setOpenMobile } = useSidebar();
+
+/**
+ * On mobile the menu closes when Configurações do Usuário opens: a prefetched page may skip the
+ * visit start that closes it elsewhere (RN-361). The desktop menu stays as it is.
+ */
+const abrirConfiguracoes = () => {
+    if (isMobile.value) {
+        setOpenMobile(false);
+    }
 };
 
 defineProps<Props>();
@@ -32,9 +45,14 @@ defineProps<Props>();
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
         <DropdownMenuItem :as-child="true">
-            <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
+            <Link
+                class="block w-full cursor-pointer"
+                :href="edit()"
+                prefetch
+                @click="abrirConfiguracoes"
+            >
                 <Settings class="mr-2 h-4 w-4" />
-                Configurações
+                Configurações do Usuário
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>

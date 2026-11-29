@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Categorias\ExcluirCategoria;
+use App\Enums\TipoCategoria;
 use App\Http\Requests\Categorias\SalvarCategoriaRequest;
+use App\Models\AtalhoLancamento;
 use App\Models\Categoria;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -46,11 +49,18 @@ class CategoriaController extends Controller
     }
 
     /**
-     * Rename or retype a user category (RF-032).
+     * Rename or retype a user category (RF-032). A pinned quick entry follows a new single type, so
+     * it keeps fitting the category (RN-360 item 8).
      */
     public function update(SalvarCategoriaRequest $request, Categoria $categoria): RedirectResponse
     {
-        $categoria->update($request->dados());
+        DB::transaction(function () use ($request, $categoria): void {
+            $categoria->update($request->dados());
+
+            if ($categoria->tipo !== TipoCategoria::Ambos) {
+                AtalhoLancamento::query()->where('categoria_id', $categoria->id)->update(['tipo' => $categoria->tipo->value]);
+            }
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Categoria atualizada.']);
 

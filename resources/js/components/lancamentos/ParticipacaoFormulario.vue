@@ -280,6 +280,14 @@ const rotuloExecutado = computed(() =>
                             Salvar
                         </Button>
                         <Button
+                            type="button"
+                            variant="outline"
+                            data-test="cancelar-formulario"
+                            @click="aberto = false"
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
                             v-if="!noEspelho"
                             type="button"
                             variant="outline"
