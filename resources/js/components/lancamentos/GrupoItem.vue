@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { router, useForm } from '@inertiajs/vue3';
 import { ChevronRight, EllipsisVertical, Layers } from '@lucide/vue';
+import { useMediaQuery } from '@vueuse/core';
 import { ref } from 'vue';
 import { toast } from 'vue-sonner';
 import InputError from '@/components/InputError.vue';
@@ -24,6 +25,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { formatarMoeda } from '@/lib/dinheiro';
 import { destroy, executado, update } from '@/routes/grupos';
 import type { GrupoLinha, ItemLancamento } from '@/types';
@@ -40,6 +48,56 @@ const emit = defineEmits<{
 }>();
 
 const expandido = ref(false);
+const drawerAberto = ref(false);
+
+/** Set when the drawer closes to hand over to the entry form or selection, which take the focus. */
+let saindoParaOutraTela = false;
+
+/**
+ * Keeps the focus where the next screen put it when the drawer closed to edit or select;
+ * a plain close (Esc, overlay) still returns the focus to the group row.
+ */
+function devolverFoco(evento: Event): void {
+    if (saindoParaOutraTela) {
+        evento.preventDefault();
+        saindoParaOutraTela = false;
+    }
+}
+const desktop = useMediaQuery('(min-width: 768px)');
+
+/**
+ * Outside selection mode the group opens in a drawer; in selection mode it still expands in
+ * the list, so its items stay selectable (RN-363).
+ */
+function abrirGrupo(): void {
+    if (props.selecionando) {
+        expandido.value = !expandido.value;
+
+        return;
+    }
+
+    drawerAberto.value = true;
+}
+
+/**
+ * Closes the drawer before opening the entry form, so two sheets never stack.
+ */
+function editarDoDrawer(item: ItemLancamento): void {
+    saindoParaOutraTela = true;
+    drawerAberto.value = false;
+    emit('editar', item);
+}
+
+/**
+ * A long press in the drawer closes it and starts selection with the item marked, leaving the
+ * group expanded in the list (RN-363 item 9).
+ */
+function selecionarDoDrawer(item: ItemLancamento): void {
+    saindoParaOutraTela = true;
+    drawerAberto.value = false;
+    expandido.value = true;
+    emit('selecionar', item);
+}
 const renomeando = ref(false);
 const excluindo = ref(false);
 const processando = ref(false);
@@ -115,12 +173,13 @@ function excluir(): void {
             <button
                 type="button"
                 class="flex min-w-0 flex-1 items-center gap-2 text-left"
-                :aria-expanded="expandido"
-                @click="expandido = !expandido"
+                :aria-expanded="selecionando ? expandido : undefined"
+                :aria-haspopup="selecionando ? undefined : 'dialog'"
+                @click="abrirGrupo"
             >
                 <ChevronRight
                     class="size-4 shrink-0 transition-transform"
-                    :class="{ 'rotate-90': expandido }"
+                    :class="{ 'rotate-90': selecionando && expandido }"
                 />
                 <span class="min-w-0 flex-1">
                     <span class="flex items-center gap-1.5">
@@ -183,7 +242,10 @@ function excluir(): void {
             </DropdownMenu>
         </div>
 
-        <ul v-if="expandido" class="divide-y border-t bg-muted/30 pl-4">
+        <ul
+            v-if="selecionando && expandido"
+            class="divide-y border-t bg-muted/30 pl-4"
+        >
             <LancamentoItem
                 v-for="item in grupo.itens"
                 :key="item.chave"
@@ -196,6 +258,45 @@ function excluir(): void {
                 @selecionar="emit('selecionar', $event)"
             />
         </ul>
+
+        <Sheet v-model:open="drawerAberto">
+            <SheetContent
+                @close-auto-focus="devolverFoco"
+                :side="desktop ? 'right' : 'bottom'"
+                class="max-h-[85vh] gap-0 rounded-t-3xl md:max-h-none md:rounded-none"
+            >
+                <SheetHeader>
+                    <SheetTitle
+                        class="flex items-center gap-2 font-display text-lg"
+                    >
+                        <Layers class="size-4 text-muted-foreground" />
+                        {{ grupo.nome }}
+                    </SheetTitle>
+                    <SheetDescription class="flex items-center gap-2">
+                        {{ grupo.quantidade }}
+                        {{ grupo.quantidade === 1 ? 'item' : 'itens' }} ·
+                        <span
+                            class="font-medium text-foreground tabular-nums"
+                            >{{ formatarMoeda(grupo.valor) }}</span
+                        >
+                        <Badge v-if="grupo.filtrado" variant="secondary"
+                            >Filtrado</Badge
+                        >
+                    </SheetDescription>
+                </SheetHeader>
+                <ul class="divide-y overflow-y-auto border-t pb-6">
+                    <LancamentoItem
+                        v-for="item in grupo.itens"
+                        :key="item.chave"
+                        :item="item"
+                        :selecionando="false"
+                        :selecionado="false"
+                        @editar="editarDoDrawer"
+                        @selecionar="selecionarDoDrawer"
+                    />
+                </ul>
+            </SheetContent>
+        </Sheet>
 
         <Dialog v-model:open="renomeando">
             <DialogContent>
