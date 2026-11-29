@@ -303,7 +303,13 @@ function tornarPadrao(carteira: Carteira): void {
                         :icone="carteira.icone"
                     />
                     <div class="min-w-0">
-                        <p class="truncate font-medium">{{ carteira.nome }}</p>
+                        <!-- The name opens Início on this wallet or card (RN-362). -->
+                        <Link
+                            :href="home({ query: { carteira: carteira.id } })"
+                            class="block truncate font-medium underline-offset-4 hover:underline focus-visible:underline"
+                            data-test="abrir-carteira"
+                            >{{ carteira.nome }}</Link
+                        >
                         <p
                             v-if="carteira.cartao"
                             class="truncate text-sm text-muted-foreground"
@@ -440,9 +446,17 @@ function tornarPadrao(carteira: Carteira): void {
                                 :cor="delegada.cor"
                                 :icone="delegada.icone"
                             />
-                            <p class="truncate font-medium">
-                                {{ delegada.nome }}
-                            </p>
+                            <Link
+                                :href="
+                                    home({
+                                        query: {
+                                            carteira: delegada.carteiraId,
+                                        },
+                                    })
+                                "
+                                class="truncate font-medium underline-offset-4 hover:underline focus-visible:underline"
+                                >{{ delegada.nome }}</Link
+                            >
                         </div>
                         <div class="flex gap-2">
                             <Button variant="outline" size="sm" as-child>
