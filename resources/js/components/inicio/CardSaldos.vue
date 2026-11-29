@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { useResizeObserver } from '@vueuse/core';
+import { computed, ref, useTemplateRef } from 'vue';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
 import { calculosDosSaldos } from '@/lib/calculos';
 import type { Simuladas } from '@/lib/calculos';
@@ -24,6 +25,17 @@ const calculos = computed(() =>
 );
 
 const visao = defineModel<VisaoSaldos>({ required: true });
+
+/**
+ * Height of the shown view, so the card follows its content and animates on a view switch; the
+ * leaving view is out of the flow, so only the new one counts. Null until measured.
+ */
+const conteudo = useTemplateRef<HTMLElement>('conteudo');
+const altura = ref<number | null>(null);
+
+useResizeObserver(conteudo, ([entrada]) => {
+    altura.value = entrada.contentRect.height;
+});
 
 const pendentesAnteriores = computed(
     () => props.saldos.pendentesAnteriores ?? 0,
@@ -83,245 +95,298 @@ function largura(valor: number): string {
             </button>
         </div>
 
-        <!-- Both views share one grid cell and the hidden one keeps its space, so switching views
-             does not change the card height. -->
-        <div class="grid">
-            <div
-                class="[grid-area:1/1]"
-                :class="{ invisible: visao !== 'acumulado' }"
-            >
-                <!-- Full mode (RN-356, DEC-117): final balance on the left and realized balance on the
-                 right, both large; the realized one wraps below when both do not fit. -->
-                <div
-                    v-if="!simples"
-                    class="@container flex flex-wrap items-end justify-between gap-x-4 gap-y-3"
+        <!-- Each view keeps its own height; the box animates the height and the views cross-fade
+             in 180 ms, like the "Repetir" expansion, and respect reduced motion. -->
+        <div
+            class="relative overflow-clip transition-[height] duration-[180ms] ease-out [overflow-clip-margin:0.25rem] motion-reduce:transition-none"
+            :style="altura === null ? undefined : { height: `${altura}px` }"
+        >
+            <div ref="conteudo">
+                <Transition
+                    enter-active-class="transition-opacity duration-[180ms] ease-out motion-reduce:transition-none"
+                    enter-from-class="opacity-0"
+                    leave-active-class="absolute inset-x-0 top-0 transition-opacity duration-[180ms] ease-in motion-reduce:transition-none"
+                    leave-to-class="opacity-0"
                 >
-                    <div class="grid gap-1">
-                        <p class="text-sm text-saldo-foreground/75">
-                            Saldo final
-                        </p>
-                        <p
-                            class="font-display text-[clamp(1.5rem,7.5cqi,3rem)] leading-none font-semibold tracking-tight tabular-nums"
+                    <div v-if="visao === 'acumulado'" key="saldo">
+                        <!-- Full mode (RN-356, DEC-117): final balance on the left and realized balance on the
+                 right, both large; the realized one wraps below when both do not fit. -->
+                        <div
+                            v-if="!simples"
+                            class="@container flex flex-wrap items-end justify-between gap-x-4 gap-y-3"
                         >
-                            <CalculoDoValor v-bind="calculos.final">{{
-                                formatarMoeda(saldos.acumulado.estimado)
-                            }}</CalculoDoValor>
-                        </p>
-                        <p
-                            v-if="real"
-                            class="text-sm text-saldo-foreground/75 tabular-nums"
-                        >
-                            Real {{ formatarMoeda(real.acumulado.estimado) }}
-                        </p>
-                    </div>
-                    <div class="ml-auto grid gap-1 text-right">
-                        <p class="text-sm text-saldo-foreground/75">
-                            Saldo realizado
-                        </p>
-                        <p
-                            class="font-display text-[clamp(1.5rem,7.5cqi,3rem)] leading-none font-semibold tracking-tight tabular-nums"
-                        >
-                            <CalculoDoValor v-bind="calculos.realizado">{{
-                                formatarMoeda(saldos.acumulado.atual)
-                            }}</CalculoDoValor>
-                        </p>
-                        <p
-                            v-if="real"
-                            class="text-sm text-saldo-foreground/75 tabular-nums"
-                        >
-                            Real {{ formatarMoeda(real.acumulado.atual) }}
-                        </p>
-                    </div>
-                </div>
+                            <div class="grid gap-1">
+                                <p class="text-sm text-saldo-foreground/75">
+                                    Saldo final
+                                </p>
+                                <p
+                                    class="font-display text-[clamp(1.5rem,7.5cqi,3rem)] leading-none font-semibold tracking-tight tabular-nums"
+                                >
+                                    <CalculoDoValor v-bind="calculos.final">{{
+                                        formatarMoeda(saldos.acumulado.estimado)
+                                    }}</CalculoDoValor>
+                                </p>
+                                <p
+                                    v-if="real"
+                                    class="text-sm text-saldo-foreground/75 tabular-nums"
+                                >
+                                    Real
+                                    {{ formatarMoeda(real.acumulado.estimado) }}
+                                </p>
+                            </div>
+                            <div class="ml-auto grid gap-1 text-right">
+                                <p class="text-sm text-saldo-foreground/75">
+                                    Saldo realizado
+                                </p>
+                                <p
+                                    class="font-display text-[clamp(1.5rem,7.5cqi,3rem)] leading-none font-semibold tracking-tight tabular-nums"
+                                >
+                                    <CalculoDoValor
+                                        v-bind="calculos.realizado"
+                                        >{{
+                                            formatarMoeda(
+                                                saldos.acumulado.atual,
+                                            )
+                                        }}</CalculoDoValor
+                                    >
+                                </p>
+                                <p
+                                    v-if="real"
+                                    class="text-sm text-saldo-foreground/75 tabular-nums"
+                                >
+                                    Real
+                                    {{ formatarMoeda(real.acumulado.atual) }}
+                                </p>
+                            </div>
+                        </div>
 
-                <!-- Simple mode (RN-348): final balance only; the realized one comes second, in the line
+                        <!-- Simple mode (RN-348): final balance only; the realized one comes second, in the line
                  that shows how the two relate. -->
-                <div v-else class="@container grid gap-1">
-                    <p class="text-sm text-saldo-foreground/75">
-                        Saldo final · Até o fim de {{ mesPorExtenso(mes) }}
-                    </p>
-                    <p
-                        class="font-display text-[clamp(1.5rem,7.5cqi,3rem)] leading-none font-semibold tracking-tight tabular-nums"
-                    >
-                        <CalculoDoValor v-bind="calculos.final">{{
-                            formatarMoeda(saldos.acumulado.estimado)
-                        }}</CalculoDoValor>
-                    </p>
-                    <p
-                        v-if="real"
-                        class="text-sm text-saldo-foreground/75 tabular-nums"
-                    >
-                        Real {{ formatarMoeda(real.acumulado.estimado) }}
-                    </p>
-                </div>
+                        <div v-else class="@container grid gap-1">
+                            <p class="text-sm text-saldo-foreground/75">
+                                Saldo final · Até o fim de
+                                {{ mesPorExtenso(mes) }}
+                            </p>
+                            <p
+                                class="font-display text-[clamp(1.5rem,7.5cqi,3rem)] leading-none font-semibold tracking-tight tabular-nums"
+                            >
+                                <CalculoDoValor v-bind="calculos.final">{{
+                                    formatarMoeda(saldos.acumulado.estimado)
+                                }}</CalculoDoValor>
+                            </p>
+                            <p
+                                v-if="real"
+                                class="text-sm text-saldo-foreground/75 tabular-nums"
+                            >
+                                Real
+                                {{ formatarMoeda(real.acumulado.estimado) }}
+                            </p>
+                        </div>
 
-                <template v-if="!simples">
-                    <!-- Month track, full mode only (RN-175), mirrored under the balances (RN-356): the
+                        <template v-if="!simples">
+                            <!-- Month track, full mode only (RN-175), mirrored under the balances (RN-356): the
                      final balance (hollow) on the left, the realized one (filled) on the right;
                      dashed parts are what is still to receive and to pay (RN-169). -->
-                    <div class="mt-4" aria-hidden="true">
-                        <div class="flex flex-row-reverse items-center gap-1.5">
-                            <span
-                                class="size-3 shrink-0 rounded-full bg-saldo-foreground"
-                            />
-                            <span
-                                v-if="pendente === 0"
-                                class="h-0.5 flex-1 rounded-full bg-saldo-foreground/40"
-                            />
-                            <span
-                                v-else
-                                class="flex flex-1 flex-row-reverse items-center gap-1"
+                            <div class="mt-4" aria-hidden="true">
+                                <div
+                                    class="flex flex-row-reverse items-center gap-1.5"
+                                >
+                                    <span
+                                        class="size-3 shrink-0 rounded-full bg-saldo-foreground"
+                                    />
+                                    <span
+                                        v-if="pendente === 0"
+                                        class="h-0.5 flex-1 rounded-full bg-saldo-foreground/40"
+                                    />
+                                    <span
+                                        v-else
+                                        class="flex flex-1 flex-row-reverse items-center gap-1"
+                                    >
+                                        <span
+                                            v-if="saldos.aReceber > 0"
+                                            class="h-0 border-t-2 border-dashed border-emerald-300"
+                                            :style="{
+                                                width: largura(saldos.aReceber),
+                                            }"
+                                        />
+                                        <span
+                                            v-if="saldos.aPagar > 0"
+                                            class="h-0 border-t-2 border-dashed border-red-300"
+                                            :style="{
+                                                width: largura(saldos.aPagar),
+                                            }"
+                                        />
+                                    </span>
+                                    <span
+                                        class="size-3 shrink-0 rounded-full border-2 border-saldo-foreground"
+                                    />
+                                </div>
+                            </div>
+                            <p
+                                class="mt-3 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums"
                             >
-                                <span
-                                    v-if="saldos.aReceber > 0"
-                                    class="h-0 border-t-2 border-dashed border-emerald-300"
-                                    :style="{ width: largura(saldos.aReceber) }"
-                                />
-                                <span
-                                    v-if="saldos.aPagar > 0"
-                                    class="h-0 border-t-2 border-dashed border-red-300"
-                                    :style="{ width: largura(saldos.aPagar) }"
-                                />
+                                <span class="whitespace-nowrap text-red-300"
+                                    ><CalculoDoValor v-bind="calculos.aPagar"
+                                        >− {{ formatarMoeda(saldos.aPagar) }} a
+                                        pagar</CalculoDoValor
+                                    ></span
+                                >
+                                <span class="whitespace-nowrap text-emerald-300"
+                                    ><CalculoDoValor v-bind="calculos.aReceber"
+                                        >+
+                                        {{ formatarMoeda(saldos.aReceber) }} a
+                                        receber</CalculoDoValor
+                                    ></span
+                                >
+                            </p>
+                            <p class="mt-1 text-sm text-saldo-foreground/75">
+                                Até o fim de {{ mesPorExtenso(mes) }}
+                            </p>
+                        </template>
+
+                        <p
+                            v-else
+                            class="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums"
+                        >
+                            <span class="whitespace-nowrap">
+                                <span class="text-saldo-foreground/75"
+                                    >Realizado</span
+                                >
+                                <CalculoDoValor v-bind="calculos.realizado">{{
+                                    formatarMoeda(saldos.acumulado.atual)
+                                }}</CalculoDoValor>
                             </span>
                             <span
-                                class="size-3 shrink-0 rounded-full border-2 border-saldo-foreground"
-                            />
+                                class="text-saldo-foreground/50"
+                                aria-hidden="true"
+                                >·</span
+                            >
+                            <span class="whitespace-nowrap text-emerald-300"
+                                ><CalculoDoValor v-bind="calculos.aReceber"
+                                    >+ {{ formatarMoeda(saldos.aReceber) }} a
+                                    receber</CalculoDoValor
+                                ></span
+                            >
+                            <span
+                                class="text-saldo-foreground/50"
+                                aria-hidden="true"
+                                >·</span
+                            >
+                            <span class="whitespace-nowrap text-red-300"
+                                ><CalculoDoValor v-bind="calculos.aPagar"
+                                    >− {{ formatarMoeda(saldos.aPagar) }} a
+                                    pagar</CalculoDoValor
+                                ></span
+                            >
+                        </p>
+                    </div>
+
+                    <div v-else key="mes">
+                        <div class="@container grid gap-1">
+                            <p class="text-sm text-saldo-foreground/75">
+                                Resultado do mês
+                            </p>
+                            <p
+                                class="font-display text-[clamp(1.5rem,7.5cqi,3rem)] leading-none font-semibold tracking-tight tabular-nums"
+                            >
+                                <CalculoDoValor v-bind="calculos.resultado">{{
+                                    formatarMoeda(saldos.mes.estimado)
+                                }}</CalculoDoValor>
+                            </p>
+                            <p
+                                v-if="real"
+                                class="text-sm text-saldo-foreground/75 tabular-nums"
+                            >
+                                Real {{ formatarMoeda(real.mes.estimado) }}
+                            </p>
                         </div>
-                    </div>
-                    <p
-                        class="mt-3 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums"
-                    >
-                        <span class="whitespace-nowrap text-red-300"
-                            ><CalculoDoValor v-bind="calculos.aPagar"
-                                >− {{ formatarMoeda(saldos.aPagar) }} a
-                                pagar</CalculoDoValor
-                            ></span
-                        >
-                        <span class="whitespace-nowrap text-emerald-300"
-                            ><CalculoDoValor v-bind="calculos.aReceber"
-                                >+ {{ formatarMoeda(saldos.aReceber) }} a
-                                receber</CalculoDoValor
-                            ></span
-                        >
-                    </p>
-                    <p class="mt-1 text-sm text-saldo-foreground/75">
-                        Até o fim de {{ mesPorExtenso(mes) }}
-                    </p>
-                </template>
 
-                <p
-                    v-else
-                    class="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums"
-                >
-                    <span class="whitespace-nowrap">
-                        <span class="text-saldo-foreground/75">Realizado</span>
-                        <CalculoDoValor v-bind="calculos.realizado">{{
-                            formatarMoeda(saldos.acumulado.atual)
-                        }}</CalculoDoValor>
-                    </span>
-                    <span class="text-saldo-foreground/50" aria-hidden="true"
-                        >·</span
-                    >
-                    <span class="whitespace-nowrap text-emerald-300"
-                        ><CalculoDoValor v-bind="calculos.aReceber"
-                            >+ {{ formatarMoeda(saldos.aReceber) }} a
-                            receber</CalculoDoValor
-                        ></span
-                    >
-                    <span class="text-saldo-foreground/50" aria-hidden="true"
-                        >·</span
-                    >
-                    <span class="whitespace-nowrap text-red-300"
-                        ><CalculoDoValor v-bind="calculos.aPagar"
-                            >− {{ formatarMoeda(saldos.aPagar) }} a
-                            pagar</CalculoDoValor
-                        ></span
-                    >
-                </p>
-            </div>
+                        <!-- Month totals; the simple mode has no "Movimentação realizada no mês" (RN-344). -->
+                        <dl class="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm">
+                            <div class="grid gap-0.5">
+                                <dt class="text-saldo-foreground/75">
+                                    Receitas
+                                </dt>
+                                <dd
+                                    class="font-medium text-emerald-300 tabular-nums"
+                                >
+                                    <CalculoDoValor
+                                        v-bind="calculos.receitas"
+                                        >{{
+                                            formatarMoeda(saldos.receitas)
+                                        }}</CalculoDoValor
+                                    >
+                                </dd>
+                            </div>
+                            <div class="grid gap-0.5">
+                                <dt class="text-saldo-foreground/75">
+                                    Despesas
+                                </dt>
+                                <dd
+                                    class="font-medium text-red-300 tabular-nums"
+                                >
+                                    <CalculoDoValor
+                                        v-bind="calculos.despesas"
+                                        >{{
+                                            formatarMoeda(saldos.despesas)
+                                        }}</CalculoDoValor
+                                    >
+                                </dd>
+                            </div>
+                            <div v-if="!simples" class="grid gap-0.5">
+                                <dt class="text-saldo-foreground/75">
+                                    Movimentação realizada no mês
+                                </dt>
+                                <dd class="font-medium tabular-nums">
+                                    <CalculoDoValor
+                                        v-bind="calculos.movimentacao"
+                                        >{{
+                                            formatarMoeda(saldos.mes.atual)
+                                        }}</CalculoDoValor
+                                    >
+                                </dd>
+                            </div>
+                        </dl>
 
-            <div
-                class="[grid-area:1/1]"
-                :class="{ invisible: visao === 'acumulado' }"
-            >
-                <div class="@container grid gap-1">
-                    <p class="text-sm text-saldo-foreground/75">
-                        Resultado do mês
-                    </p>
-                    <p
-                        class="font-display text-[clamp(1.5rem,7.5cqi,3rem)] leading-none font-semibold tracking-tight tabular-nums"
-                    >
-                        <CalculoDoValor v-bind="calculos.resultado">{{
-                            formatarMoeda(saldos.mes.estimado)
-                        }}</CalculoDoValor>
-                    </p>
-                    <p
-                        v-if="real"
-                        class="text-sm text-saldo-foreground/75 tabular-nums"
-                    >
-                        Real {{ formatarMoeda(real.mes.estimado) }}
-                    </p>
-                </div>
-
-                <!-- Month totals; the simple mode has no "Movimentação realizada no mês" (RN-344). -->
-                <dl class="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm">
-                    <div class="grid gap-0.5">
-                        <dt class="text-saldo-foreground/75">Receitas</dt>
-                        <dd class="font-medium text-emerald-300 tabular-nums">
-                            <CalculoDoValor v-bind="calculos.receitas">{{
-                                formatarMoeda(saldos.receitas)
-                            }}</CalculoDoValor>
-                        </dd>
-                    </div>
-                    <div class="grid gap-0.5">
-                        <dt class="text-saldo-foreground/75">Despesas</dt>
-                        <dd class="font-medium text-red-300 tabular-nums">
-                            <CalculoDoValor v-bind="calculos.despesas">{{
-                                formatarMoeda(saldos.despesas)
-                            }}</CalculoDoValor>
-                        </dd>
-                    </div>
-                    <div v-if="!simples" class="grid gap-0.5">
-                        <dt class="text-saldo-foreground/75">
-                            Movimentação realizada no mês
-                        </dt>
-                        <dd class="font-medium tabular-nums">
-                            <CalculoDoValor v-bind="calculos.movimentacao">{{
-                                formatarMoeda(saldos.mes.atual)
-                            }}</CalculoDoValor>
-                        </dd>
-                    </div>
-                </dl>
-
-                <!-- Only in the current month, when there are pending shares from earlier months
+                        <!-- Only in the current month, when there are pending shares from earlier months
                  (RN-349, DEC-110); the server sends null in other months. -->
-                <p
-                    v-if="temPendentesAnteriores"
-                    class="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums"
-                >
-                    <span class="whitespace-nowrap">
-                        <span class="text-saldo-foreground/75"
-                            >Pendentes anteriores</span
+                        <p
+                            v-if="temPendentesAnteriores"
+                            class="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums"
                         >
-                        <CalculoDoValor v-bind="calculos.pendentesAnteriores">{{
-                            formatarMoeda(pendentesAnteriores)
-                        }}</CalculoDoValor>
-                    </span>
-                    <span class="text-saldo-foreground/50" aria-hidden="true"
-                        >·</span
-                    >
-                    <span class="whitespace-nowrap">
-                        <span class="text-saldo-foreground/75">Com eles</span>
-                        <CalculoDoValor v-bind="calculos.comEles">{{
-                            formatarMoeda(
-                                saldos.mes.estimado + pendentesAnteriores,
-                            )
-                        }}</CalculoDoValor>
-                    </span>
-                </p>
-                <p class="mt-3 text-xs text-saldo-foreground/75">
-                    Receitas e despesas incluem lançamentos pendentes.
-                </p>
+                            <span class="whitespace-nowrap">
+                                <span class="text-saldo-foreground/75"
+                                    >Pendentes anteriores</span
+                                >
+                                <CalculoDoValor
+                                    v-bind="calculos.pendentesAnteriores"
+                                    >{{
+                                        formatarMoeda(pendentesAnteriores)
+                                    }}</CalculoDoValor
+                                >
+                            </span>
+                            <span
+                                class="text-saldo-foreground/50"
+                                aria-hidden="true"
+                                >·</span
+                            >
+                            <span class="whitespace-nowrap">
+                                <span class="text-saldo-foreground/75"
+                                    >Com eles</span
+                                >
+                                <CalculoDoValor v-bind="calculos.comEles">{{
+                                    formatarMoeda(
+                                        saldos.mes.estimado +
+                                            pendentesAnteriores,
+                                    )
+                                }}</CalculoDoValor>
+                            </span>
+                        </p>
+                        <p class="mt-3 text-xs text-saldo-foreground/75">
+                            Receitas e despesas incluem lançamentos pendentes.
+                        </p>
+                    </div>
+                </Transition>
             </div>
         </div>
     </section>
