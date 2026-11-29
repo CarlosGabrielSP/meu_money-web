@@ -153,13 +153,10 @@ function excluir(): void {
 <template>
     <li>
         <div class="flex items-center gap-3 px-3 py-2">
-            <!-- A group in a card has no status (RN-211). -->
-            <span
-                v-if="selecionando || grupo.status === null"
-                class="size-6 shrink-0"
-            />
+            <!-- A group in a card has no status and keeps no room for the box (RN-211, RN-380). -->
+            <span v-if="selecionando" class="size-6 shrink-0" />
             <CaixaExecutado
-                v-else
+                v-else-if="grupo.status !== null"
                 :tipo="grupo.tipo"
                 :model-value="
                     grupo.status === 'parcial'
@@ -249,6 +246,7 @@ function excluir(): void {
             <LancamentoItem
                 v-for="item in grupo.itens"
                 :key="item.chave"
+                :no-cartao="grupo.status === null"
                 :item="item"
                 :selecionando="selecionando"
                 :selecionado="
@@ -288,6 +286,7 @@ function excluir(): void {
                     <LancamentoItem
                         v-for="item in grupo.itens"
                         :key="item.chave"
+                        :no-cartao="grupo.status === null"
                         :item="item"
                         :selecionando="false"
                         :selecionado="false"

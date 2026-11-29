@@ -44,6 +44,16 @@ function abrir(atalho: AtalhoLancamento, evento: MouseEvent): void {
     aberto.value = true;
 }
 
+/**
+ * Each focus selects the whole description, so typing replaces the category name (RN-378 item 2).
+ * The selection waits a frame: a tap or click would otherwise place the caret and undo it.
+ */
+function selecionarDescricao(evento: FocusEvent): void {
+    const campo = evento.target as HTMLInputElement;
+
+    requestAnimationFrame(() => campo.setSelectionRange(0, campo.value.length));
+}
+
 function devolverFoco(evento: Event): void {
     if (botaoOrigem?.isConnected) {
         evento.preventDefault();
@@ -116,7 +126,7 @@ function salvar(): void {
         <Dialog v-model:open="aberto">
             <DialogContent
                 v-if="selecionado"
-                class="sm:max-w-sm"
+                class="top-4 translate-y-0 sm:top-16 sm:max-w-sm"
                 @close-auto-focus="devolverFoco"
             >
                 <DialogHeader>
@@ -156,6 +166,7 @@ function salvar(): void {
                             :id="idDescricao"
                             v-model="form.descricao"
                             maxlength="255"
+                            @focus="selecionarDescricao"
                             required
                         />
                         <InputError :message="form.errors.descricao" />

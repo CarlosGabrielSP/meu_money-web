@@ -21,6 +21,7 @@ import GastosDoMes from '@/components/inicio/GastosDoMes.vue';
 import PainelPendencias from '@/components/inicio/PainelPendencias.vue';
 import type { TipoPainel } from '@/components/inicio/PainelPendencias.vue';
 import AgruparDialog from '@/components/lancamentos/AgruparDialog.vue';
+import BotaoOrdenar from '@/components/lancamentos/BotaoOrdenar.vue';
 import EscopoSerieDialog from '@/components/lancamentos/EscopoSerieDialog.vue';
 import GrupoItem from '@/components/lancamentos/GrupoItem.vue';
 import LancamentoFormulario from '@/components/lancamentos/LancamentoFormulario.vue';
@@ -33,7 +34,9 @@ import TourTutorial from '@/components/TourTutorial.vue';
 import { Button } from '@/components/ui/button';
 import { useModoSimples } from '@/composables/useModoSimples';
 import { useNovoLancamento } from '@/composables/useNovoLancamento';
+import { useOrdemLista } from '@/composables/useOrdemLista';
 import { nomeDoMes } from '@/lib/datas';
+import { ordenarGrupos, ordenarItens } from '@/lib/ordemLista';
 import { passosModoCompleto, passosModoSimples } from '@/lib/tutorial';
 import { home, tutorialVisto } from '@/routes';
 import { desagrupar } from '@/routes/grupos';
@@ -100,18 +103,53 @@ const props = defineProps<{
 const modoSimples = useModoSimples();
 const ehCartao = computed(() => props.carteira.tipo === 'cartao');
 
+/**
+ * The order chosen in "Ordenar", applied on the screen only (RN-379 items 3 and 10).
+ */
+const ordemLista = useOrdemLista(ehCartao);
+
 const listaSimples = computed<Record<TipoLancamento, ItemLancamento[]> | null>(
-    () =>
-        Array.isArray(props.lancamentos.receita)
-            ? (props.lancamentos as Record<TipoLancamento, ItemLancamento[]>)
-            : null,
+    () => {
+        if (!Array.isArray(props.lancamentos.receita)) {
+            return null;
+        }
+
+        const lista = props.lancamentos as Record<
+            TipoLancamento,
+            ItemLancamento[]
+        >;
+        const ordem = ordemLista.efetiva.value;
+
+        return {
+            receita: ordenarItens(lista.receita, ordem),
+            despesa: ordenarItens(lista.despesa, ordem),
+        };
+    },
 );
 
-const listaCompleta = computed<Record<TipoLancamento, Subsecoes> | null>(() =>
-    listaSimples.value === null
-        ? (props.lancamentos as Record<TipoLancamento, Subsecoes>)
-        : null,
-);
+function ordenarSubsecoes(subsecoesDoTipo: Subsecoes): Subsecoes {
+    const ordem = ordemLista.efetiva.value;
+
+    return {
+        avista: ordenarItens(subsecoesDoTipo.avista, ordem),
+        parceladas: ordenarItens(subsecoesDoTipo.parceladas, ordem),
+        recorrentes: ordenarItens(subsecoesDoTipo.recorrentes, ordem),
+        grupos: ordenarGrupos(subsecoesDoTipo.grupos, ordem),
+    };
+}
+
+const listaCompleta = computed<Record<TipoLancamento, Subsecoes> | null>(() => {
+    if (Array.isArray(props.lancamentos.receita)) {
+        return null;
+    }
+
+    const lista = props.lancamentos as Record<TipoLancamento, Subsecoes>;
+
+    return {
+        receita: ordenarSubsecoes(lista.receita),
+        despesa: ordenarSubsecoes(lista.despesa),
+    };
+});
 
 defineOptions({
     layout: {
@@ -592,9 +630,18 @@ onMounted(() => {
                     />
                 </div>
             </div>
-            <!-- The simple mode has no filters and no selection to group (RN-161). -->
-            <div v-if="!modoSimples" class="flex items-center gap-2">
+            <!-- The simple mode has only "Ordenar": no filters and no selection to group (RN-161,
+                 RN-379). -->
+            <div class="flex items-center gap-2">
+                <BotaoOrdenar
+                    v-if="secoesVisiveis.length > 0"
+                    :ordem="ordemLista.efetiva.value"
+                    :sem-status="ehCartao"
+                    @escolher="ordemLista.escolher"
+                    @inverter="ordemLista.inverter"
+                />
                 <Button
+                    v-if="!modoSimples"
                     variant="outline"
                     size="sm"
                     :aria-expanded="mostrarFiltros"
@@ -604,7 +651,7 @@ onMounted(() => {
                     <ListFilter /> Filtros
                 </Button>
                 <Button
-                    v-if="temFiltros"
+                    v-if="temFiltros && !modoSimples"
                     variant="ghost"
                     size="sm"
                     @click="limparFiltros"
@@ -612,7 +659,11 @@ onMounted(() => {
                     Limpar filtros
                 </Button>
                 <Button
-                    v-if="!selecionando && secoesVisiveis.length > 0"
+                    v-if="
+                        !modoSimples &&
+                        !selecionando &&
+                        secoesVisiveis.length > 0
+                    "
                     variant="outline"
                     size="sm"
                     class="ml-auto"
@@ -768,6 +819,7 @@ onMounted(() => {
                                     ]"
                                     :key="item.chave"
                                     :item="item"
+                                    :no-cartao="ehCartao"
                                     :selecionando="selecionando"
                                     :selecionado="
                                         item.cotaId !== null &&

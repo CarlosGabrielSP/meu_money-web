@@ -13,6 +13,8 @@ const props = defineProps<{
     item: ItemLancamento;
     selecionando?: boolean;
     selecionado?: boolean;
+    /** The list of a card or a mirror: no room for the box, also for an author without a share (RN-380). */
+    noCartao?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -21,6 +23,11 @@ const emit = defineEmits<{
 }>();
 
 const selecionavel = computed(() => props.item.cotaId !== null);
+
+/** Shares in a card have no box (RN-194); an invoice expanded in a wallet keeps the room for it. */
+const temCaixa = computed(
+    () => props.item.cotaId !== null && !props.item.cartao,
+);
 
 /**
  * A shared purchase in the author's card shows the purchase total and, below, the author's part
@@ -109,12 +116,10 @@ function alternar(marcado: boolean): void {
                 @update:model-value="emit('selecionar', item)"
             />
         </template>
-        <span
-            v-else-if="item.cotaId === null || item.cartao"
-            class="size-6 shrink-0"
-        />
+        <!-- The list of a card keeps no room for the box (RN-380). -->
+        <span v-else-if="!temCaixa && !noCartao" class="size-6 shrink-0" />
         <CaixaExecutado
-            v-else
+            v-else-if="temCaixa"
             :model-value="item.executado"
             :tipo="item.tipo"
             :rotulo="`${item.tipo === 'receita' ? 'Recebido' : 'Pago'}: ${item.descricao}`"
