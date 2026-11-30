@@ -93,14 +93,32 @@ it('CA-203.2 does not change the member last wallet when opening the delegated o
     expect($this->membro->refresh()->ultima_carteira_id)->toBe($this->daAna->id);
 });
 
-it('CA-203.3 keeps the delegated wallet out of the member own screen and report', function () {
+it('CA-203.3 keeps the delegated wallet out of the member own wallets and report, and RN-383 lists it in the selector and chips', function () {
+    lancamentoDoDono(['descricao' => 'Luz', 'data' => '2026-11-10'])->cotas()->update(['executado' => true]);
+
     $this->actingAs($this->membro)->get(route('home'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('delegacao', null)
             ->where('carteiras', fn ($carteiras) => collect($carteiras)->pluck('id')->all() === [$this->daAna->id])
-            ->where('destaques.saldosCarteiras', fn ($saldos) => ! collect($saldos)->has($this->principal->id)));
+            ->where('seletorCarteiras.proprias', fn ($proprias) => collect($proprias)->pluck('id')->all() === [$this->daAna->id])
+            ->where('seletorCarteiras.delegadas.0.id', $this->principal->id)
+            ->where('seletorCarteiras.delegadas.0.donoNome', 'Carlos')
+            ->where("destaques.saldosCarteiras.{$this->principal->id}", -5000));
 
     $this->actingAs($this->membro)->get(route('relatorio', ['carteira' => $this->principal->id]))->assertForbidden();
+});
+
+it('RN-383 orders the delegated wallets by owner, wallets before cards, by name, and leaves out the ones without access', function () {
+    $outroDono = User::factory()->create(['name' => 'Bruno']);
+    $doBruno = Carteira::factory()->for($outroDono)->padrao()->create(['nome' => 'Casa']);
+    delegarCarteira($doBruno, $this->membro);
+    $cartao = cartaoDe($this->dono, 'Amex', $this->principal);
+    delegarCarteira($cartao, $this->membro);
+    delegarCarteira($this->reserva, $this->membro, StatusMembro::Pendente);
+
+    $this->actingAs($this->membro)->get(route('home'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('seletorCarteiras.delegadas', fn ($delegadas) => collect($delegadas)->pluck('id')->all() === [$doBruno->id, $this->principal->id, $cartao->id]));
 });
 
 it('CA-203.4 forbids the wallet without an accepted delegation of an active owner', function (string $caso) {
@@ -136,13 +154,14 @@ it('CA-203.6 forbids the member from managing the delegated wallet', function (s
     expect($this->principal->refresh()->nome)->toBe('Principal');
 })->with(['renomear', 'excluir', 'tornar padrão', 'convidar']);
 
-it('CA-203.7 opens without tour and wallet balances, with the owner pending and spending', function () {
+it('CA-203.7 opens without tour, with the member chips (RN-383) and the owner pending and spending', function () {
     lancamentoDoDono(['descricao' => 'Atrasada', 'data' => '2026-11-10']);
 
     $this->actingAs($this->membro)->get(route('home', ['carteira' => $this->principal->id, 'tutorial' => '1']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('mostrarTutorial', false)
-            ->where('destaques.saldosCarteiras', null)
+            ->where('destaques.saldosCarteiras', fn ($saldos) => collect($saldos)->keys()->sort()->values()->all() === collect([$this->daAna->id, $this->principal->id])->sort()->values()->all())
+            ->where('seletorCarteiras.proprias', fn ($proprias) => collect($proprias)->pluck('id')->all() === [$this->daAna->id])
             ->where('destaques.vencidas.quantidade', 1)
             ->where('destaques.gastosDoMes.0.valor', 5000));
 });

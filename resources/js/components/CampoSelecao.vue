@@ -4,7 +4,9 @@ import type { HTMLAttributes } from 'vue';
 import {
     Select,
     SelectContent,
+    SelectGroup,
     SelectItem,
+    SelectLabel,
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
@@ -13,6 +15,8 @@ import { cn } from '@/lib/utils';
 export type OpcaoSelecao<V> = {
     valor: V | null;
     rotulo: string;
+    /** Heading of the group the option belongs to; options without one are not grouped. */
+    grupo?: string;
 };
 
 /**
@@ -48,6 +52,24 @@ const selecionada = computed(() =>
         : undefined,
 );
 
+/** Consecutive options of the same group, under one heading. */
+const grupos = computed(() =>
+    props.opcoes.reduce<{ rotulo?: string; opcoes: OpcaoSelecao<Valor>[] }[]>(
+        (lista, opcao) => {
+            const ultimo = lista.at(-1);
+
+            if (ultimo !== undefined && ultimo.rotulo === opcao.grupo) {
+                ultimo.opcoes.push(opcao);
+            } else {
+                lista.push({ rotulo: opcao.grupo, opcoes: [opcao] });
+            }
+
+            return lista;
+        },
+        [],
+    ),
+);
+
 function escolher(valor: unknown): void {
     const opcao = props.opcoes.find((item) => chave(item.valor) === valor);
 
@@ -73,13 +95,18 @@ function escolher(valor: unknown): void {
             <SelectValue :placeholder="placeholder" />
         </SelectTrigger>
         <SelectContent>
-            <SelectItem
-                v-for="opcao in opcoes"
-                :key="chave(opcao.valor)"
-                :value="chave(opcao.valor)"
-            >
-                {{ opcao.rotulo }}
-            </SelectItem>
+            <SelectGroup v-for="(grupo, indice) in grupos" :key="indice">
+                <SelectLabel v-if="grupo.rotulo">{{
+                    grupo.rotulo
+                }}</SelectLabel>
+                <SelectItem
+                    v-for="opcao in grupo.opcoes"
+                    :key="chave(opcao.valor)"
+                    :value="chave(opcao.valor)"
+                >
+                    {{ opcao.rotulo }}
+                </SelectItem>
+            </SelectGroup>
         </SelectContent>
     </Select>
 </template>

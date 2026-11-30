@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
-import { ArrowLeft, ListChecks, ListFilter, Plus } from '@lucide/vue';
+import { Head, router } from '@inertiajs/vue3';
+import { ListChecks, ListFilter, Plus } from '@lucide/vue';
 import { useIntersectionObserver } from '@vueuse/core';
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
@@ -57,6 +57,7 @@ import type {
     LancamentoEdicao,
     RegistroDeMembro,
     SaldosInicio,
+    SeletorCarteiras,
     SerieDaParcela,
     Subsecoes,
     TipoLancamento,
@@ -75,6 +76,7 @@ const props = defineProps<{
     /** Owner of a wallet delegated to the user; null on the user's own wallet (RN-279). */
     delegacao: Delegacao | null;
     carteiras: CarteiraResumo[];
+    seletorCarteiras: SeletorCarteiras;
     categorias: CategoriaOpcao[];
     contatos: ContatoOpcao[];
     grupos: GrupoOpcao[];
@@ -102,6 +104,25 @@ const props = defineProps<{
 
 const modoSimples = useModoSimples();
 const ehCartao = computed(() => props.carteira.tipo === 'cartao');
+
+/** Simple mode selector: the user's wallets, then a "Delegadas a mim" group (RN-383). */
+const opcoesCarteira = computed<OpcaoSelecao<number>[]>(() => {
+    const { proprias, delegadas } = props.seletorCarteiras;
+    const comGrupo = delegadas.length > 0;
+
+    return [
+        ...proprias.map((opcao) => ({
+            valor: opcao.id,
+            rotulo: opcao.nome,
+            grupo: comGrupo ? 'Minhas' : undefined,
+        })),
+        ...delegadas.map((opcao) => ({
+            valor: opcao.id,
+            rotulo: `${opcao.nome} · de ${opcao.donoNome}`,
+            grupo: 'Delegadas a mim',
+        })),
+    ];
+});
 
 /**
  * The order chosen in "Ordenar", applied on the screen only (RN-379 items 3 and 10).
@@ -490,65 +511,45 @@ onMounted(() => {
 
         <div class="grid grid-cols-1 gap-4 p-4 md:gap-5 md:p-6">
             <div class="flex min-w-0 items-center gap-3">
-                <!-- A delegated wallet or card shows the owner's band instead of the wallet cards and
-                     the selector, in both modes (RN-279, RN-319, nota 07). -->
-                <div
-                    v-if="delegacao"
-                    class="flex min-w-0 flex-1 flex-wrap items-center gap-3"
-                    data-test="faixa-delegada"
-                >
-                    <Button variant="outline" size="sm" as-child>
-                        <Link :href="home()">
-                            <ArrowLeft /> Minhas carteiras
-                        </Link>
-                    </Button>
-                    <span class="flex min-w-0 items-center gap-2">
+                <!-- The user's wallets, then the ones delegated to them; a delegated one on screen
+                     names its owner below (RN-383). -->
+                <div class="grid min-w-0 flex-1 gap-1">
+                    <CartoesCarteira
+                        v-if="destaques && destaques.saldosCarteiras"
+                        class="min-w-0"
+                        :carteiras="seletorCarteiras.proprias"
+                        :delegadas="seletorCarteiras.delegadas"
+                        :atual="carteira.id"
+                        :saldos="destaques.saldosCarteiras"
+                        @escolher="navegar({ carteira: $event })"
+                    />
+                    <div
+                        v-else
+                        class="flex min-w-0 items-center gap-2"
+                        data-tutorial="carteira"
+                    >
                         <CarteiraIcone
                             :cor="carteira.cor"
                             :icone="carteira.icone"
                         />
-                        <span class="min-w-0">
-                            <span class="block truncate font-medium">{{
-                                carteira.nome
-                            }}</span>
-                            <span class="block text-xs text-muted-foreground"
-                                >{{ ehCartao ? 'Cartão' : 'Carteira' }} de
-                                {{ delegacao.donoNome }} · você é membro</span
-                            >
-                        </span>
-                    </span>
-                </div>
-                <CartoesCarteira
-                    v-else-if="destaques && destaques.saldosCarteiras"
-                    class="min-w-0 flex-1"
-                    :carteiras="carteiras"
-                    :atual="carteira.id"
-                    :saldos="destaques.saldosCarteiras"
-                    @escolher="navegar({ carteira: $event })"
-                />
-                <div
-                    v-else
-                    class="flex min-w-0 items-center gap-2"
-                    data-tutorial="carteira"
-                >
-                    <CarteiraIcone
-                        :cor="carteira.cor"
-                        :icone="carteira.icone"
-                    />
-                    <CampoSelecao
-                        :model-value="carteira.id"
-                        :opcoes="
-                            carteiras.map((opcao) => ({
-                                valor: opcao.id,
-                                rotulo: opcao.nome,
-                            }))
-                        "
-                        rotulo="Carteira"
-                        class="font-medium"
-                        @update:model-value="
-                            (id) => id !== null && navegar({ carteira: id })
-                        "
-                    />
+                        <CampoSelecao
+                            :model-value="carteira.id"
+                            :opcoes="opcoesCarteira"
+                            rotulo="Carteira"
+                            class="font-medium"
+                            @update:model-value="
+                                (id) => id !== null && navegar({ carteira: id })
+                            "
+                        />
+                    </div>
+                    <p
+                        v-if="delegacao"
+                        class="text-xs text-muted-foreground"
+                        data-test="faixa-delegada"
+                    >
+                        {{ ehCartao ? 'Cartão' : 'Carteira' }} de
+                        {{ delegacao.donoNome }} · você é membro
+                    </p>
                 </div>
                 <div class="ml-auto flex shrink-0 items-center gap-2">
                     <Button

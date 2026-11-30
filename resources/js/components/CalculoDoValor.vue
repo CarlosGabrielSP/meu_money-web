@@ -16,6 +16,8 @@ const props = defineProps<{
     /** Signed parts of the value, in order; optional parts at zero are left out (RN-359). */
     linhas: LinhaDoCalculo[];
     total: number;
+    /** Note under the total (RN-381). */
+    nota?: string;
 }>();
 
 const visiveis = computed(() =>
@@ -100,6 +102,9 @@ function valorDaLinha(indice: number, valor: number): string {
                 </span>
                 <span class="min-w-0 font-semibold">{{ titulo }}</span>
             </div>
+            <p v-if="nota" class="mt-2 text-xs text-muted-foreground">
+                {{ nota }}
+            </p>
         </PopoverContent>
     </Popover>
 </template>

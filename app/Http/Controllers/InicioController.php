@@ -19,6 +19,7 @@ use App\Models\Fatura;
 use App\Models\Grupo;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,8 +39,8 @@ class InicioController extends Controller
      *
      * A member sees a delegated wallet as its owner sees it, under the owner's name (RN-279, CA-203.1):
      * the owner's balances, list, categories, contacts and groups; the form offers only the owner's
-     * wallets delegated to the member. No wallet balances highlight, no tour, and the member's last
-     * wallet stays (RN-296, CA-203.2, CA-203.7). The interface mode is the member's (RN-297). Each
+     * wallets delegated to the member. The chips are the member's, with the delegated ones (RN-383);
+     * no tour, and the member's last wallet stays (RN-296, CA-203.2, CA-203.7). The interface mode is the member's (RN-297). Each
      * invoice row carries the invoice for the member's "Pagar" and payments (RF-208).
      *
      * A delegated card opens the owner's card screen the same way (RN-319, RN-320): the form offers
@@ -89,6 +90,8 @@ class InicioController extends Controller
             $user->forceFill(['ultima_carteira_id' => $carteira->id])->save();
         }
 
+        $delegadasAMim = $this->delegadasAMim($user);
+
         return Inertia::render('Inicio', [
             // The contact's mirror shows its author on the invoice card (RN-246, CA-188.1).
             'carteira' => [...$this->carteira($carteira), 'autorDoEspelho' => $noCartao ? Carteira::autorDoEspelho($carteira->id) : null],
@@ -101,6 +104,20 @@ class InicioController extends Controller
                 ->with('cartao:id,carteira_id,cartao_origem_id')
                 ->get(['id', 'nome', 'tipo', 'cor', 'icone'])
                 ->map($this->carteira(...)),
+            // The wallet selector and chips: the user's wallets, then the ones delegated to them (RN-383).
+            'seletorCarteiras' => [
+                'proprias' => $user->carteiras()
+                    ->orderByDesc('padrao')
+                    ->orderBy('tipo', 'desc')
+                    ->orderBy('nome')
+                    ->with('cartao:id,carteira_id,cartao_origem_id')
+                    ->get(['id', 'nome', 'tipo', 'cor', 'icone'])
+                    ->map($this->carteira(...)),
+                'delegadas' => $delegadasAMim->map(fn (Carteira $delegadaAMim): array => [
+                    ...$this->carteira($delegadaAMim),
+                    'donoNome' => $delegadaAMim->user->name,
+                ])->values(),
+            ],
             'cartoes' => (object) $cartoesDoFormulario->handle($dono, $hoje, $delegada ? $user->carteirasDelegadasPor($dono) : null),
             'categorias' => Categoria::query()
                 ->visiveisPara($dono)
@@ -129,7 +146,7 @@ class InicioController extends Controller
                 ...$calcularSaldos->pendentesDoMes($dono, $carteira, $mes, $hoje),
             ],
             'fatura' => $fatura,
-            'atalhosLancamento' => fn (): array => $delegada || $carteira->isEspelho() ? [] : $atalhosLancamento->handle($user),
+            'atalhosLancamento' => fn (): array => $user->modo_simples || $delegada || $carteira->isEspelho() ? [] : $atalhosLancamento->handle($user),
             'lancamentos' => $user->modo_simples
                 ? $listarLancamentos->semSubsecoes($dono, $carteira, $mes, $hoje, $fatura['id'] ?? null)
                 : $listarLancamentos->handle($dono, $carteira, $mes, $filtros, $hoje, $fatura['id'] ?? null),
@@ -147,7 +164,7 @@ class InicioController extends Controller
             'perguntarModoSimples' => $perguntarModoSimples,
             'mostrarTutorial' => ! $delegada && ($user->tutorial_visto_em === null || $request->query('tutorial') === '1'),
             'destaques' => fn (): ?array => $user->modo_simples ? null : [
-                'saldosCarteiras' => $delegada ? null : (object) $saldosDasCarteiras->handle($user, $mes, $faturas, $vinculados),
+                'saldosCarteiras' => (object) $this->saldosDosChips($saldosDasCarteiras, $user, $dono, $delegadasAMim, $mes, $faturas, $vinculados),
                 ...($noCartao ? ['vencidas' => null, 'proximas' => null] : $pendencias->resumo($dono, $carteira, $hoje)),
                 'gastosDoMes' => $gastosDoMes->handle($dono, $carteira, $mes, $fatura['id'] ?? null),
             ],
@@ -219,6 +236,52 @@ class InicioController extends Controller
         $user->forceFill(['primeiro_acesso_em' => now()])->save();
 
         return false;
+    }
+
+    /**
+     * Wallets and cards delegated to the user with access accepted from an active owner (RN-383,
+     * like RN-341), grouped by owner, wallets before cards, by name.
+     *
+     * @return Collection<int, Carteira>
+     */
+    private function delegadasAMim(User $user): Collection
+    {
+        return $user->carteirasDelegadas()
+            ->with(['user:id,name', 'cartao:id,carteira_id,cartao_origem_id'])
+            ->get(['carteiras.id', 'carteiras.user_id', 'carteiras.nome', 'carteiras.tipo', 'carteiras.cor', 'carteiras.icone'])
+            ->sortBy([
+                fn (Carteira $a, Carteira $b): int => strcasecmp($a->user->name, $b->user->name) ?: $a->user_id <=> $b->user_id,
+                fn (Carteira $a, Carteira $b): int => ($a->isCartao() <=> $b->isCartao()),
+                fn (Carteira $a, Carteira $b): int => strcasecmp($a->nome, $b->nome),
+            ])
+            ->values();
+    }
+
+    /**
+     * Balance of each chip (RN-171, RN-225): the user's wallets and, for each owner, the wallets
+     * delegated to the user, with the balances the member sees on the owner's main card (RN-281, RN-383).
+     * The amounts already computed for the wallet on screen are reused for its owner.
+     *
+     * @param  Collection<int, Carteira>  $delegadasAMim
+     * @param  array<int, list<array{fatura: Fatura, compras: int, receitas: int, comprasContatos: int, receitasContatos: int, quitadoPeloAutor: int, pagamentos: int, saldoAnterior: int, aPagar: int, aPagarAutor: int}>>  $faturas  CalcularFaturas of the owner on screen
+     * @param  array<int, array{pagamentosAte: int, aPagar: int, quitacoesAte: int, recebimentosAte: int}>  $vinculados  SaldosVinculados of the owner on screen
+     * @return array<int, int>
+     */
+    private function saldosDosChips(SaldosDasCarteiras $saldosDasCarteiras, User $user, User $dono, Collection $delegadasAMim, CarbonImmutable $mes, array $faturas, array $vinculados): array
+    {
+        $doDonoNaTela = fn (User $donoDasCarteiras): array => $donoDasCarteiras->id === $dono->id
+            ? $saldosDasCarteiras->handle($donoDasCarteiras, $mes, $faturas, $vinculados)
+            : $saldosDasCarteiras->handle($donoDasCarteiras, $mes);
+
+        $saldos = $doDonoNaTela($user);
+
+        foreach ($delegadasAMim->groupBy('user_id') as $doDono) {
+            /** @var Carteira $primeira */
+            $primeira = $doDono->first();
+            $saldos += array_intersect_key($doDonoNaTela($primeira->user), array_flip($doDono->modelKeys()));
+        }
+
+        return $saldos;
     }
 
     /**

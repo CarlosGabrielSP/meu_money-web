@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { CircleHelp, LogOut } from '@lucide/vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,15 @@ const sidebarNavItems: NavItem[] = [
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
 const modoSimples = useModoSimples();
+
+/** The simple mode has no quick entries, so no item for them (RN-384). */
+const itensVisiveis = computed(() =>
+    modoSimples.value
+        ? sidebarNavItems.filter(
+              (item) => toUrl(item.href) !== toUrl(editLancamentosRapidos()),
+          )
+        : sidebarNavItems,
+);
 </script>
 
 <template>
@@ -52,7 +62,7 @@ const modoSimples = useModoSimples();
                     aria-label="Settings"
                 >
                     <Button
-                        v-for="item in sidebarNavItems"
+                        v-for="item in itensVisiveis"
                         :key="toUrl(item.href)"
                         variant="ghost"
                         :class="[

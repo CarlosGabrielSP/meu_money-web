@@ -57,6 +57,8 @@ export type Calculo = {
     descricao: string;
     linhas: LinhaDoCalculo[];
     total: number;
+    /** Note under the total, moved out of the card (RN-381). */
+    nota?: string;
 };
 
 /** Income and expenses the Simulador adds as executed entries of the month (RN-350). */
@@ -112,6 +114,7 @@ export function calculosDosSaldos(
                 { rotulo: 'A pagar', valor: -saldos.aPagar },
             ],
             total: saldos.acumulado.estimado,
+            nota: `Até o fim de ${nomeDoMes}`,
         },
         realizado: {
             titulo: 'Saldo realizado',
@@ -167,6 +170,7 @@ export function calculosDosSaldos(
                 { rotulo: 'Despesas', valor: -saldos.despesas },
             ],
             total: saldos.mes.estimado,
+            nota: 'Receitas e despesas incluem lançamentos pendentes.',
         },
         receitas: {
             titulo: 'Receitas',

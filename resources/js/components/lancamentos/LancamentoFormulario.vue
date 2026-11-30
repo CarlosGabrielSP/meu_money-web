@@ -173,7 +173,10 @@ const podeRepetir = computed(() => serie.value === null);
  */
 const modoSimples = useModoSimples();
 const mostrarCarteira = computed(() => !modoSimples.value);
-const mostrarRepetir = computed(() => podeRepetir.value && !modoSimples.value);
+/** A new entry repeats in both modes; editing in the simple mode follows RN-162 (RN-384). */
+const mostrarRepetir = computed(
+    () => podeRepetir.value && (!modoSimples.value || !editando.value),
+);
 const mostrarDividir = computed(
     () => !modoSimples.value || props.edicao?.rateio != null,
 );
@@ -613,8 +616,19 @@ function removerAnexo(): void {
                                         <InputError
                                             :message="erros.repeticao"
                                         />
-                                        <div class="grid grid-cols-2 gap-4">
-                                            <div class="grid gap-2">
+                                        <div
+                                            class="grid gap-4"
+                                            :class="
+                                                modoSimples
+                                                    ? 'grid-cols-1'
+                                                    : 'grid-cols-2'
+                                            "
+                                        >
+                                            <!-- The simple mode repeats monthly, with no field (RN-384). -->
+                                            <div
+                                                v-if="!modoSimples"
+                                                class="grid gap-2"
+                                            >
                                                 <Label for="periodicidade"
                                                     >Periodicidade</Label
                                                 >

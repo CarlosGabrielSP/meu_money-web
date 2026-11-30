@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import CategoriaIcone from '@/components/categorias/CategoriaIcone.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { diaEMes } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
@@ -75,7 +74,6 @@ function alternar(marcado: boolean): void {
             :disabled="item.edicao === null && item.participacao === null"
             @click="emit('editar', item)"
         >
-            <CategoriaIcone :icone="item.categoriaIcone" />
             <span class="flex min-w-0 flex-1 flex-col items-start">
                 <span class="flex w-full min-w-0 gap-2">
                     <span class="shrink-0 text-muted-foreground">
@@ -88,6 +86,13 @@ function alternar(marcado: boolean): void {
                 <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span class="font-semibold tabular-nums">
                         {{ formatarMoeda(item.valor) }}
+                    </span>
+                    <!-- The category name in place of its icon (RN-382). -->
+                    <span
+                        v-if="item.categoria"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{ item.categoria }}
                     </span>
                     <span
                         v-for="indicador in indicadores"

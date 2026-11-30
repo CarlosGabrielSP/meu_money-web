@@ -297,6 +297,15 @@ it('ranks the user’s five most frequent one-off categories across wallets and 
             ->where('atalhosLancamento.0.tipo', 'receita'));
 });
 
+it('RN-384 sends no quick entries in the simple mode', function () {
+    $categoria = Categoria::factory()->for($this->user)->create();
+    lancamentoComCota($this->user, $this->principal, $categoria);
+    $this->user->update(['modo_simples' => true]);
+
+    $this->actingAs($this->user)->get(route('home', ['carteira' => $this->principal->id]))
+        ->assertInertia(fn (Assert $page) => $page->has('atalhosLancamento', 0));
+});
+
 it('saves a quick entry in the selected wallet with the edited description and amount', function () {
     $inicio = route('home', ['carteira' => $this->carteira->id]);
 

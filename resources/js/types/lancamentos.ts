@@ -14,6 +14,15 @@ export type CarteiraResumo = {
     autorDoEspelho?: string | null;
 };
 
+/** A wallet or card delegated to the user, with its owner (RN-383). */
+export type CarteiraDelegadaResumo = CarteiraResumo & { donoNome: string };
+
+/** Wallets of the selector and chips of Início: the user's, then the delegated ones (RN-383). */
+export type SeletorCarteiras = {
+    proprias: CarteiraResumo[];
+    delegadas: CarteiraDelegadaResumo[];
+};
+
 /** What the entry form needs to tell the invoice of a date in a card (RN-192, RN-232). */
 export type CartaoDoFormulario = {
     diaVencimento: number;

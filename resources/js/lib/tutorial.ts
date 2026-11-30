@@ -68,7 +68,6 @@ export const passosModoSimples: PassoTutorial[] = [
         alvos: ['adicionar'],
         texto: 'Use este botão para adicionar uma receita ou uma despesa.',
     },
-    passoAtalhos,
     {
         alvos: ['executado', 'lista-vazia'],
         texto: 'Toque em "Pago" ou "Recebido" quando a conta for paga ou o dinheiro entrar.',

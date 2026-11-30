@@ -92,7 +92,8 @@ it('CA-212.3 keeps the card out of the member own screen, report and last wallet
         ->assertInertia(fn (Assert $page) => $page
             ->where('carteira.id', $this->daAna->id)
             ->where('carteiras', fn ($carteiras) => collect($carteiras)->pluck('id')->all() === [$this->daAna->id])
-            ->where('destaques.saldosCarteiras', fn ($saldos) => ! collect($saldos)->has($this->nubank->id)));
+            ->where('destaques.saldosCarteiras', fn ($saldos) => collect($saldos)->has($this->nubank->id))
+            ->where('seletorCarteiras.delegadas.0.id', $this->nubank->id));
     $this->actingAs($this->membro)->get(route('relatorio', ['carteira' => $this->nubank->id]))->assertForbidden();
 });
 
@@ -101,7 +102,7 @@ it('CA-212.4 hides the invoice dates edit, the tour and the wallet balances and 
 
     expect($props['fatura']['editavel'])->toBeFalse()
         ->and($props['mostrarTutorial'])->toBeFalse()
-        ->and($props['destaques']['saldosCarteiras'])->toBeNull()
+        ->and($props['destaques']['saldosCarteiras'])->toHaveKey($this->nubank->id)
         ->and(telaDoCartaoDelegado($this->dono)['fatura']['editavel'])->toBeTrue();
 
     $this->actingAs($this->membro)

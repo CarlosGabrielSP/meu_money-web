@@ -4,7 +4,6 @@ import { computed, ref, useTemplateRef } from 'vue';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
 import { calculosDosSaldos } from '@/lib/calculos';
 import type { Simuladas } from '@/lib/calculos';
-import { mesPorExtenso } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
 import type { SaldosInicio, VisaoSaldos } from '@/types';
 
@@ -164,8 +163,7 @@ function largura(valor: number): string {
                  that shows how the two relate. -->
                         <div v-else class="@container grid gap-1">
                             <p class="text-sm text-saldo-foreground/75">
-                                Saldo final · Até o fim de
-                                {{ mesPorExtenso(mes) }}
+                                Saldo final
                             </p>
                             <p
                                 class="font-display text-[clamp(1.5rem,7.5cqi,3rem)] leading-none font-semibold tracking-tight tabular-nums"
@@ -238,9 +236,6 @@ function largura(valor: number): string {
                                         receber</CalculoDoValor
                                     ></span
                                 >
-                            </p>
-                            <p class="mt-1 text-sm text-saldo-foreground/75">
-                                Até o fim de {{ mesPorExtenso(mes) }}
                             </p>
                         </template>
 
@@ -381,9 +376,6 @@ function largura(valor: number): string {
                                     )
                                 }}</CalculoDoValor>
                             </span>
-                        </p>
-                        <p class="mt-3 text-xs text-saldo-foreground/75">
-                            Receitas e despesas incluem lançamentos pendentes.
                         </p>
                     </div>
                 </Transition>
