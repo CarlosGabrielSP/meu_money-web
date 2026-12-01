@@ -76,6 +76,8 @@ const dialogoDataAberto = computed({
 });
 
 function abrirDataNascimento(usuario: Usuario): void {
+    // Inertia keeps the last saved values as the defaults, so each opening starts empty (P-057).
+    formularioData.defaults({ data_nascimento: '' });
     formularioData.reset();
     formularioData.clearErrors();
     dataNascimentoDe.value = usuario;

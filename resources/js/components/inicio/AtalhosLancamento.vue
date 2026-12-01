@@ -39,8 +39,9 @@ const form = useForm({
 function abrir(atalho: AtalhoLancamento, evento: MouseEvent): void {
     botaoOrigem = evento.currentTarget as HTMLButtonElement;
     selecionado.value = atalho;
+    // Inertia keeps the last saved values as the defaults, so each opening starts empty (P-057).
+    form.defaults({ valor: '', descricao: atalho.nome });
     form.resetAndClearErrors();
-    form.descricao = atalho.nome;
     aberto.value = true;
 }
 

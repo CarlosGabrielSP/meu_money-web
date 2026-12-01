@@ -47,6 +47,8 @@ const compativeis = computed(() =>
 watch(aberto, (estaAberto) => {
     if (estaAberto) {
         modo.value = 'novo';
+        // Inertia keeps the last saved values as the defaults, so each opening starts empty (P-057).
+        form.defaults({ nome: '', grupo_id: null, escopo: 'esta' });
         form.reset();
         form.clearErrors();
         form.grupo_id = compativeis.value[0]?.id ?? null;

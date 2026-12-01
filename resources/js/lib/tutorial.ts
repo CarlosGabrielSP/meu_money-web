@@ -63,7 +63,10 @@ export const passosModoSimples: PassoTutorial[] = [
         alvos: ['saldos'],
         texto: 'Saldo final é o que você terá no fim do mês com tudo o que lançou; abaixo, o que já foi realizado e o que falta receber e pagar.',
     },
-    { alvos: ['mes'], texto: textoMes },
+    {
+        alvos: ['mes'],
+        texto: 'Escolha o mês e o ano para ver outros meses.',
+    },
     {
         alvos: ['adicionar'],
         texto: 'Use este botão para adicionar uma receita ou uma despesa.',

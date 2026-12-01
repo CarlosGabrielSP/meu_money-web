@@ -239,41 +239,40 @@ function largura(valor: number): string {
                             </p>
                         </template>
 
-                        <p
-                            v-else
-                            class="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums"
-                        >
+                        <!-- Simple mode: the realized balance, then what is left to receive and pay (RN-386). -->
+                        <div v-else class="tabular-nums">
                             <span class="whitespace-nowrap">
-                                <span class="text-saldo-foreground/75"
-                                    >Realizado</span
-                                >
+                                <span class="text-saldo-foreground/75">
+                                    Realizado
+                                </span>
                                 <CalculoDoValor v-bind="calculos.realizado">{{
                                     formatarMoeda(saldos.acumulado.atual)
                                 }}</CalculoDoValor>
                             </span>
-                            <span
-                                class="text-saldo-foreground/50"
-                                aria-hidden="true"
-                                >·</span
+
+                            <div
+                                class="mt-3 flex flex-wrap gap-x-2 gap-y-2 text-sm"
                             >
-                            <span class="whitespace-nowrap text-emerald-300"
-                                ><CalculoDoValor v-bind="calculos.aReceber"
-                                    >+ {{ formatarMoeda(saldos.aReceber) }} a
-                                    receber</CalculoDoValor
-                                ></span
-                            >
-                            <span
-                                class="text-saldo-foreground/50"
-                                aria-hidden="true"
-                                >·</span
-                            >
-                            <span class="whitespace-nowrap text-red-300"
-                                ><CalculoDoValor v-bind="calculos.aPagar"
-                                    >− {{ formatarMoeda(saldos.aPagar) }} a
-                                    pagar</CalculoDoValor
-                                ></span
-                            >
-                        </p>
+                                <span class="whitespace-nowrap text-emerald-300"
+                                    ><CalculoDoValor v-bind="calculos.aReceber"
+                                        >+
+                                        {{ formatarMoeda(saldos.aReceber) }} a
+                                        receber</CalculoDoValor
+                                    ></span
+                                >
+                                <span
+                                    class="text-saldo-foreground/50"
+                                    aria-hidden="true"
+                                    >·</span
+                                >
+                                <span class="whitespace-nowrap text-red-300"
+                                    ><CalculoDoValor v-bind="calculos.aPagar"
+                                        >− {{ formatarMoeda(saldos.aPagar) }} a
+                                        pagar</CalculoDoValor
+                                    ></span
+                                >
+                            </div>
+                        </div>
                     </div>
 
                     <div v-else key="mes">
@@ -350,9 +349,9 @@ function largura(valor: number): string {
                             class="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums"
                         >
                             <span class="whitespace-nowrap">
-                                <span class="text-saldo-foreground/75"
-                                    >Pendentes anteriores</span
-                                >
+                                <span class="text-saldo-foreground/75">
+                                    Pendentes anteriores
+                                </span>
                                 <CalculoDoValor
                                     v-bind="calculos.pendentesAnteriores"
                                     >{{
@@ -366,9 +365,9 @@ function largura(valor: number): string {
                                 >·</span
                             >
                             <span class="whitespace-nowrap">
-                                <span class="text-saldo-foreground/75"
-                                    >Com eles</span
-                                >
+                                <span class="text-saldo-foreground/75">
+                                    Com os pendentes
+                                </span>
                                 <CalculoDoValor v-bind="calculos.comEles">{{
                                     formatarMoeda(
                                         saldos.mes.estimado +

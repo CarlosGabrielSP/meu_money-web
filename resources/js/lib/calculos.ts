@@ -234,7 +234,7 @@ export function calculosDosSaldos(
             total: pendentesAnteriores,
         },
         comEles: {
-            titulo: 'Com eles',
+            titulo: 'Com os pendentes',
             descricao: 'Resultado do mês somado aos pendentes anteriores.',
             linhas: [
                 { rotulo: 'Resultado do mês', valor: saldos.mes.estimado },

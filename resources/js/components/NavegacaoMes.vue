@@ -2,11 +2,12 @@
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import CampoSelecao from '@/components/CampoSelecao.vue';
 import { Button } from '@/components/ui/button';
+import { useModoSimples } from '@/composables/useModoSimples';
 import { deslocarMes, nomeDoMes } from '@/lib/datas';
 
 /**
  * Month navigation of Início and the Simulador: arrows and month and year selectors, without
- * "Hoje" (RN-340, RN-345).
+ * "Hoje" (RN-340, RN-345). The simple mode shows only the selectors (RN-385).
  */
 const props = defineProps<{
     mes: string;
@@ -16,6 +17,8 @@ const props = defineProps<{
 const emit = defineEmits<{
     navegar: [mes: string];
 }>();
+
+const modoSimples = useModoSimples();
 
 const nomesDosMeses = Array.from({ length: 12 }, (_, indice) =>
     new Intl.DateTimeFormat('pt-BR', { month: 'short' })
@@ -39,7 +42,7 @@ function escolherAno(campo: HTMLInputElement): void {
 
 <template>
     <div class="flex flex-wrap items-center gap-2">
-        <div class="flex flex-wrap items-center gap-2">
+        <div v-if="!modoSimples" class="flex flex-wrap items-center gap-2">
             <Button
                 variant="ghost"
                 size="icon"
