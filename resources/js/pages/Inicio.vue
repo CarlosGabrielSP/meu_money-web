@@ -422,7 +422,8 @@ watch(
  * The main card turns into the compact strip while it is off the screen (RN-170).
  */
 const card = useTemplateRef<HTMLElement>('card');
-const visaoSaldos = ref<VisaoSaldos>('acumulado');
+/** "Do mês" is the default view in both modes (RN-391). */
+const visaoSaldos = ref<VisaoSaldos>('mes');
 const cardVisivel = ref(true);
 
 useIntersectionObserver(card, ([entrada]) => {
@@ -589,6 +590,7 @@ onMounted(() => {
                             :hoje="hoje"
                             :simples="modoSimples"
                             :membro="delegacao !== null"
+                            @navegar="(novo) => navegar({ mes: novo })"
                         />
                         <CardSaldos
                             v-else-if="saldos"
@@ -596,6 +598,7 @@ onMounted(() => {
                             :saldos="saldos"
                             :simples="modoSimples"
                             :mes="mes"
+                            @navegar="(novo) => navegar({ mes: novo })"
                         />
                     </div>
                     <AtalhosLancamento

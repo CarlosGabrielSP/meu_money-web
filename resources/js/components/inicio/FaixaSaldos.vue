@@ -52,8 +52,8 @@ const visao = defineModel<VisaoSaldos>({ required: true });
                         aria-label="Visão dos saldos"
                         class="min-h-8 max-w-full rounded-md border border-saldo-foreground/40 bg-saldo px-1 text-xs text-saldo-foreground"
                     >
+                        <option value="mes">Do mês</option>
                         <option value="acumulado">Saldo</option>
-                        <option value="mes">Resultado do mês</option>
                     </select>
                     <strong
                         v-if="visao === 'mes'"

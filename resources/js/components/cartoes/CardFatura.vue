@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import DatasFaturaDialog from '@/components/cartoes/DatasFaturaDialog.vue';
 import PagarFaturaPainel from '@/components/cartoes/PagarFaturaPainel.vue';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
+import SeletorMesCard from '@/components/inicio/SeletorMesCard.vue';
 import { Button } from '@/components/ui/button';
 import { calculosDaFatura } from '@/lib/calculos';
 import type { Simuladas } from '@/lib/calculos';
@@ -26,6 +27,13 @@ const props = defineProps<{
     somenteLeitura?: boolean;
     /** Simulador operations, as lines of the calculations (RN-359). */
     simuladas?: Simuladas | null;
+    /** Blocks the simple mode month picker while the page loads (RN-390). */
+    mesDesabilitado?: boolean;
+}>();
+
+const emit = defineEmits<{
+    /** A month chosen in the simple mode picker (RN-390). */
+    navegar: [mes: string];
 }>();
 
 /** Description and calculation of each value, opened by a click (RN-359, DEC-119). */
@@ -78,7 +86,18 @@ const credito = computed(() => props.fatura.aPagar < 0);
         <div
             class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
         >
-            <p class="text-sm text-saldo-foreground/75">
+            <!-- The simple mode opens the month picker from the invoice name (RN-390). -->
+            <SeletorMesCard
+                v-if="simples"
+                :disabled="mesDesabilitado"
+                :mes="fatura.competencia"
+                class="-ml-2 text-sm"
+                data-tutorial="mes"
+                @navegar="emit('navegar', $event)"
+            >
+                Fatura de {{ mesPorExtenso(fatura.competencia, false) }}
+            </SeletorMesCard>
+            <p v-else class="text-sm text-saldo-foreground/75">
                 Fatura de {{ mesPorExtenso(fatura.competencia, false) }}
             </p>
             <div class="ml-auto flex items-center gap-2">

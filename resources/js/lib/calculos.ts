@@ -163,7 +163,7 @@ export function calculosDosSaldos(
             total: saldos.aPagar,
         },
         resultado: {
-            titulo: 'Resultado do mês',
+            titulo: 'Do mês',
             descricao: `Diferença entre receitas e despesas de ${nomeDoMes}, pagas ou não.`,
             linhas: [
                 { rotulo: 'Receitas', valor: saldos.receitas },
@@ -235,9 +235,9 @@ export function calculosDosSaldos(
         },
         comEles: {
             titulo: 'Com os pendentes',
-            descricao: 'Resultado do mês somado aos pendentes anteriores.',
+            descricao: 'Do mês somado aos pendentes anteriores.',
             linhas: [
-                { rotulo: 'Resultado do mês', valor: saldos.mes.estimado },
+                { rotulo: 'Do mês', valor: saldos.mes.estimado },
                 { rotulo: 'Pendentes anteriores', valor: pendentesAnteriores },
             ],
             total: saldos.mes.estimado + pendentesAnteriores,

@@ -7,7 +7,7 @@ import { deslocarMes, nomeDoMes } from '@/lib/datas';
 
 /**
  * Month navigation of Início and the Simulador: arrows and month and year selectors, without
- * "Hoje" (RN-340, RN-345). The simple mode shows only the selectors (RN-385).
+ * "Hoje" (RN-340, RN-345). The simple mode has none: its month picker is in the card (RN-390).
  */
 const props = defineProps<{
     mes: string;
@@ -41,8 +41,9 @@ function escolherAno(campo: HTMLInputElement): void {
 </script>
 
 <template>
-    <div class="flex flex-wrap items-center gap-2">
-        <div v-if="!modoSimples" class="flex flex-wrap items-center gap-2">
+    <!-- The simple mode picks the month in the card (RN-390). -->
+    <div v-if="!modoSimples" class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <Button
                 variant="ghost"
                 size="icon"

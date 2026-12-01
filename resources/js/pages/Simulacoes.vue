@@ -32,7 +32,8 @@ const modoSimples = useModoSimples();
 const valor = ref('');
 const operacoes = ref<Operacao[]>([]);
 const carregando = ref(false);
-const visaoSaldos = ref<VisaoSaldos>('acumulado');
+/** "Do mês" is the default view in both modes (RN-391). */
+const visaoSaldos = ref<VisaoSaldos>('mes');
 let proximaOperacao = 1;
 
 const valorEmCentavos = computed(() => centavosDe(valor.value));
@@ -207,6 +208,8 @@ function removerOperacao(id: number): void {
                             : null
                     "
                     somente-leitura
+                    :mes-desabilitado="carregando"
+                    @navegar="(novo) => navegar({ mes: novo })"
                 />
                 <CardSaldos
                     v-else-if="saldosSimulados"
@@ -214,6 +217,8 @@ function removerOperacao(id: number): void {
                     :saldos="saldosSimulados"
                     :simples="modoSimples"
                     :mes="mes"
+                    :mes-desabilitado="carregando"
+                    @navegar="(novo) => navegar({ mes: novo })"
                     :real="simulando ? saldos : null"
                     :simuladas="
                         simulando

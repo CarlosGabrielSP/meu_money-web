@@ -2,6 +2,7 @@
 import { useResizeObserver } from '@vueuse/core';
 import { computed, ref, useTemplateRef } from 'vue';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
+import SeletorMesCard from '@/components/inicio/SeletorMesCard.vue';
 import { calculosDosSaldos } from '@/lib/calculos';
 import { mesPorExtenso } from '@/lib/datas';
 import type { Simuladas } from '@/lib/calculos';
@@ -17,7 +18,21 @@ const props = defineProps<{
     real?: SaldosInicio | null;
     /** Simulador operations, as lines of the calculations (RN-359). */
     simuladas?: Simuladas | null;
+    /** Blocks the simple mode month picker while the page loads (RN-390). */
+    mesDesabilitado?: boolean;
 }>();
+
+const emit = defineEmits<{
+    /** A month chosen in the simple mode picker (RN-390). */
+    navegar: [mes: string];
+}>();
+
+/** "Setembro/2026" (RN-390). */
+const mesDoCard = computed(() => {
+    const nome = mesPorExtenso(props.mes, false);
+
+    return `${nome.charAt(0).toUpperCase()}${nome.slice(1)}/${props.mes.slice(0, 4)}`;
+});
 
 /** Description and calculation of each value, opened by a click (RN-359, DEC-119). */
 const calculos = computed(() =>
@@ -72,13 +87,24 @@ function largura(valor: number): string {
         aria-label="Saldos"
         data-tutorial="saldos"
     >
-        <!-- The simple mode names the month shown, since its navigation has no month name (RN-387). -->
-        <div class="mb-4 flex items-center justify-between gap-3">
+        <!-- "Do mês" first, as the default view (RN-391); the simple mode shows the month, which
+             opens the month picker (RN-387, RN-390). -->
+        <div
+            class="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
+        >
             <div
                 role="group"
                 aria-label="Visão dos saldos"
                 class="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-black/15 p-1 text-sm"
             >
+                <button
+                    type="button"
+                    :aria-pressed="visao === 'mes'"
+                    class="rounded-md px-3 py-2 aria-pressed:bg-saldo-foreground aria-pressed:text-saldo"
+                    @click="visao = 'mes'"
+                >
+                    Do mês
+                </button>
                 <button
                     type="button"
                     :aria-pressed="visao === 'acumulado'"
@@ -87,22 +113,18 @@ function largura(valor: number): string {
                 >
                     Saldo
                 </button>
-                <button
-                    type="button"
-                    :aria-pressed="visao === 'mes'"
-                    class="rounded-md px-3 py-2 aria-pressed:bg-saldo-foreground aria-pressed:text-saldo"
-                    @click="visao = 'mes'"
-                >
-                    Resultado do mês
-                </button>
             </div>
-            <p
+            <!-- On a narrow screen the month goes to the next line, on the right (RN-390). -->
+            <SeletorMesCard
                 v-if="simples"
-                class="shrink-0 font-semibold capitalize"
-                data-test="mes-do-card"
+                :disabled="mesDesabilitado"
+                :mes="mes"
+                class="ml-auto text-sm"
+                data-tutorial="mes"
+                @navegar="emit('navegar', $event)"
             >
-                {{ mesPorExtenso(mes, false) }}
-            </p>
+                {{ mesDoCard }}
+            </SeletorMesCard>
         </div>
 
         <!-- Each view keeps its own height; the box animates the height and the views cross-fade
@@ -253,19 +275,21 @@ function largura(valor: number): string {
                         <!-- Simple mode: the realized balance, then what is left to receive and pay (RN-386). -->
                         <div v-else class="tabular-nums">
                             <span class="whitespace-nowrap">
-                                <span class="text-saldo-foreground/75">
-                                    Realizado
-                                </span>
-                                <CalculoDoValor v-bind="calculos.realizado">{{
-                                    formatarMoeda(saldos.acumulado.atual)
-                                }}</CalculoDoValor>
+                                <CalculoDoValor v-bind="calculos.realizado"
+                                    >{{ formatarMoeda(saldos.acumulado.atual) }}
+                                    <span
+                                        class="text-sm text-saldo-foreground/75"
+                                        >realizado</span
+                                    ></CalculoDoValor
+                                >
                             </span>
-
                             <div
                                 class="mt-3 flex flex-wrap gap-x-2 gap-y-2 text-sm"
                             >
-                                <span class="whitespace-nowrap text-emerald-300"
-                                    ><CalculoDoValor v-bind="calculos.aReceber"
+                                <span
+                                    class="whitespace-nowrap text-emerald-300"
+                                >
+                                    <CalculoDoValor v-bind="calculos.aReceber"
                                         >+
                                         {{ formatarMoeda(saldos.aReceber) }} a
                                         receber</CalculoDoValor
@@ -289,7 +313,7 @@ function largura(valor: number): string {
                     <div v-else key="mes">
                         <div class="@container grid gap-1">
                             <p class="text-sm text-saldo-foreground/75">
-                                Resultado do mês
+                                Do mês
                             </p>
                             <p
                                 class="font-display text-[clamp(1.5rem,7.5cqi,3rem)] leading-none font-semibold tracking-tight tabular-nums"
