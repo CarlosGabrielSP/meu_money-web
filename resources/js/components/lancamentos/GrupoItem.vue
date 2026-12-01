@@ -3,7 +3,6 @@ import { router, useForm } from '@inertiajs/vue3';
 import { ChevronRight, EllipsisVertical, Layers } from '@lucide/vue';
 import { useMediaQuery } from '@vueuse/core';
 import { ref } from 'vue';
-import { toast } from 'vue-sonner';
 import InputError from '@/components/InputError.vue';
 import CaixaExecutado from '@/components/lancamentos/CaixaExecutado.vue';
 import LancamentoItem from '@/components/lancamentos/LancamentoItem.vue';
@@ -32,6 +31,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { useMarcaOtimista } from '@/composables/useMarcaOtimista';
 import { formatarMoeda } from '@/lib/dinheiro';
 import { destroy, executado, update } from '@/routes/grupos';
 import type { GrupoLinha, ItemLancamento } from '@/types';
@@ -105,25 +105,25 @@ const renomear = useForm({ nome: props.grupo.nome });
 
 const opcoes = { preserveScroll: true, preserveState: true };
 
+const status = useMarcaOtimista(
+    () => props.grupo.status,
+    'Não foi possível atualizar o grupo.',
+);
+
 /**
- * Marks or unmarks every visible share of the group in the month (RN-128).
+ * Marks or unmarks every visible share of the group in the month (RN-128), at once and without
+ * reloading the page (RN-389).
  */
 function executar(): void {
-    router.patch(
+    const marcar = status.exibido.value !== 'executado';
+
+    status.enviar(
         executado.url(props.grupo.id),
         {
-            executado: props.grupo.status !== 'executado',
+            executado: marcar,
             cotas: props.grupo.itens.map((item) => item.cotaId),
         },
-        {
-            ...opcoes,
-            onError: (erros) => {
-                toast.error(
-                    Object.values(erros)[0] ??
-                        'Não foi possível atualizar o grupo.',
-                );
-            },
-        },
+        marcar ? 'executado' : 'pendente',
     );
 }
 
@@ -159,9 +159,9 @@ function excluir(): void {
                 v-else-if="grupo.status !== null"
                 :tipo="grupo.tipo"
                 :model-value="
-                    grupo.status === 'parcial'
+                    status.exibido.value === 'parcial'
                         ? 'indeterminate'
-                        : grupo.status === 'executado'
+                        : status.exibido.value === 'executado'
                 "
                 :rotulo="`Marcar grupo como ${grupo.tipo === 'receita' ? 'recebido' : 'pago'}: ${grupo.nome}`"
                 data-tutorial="executado"
@@ -195,7 +195,7 @@ function excluir(): void {
                     <span
                         class="flex items-center gap-2 text-xs text-muted-foreground"
                     >
-                        <template v-if="grupo.status !== null">{{
+                        <template v-if="status.exibido.value !== null">{{
                             {
                                 executado:
                                     grupo.tipo === 'receita'
@@ -203,7 +203,7 @@ function excluir(): void {
                                         : 'Pago',
                                 parcial: 'Parcial',
                                 pendente: 'Pendente',
-                            }[grupo.status]
+                            }[status.exibido.value]
                         }}</template>
                         <Badge v-if="grupo.filtrado" variant="secondary"
                             >Filtrado</Badge

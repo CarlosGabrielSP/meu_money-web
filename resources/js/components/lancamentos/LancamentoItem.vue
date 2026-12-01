@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
 import { Paperclip, Repeat, Users } from '@lucide/vue';
 import { computed, onBeforeUnmount } from 'vue';
 import CaixaExecutado from '@/components/lancamentos/CaixaExecutado.vue';
 import { Badge } from '@/components/ui/badge';
+import { useMarcaOtimista } from '@/composables/useMarcaOtimista';
 import { diaEMes } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
 import { executado } from '@/routes/cotas';
@@ -85,15 +85,21 @@ function clicar(): void {
     emit('editar', props.item);
 }
 
+const status = useMarcaOtimista(
+    () => props.item.executado,
+    'Não foi possível atualizar o lançamento.',
+);
+
+/** Marks the share at once, without reloading the page (RN-389). */
 function alternar(marcado: boolean): void {
     if (props.item.cotaId === null) {
         return;
     }
 
-    router.patch(
+    status.enviar(
         executado.url(props.item.cotaId),
         { executado: marcado },
-        { preserveScroll: true, preserveState: true },
+        marcado,
     );
 }
 </script>
@@ -120,7 +126,7 @@ function alternar(marcado: boolean): void {
         <span v-else-if="!temCaixa && !noCartao" class="size-6 shrink-0" />
         <CaixaExecutado
             v-else-if="temCaixa"
-            :model-value="item.executado"
+            :model-value="status.exibido.value"
             :tipo="item.tipo"
             :rotulo="`${item.tipo === 'receita' ? 'Recebido' : 'Pago'}: ${item.descricao}`"
             data-tutorial="executado"

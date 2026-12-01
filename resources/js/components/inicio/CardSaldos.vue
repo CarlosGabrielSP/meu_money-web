@@ -3,6 +3,7 @@ import { useResizeObserver } from '@vueuse/core';
 import { computed, ref, useTemplateRef } from 'vue';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
 import { calculosDosSaldos } from '@/lib/calculos';
+import { mesPorExtenso } from '@/lib/datas';
 import type { Simuladas } from '@/lib/calculos';
 import { formatarMoeda } from '@/lib/dinheiro';
 import type { SaldosInicio, VisaoSaldos } from '@/types';
@@ -71,27 +72,37 @@ function largura(valor: number): string {
         aria-label="Saldos"
         data-tutorial="saldos"
     >
-        <div
-            role="group"
-            aria-label="Visão dos saldos"
-            class="mb-4 inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-black/15 p-1 text-sm"
-        >
-            <button
-                type="button"
-                :aria-pressed="visao === 'acumulado'"
-                class="rounded-md px-3 py-2 aria-pressed:bg-saldo-foreground aria-pressed:text-saldo"
-                @click="visao = 'acumulado'"
+        <!-- The simple mode names the month shown, since its navigation has no month name (RN-387). -->
+        <div class="mb-4 flex items-center justify-between gap-3">
+            <div
+                role="group"
+                aria-label="Visão dos saldos"
+                class="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-black/15 p-1 text-sm"
             >
-                Saldo
-            </button>
-            <button
-                type="button"
-                :aria-pressed="visao === 'mes'"
-                class="rounded-md px-3 py-2 aria-pressed:bg-saldo-foreground aria-pressed:text-saldo"
-                @click="visao = 'mes'"
+                <button
+                    type="button"
+                    :aria-pressed="visao === 'acumulado'"
+                    class="rounded-md px-3 py-2 aria-pressed:bg-saldo-foreground aria-pressed:text-saldo"
+                    @click="visao = 'acumulado'"
+                >
+                    Saldo
+                </button>
+                <button
+                    type="button"
+                    :aria-pressed="visao === 'mes'"
+                    class="rounded-md px-3 py-2 aria-pressed:bg-saldo-foreground aria-pressed:text-saldo"
+                    @click="visao = 'mes'"
+                >
+                    Resultado do mês
+                </button>
+            </div>
+            <p
+                v-if="simples"
+                class="shrink-0 font-semibold capitalize"
+                data-test="mes-do-card"
             >
-                Resultado do mês
-            </button>
+                {{ mesPorExtenso(mes, false) }}
+            </p>
         </div>
 
         <!-- Each view keeps its own height; the box animates the height and the views cross-fade

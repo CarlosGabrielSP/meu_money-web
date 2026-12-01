@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
 import { Users } from '@lucide/vue';
 import { computed } from 'vue';
 import CaixaExecutado from '@/components/lancamentos/CaixaExecutado.vue';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useMarcaOtimista } from '@/composables/useMarcaOtimista';
 import { diaEMes } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
 import { recebido as rotaRecebido } from '@/routes/a-receber';
@@ -15,16 +15,23 @@ const props = defineProps<{
     simples?: boolean;
 }>();
 
-const todoRecebido = computed(() => props.item.recebido >= props.item.valor);
+const status = useMarcaOtimista(
+    () => props.item.recebido >= props.item.valor,
+    'Não foi possível atualizar o item a receber.',
+);
+const todoRecebido = computed(() => status.exibido.value);
 const parcial = computed(() => props.item.recebido > 0 && !todoRecebido.value);
 /** Unmarking undoes only manual receipts, so an item received only automatically stays checked (RN-242, RN-265). */
-const travado = computed(() => todoRecebido.value && !props.item.manual);
+const travado = computed(
+    () => props.item.recebido >= props.item.valor && !props.item.manual,
+);
 
+/** Marks the item at once, without reloading the page (RN-389). */
 function alternar(marcado: boolean): void {
-    router.patch(
+    status.enviar(
         rotaRecebido.url(props.item.id),
         { recebido: marcado },
-        { preserveScroll: true, preserveState: true },
+        marcado,
     );
 }
 </script>

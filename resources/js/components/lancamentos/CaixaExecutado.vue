@@ -7,7 +7,8 @@ import type { TipoLancamento } from '@/types';
 /**
  * Highlighted checkbox of the full mode (RN-352): 24 px box, 2 px border in
  * the entry type colour and a 44 px touch area that does not grow the row.
- * Without a type it uses the primary colour (selection mode).
+ * Without a type it uses the primary colour (selection mode). With text in the slot, the text sits
+ * beside the box and toggles it too, as in the entry form (RN-388).
  */
 const props = defineProps<{
     modelValue: boolean | 'indeterminate';
@@ -36,8 +37,12 @@ const cores = computed((): string => {
 
 <template>
     <label
-        class="-m-2.5 flex shrink-0 p-2.5"
-        :class="disabled ? 'cursor-not-allowed' : 'cursor-pointer'"
+        :class="[
+            $slots.default
+                ? 'flex items-center gap-2'
+                : '-m-2.5 flex shrink-0 p-2.5',
+            disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+        ]"
     >
         <Checkbox
             :model-value="modelValue"
@@ -52,5 +57,6 @@ const cores = computed((): string => {
             "
             @update:model-value="emit('update:modelValue', $event)"
         />
+        <slot />
     </label>
 </template>

@@ -7,6 +7,7 @@ import { periodicidades } from '@/lib/periodicidades';
 import { computed, ref, watch } from 'vue';
 import LancamentoController from '@/actions/App/Http/Controllers/LancamentoController';
 import InputError from '@/components/InputError.vue';
+import CaixaExecutado from '@/components/lancamentos/CaixaExecutado.vue';
 import DividirCampos from '@/components/lancamentos/DividirCampos.vue';
 import type { Divisao } from '@/components/lancamentos/DividirCampos.vue';
 import EscopoSerieDialog from '@/components/lancamentos/EscopoSerieDialog.vue';
@@ -818,22 +819,39 @@ function removerAnexo(): void {
                         :erro="erros.rateio"
                     />
 
-                    <label
+                    <!-- The same box as the list of each mode (RN-388). -->
+                    <template
                         v-if="
                             !form.repetir &&
                             cartaoEscolhido === null &&
                             (!divisao.ativa || divisao.autorParticipa)
                         "
-                        class="flex items-center gap-2"
                     >
-                        <Checkbox
+                        <label
+                            v-if="modoSimples"
+                            class="flex min-h-12 w-fit cursor-pointer items-center gap-2 rounded-md border px-3 font-medium"
+                        >
+                            <Checkbox
+                                :model-value="executadoExibido"
+                                @update:model-value="
+                                    form.executado = $event === true
+                                "
+                            />
+                            {{ rotuloExecutado }}
+                        </label>
+                        <CaixaExecutado
+                            v-else
                             :model-value="executadoExibido"
+                            :tipo="form.tipo"
+                            :rotulo="rotuloExecutado"
+                            class="w-fit"
                             @update:model-value="
                                 form.executado = $event === true
                             "
-                        />
-                        {{ rotuloExecutado }}
-                    </label>
+                        >
+                            {{ rotuloExecutado }}
+                        </CaixaExecutado>
+                    </template>
                     <InputError :message="form.errors.executado" />
 
                     <div class="grid gap-2">

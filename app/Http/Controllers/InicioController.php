@@ -19,7 +19,10 @@ use App\Models\Fatura;
 use App\Models\Grupo;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection as SupportCollection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -91,28 +94,18 @@ class InicioController extends Controller
         }
 
         $delegadasAMim = $this->delegadasAMim($user);
+        // The user's wallets, for the selector and chips, and for the form on their own wallet (RN-383).
+        $proprias = $this->carteirasEmOrdem($user->carteiras());
 
         return Inertia::render('Inicio', [
             // The contact's mirror shows its author on the invoice card (RN-246, CA-188.1).
             'carteira' => [...$this->carteira($carteira), 'autorDoEspelho' => $noCartao ? Carteira::autorDoEspelho($carteira->id) : null],
             // Shown to the member under the owner's name, never the other members (RN-280).
             'delegacao' => $delegada ? ['donoId' => $dono->id, 'donoNome' => $dono->name] : null,
-            'carteiras' => ($delegada ? $user->carteirasDelegadas()->where('carteiras.user_id', $dono->id) : $user->carteiras())
-                ->orderByDesc('padrao')
-                ->orderBy('tipo', 'desc')
-                ->orderBy('nome')
-                ->with('cartao:id,carteira_id,cartao_origem_id')
-                ->get(['id', 'nome', 'tipo', 'cor', 'icone'])
-                ->map($this->carteira(...)),
+            'carteiras' => $delegada ? $this->carteirasEmOrdem($user->carteirasDelegadas()->where('carteiras.user_id', $dono->id)) : $proprias,
             // The wallet selector and chips: the user's wallets, then the ones delegated to them (RN-383).
             'seletorCarteiras' => [
-                'proprias' => $user->carteiras()
-                    ->orderByDesc('padrao')
-                    ->orderBy('tipo', 'desc')
-                    ->orderBy('nome')
-                    ->with('cartao:id,carteira_id,cartao_origem_id')
-                    ->get(['id', 'nome', 'tipo', 'cor', 'icone'])
-                    ->map($this->carteira(...)),
+                'proprias' => $proprias,
                 'delegadas' => $delegadasAMim->map(fn (Carteira $delegadaAMim): array => [
                     ...$this->carteira($delegadaAMim),
                     'donoNome' => $delegadaAMim->user->name,
@@ -236,6 +229,23 @@ class InicioController extends Controller
         $user->forceFill(['primeiro_acesso_em' => now()])->save();
 
         return false;
+    }
+
+    /**
+     * Wallets in the order of the selector and chips: default first, then wallets before cards, by name.
+     *
+     * @param  Builder<Carteira>|HasMany<Carteira, User>  $consulta
+     * @return SupportCollection<int, array{id: int, nome: string, tipo: string, cor: string, icone: string, espelho: bool}>
+     */
+    private function carteirasEmOrdem(Builder|HasMany $consulta): SupportCollection
+    {
+        return $consulta
+            ->orderByDesc('padrao')
+            ->orderBy('tipo', 'desc')
+            ->orderBy('nome')
+            ->with('cartao:id,carteira_id,cartao_origem_id')
+            ->get(['carteiras.id', 'carteiras.nome', 'carteiras.tipo', 'carteiras.cor', 'carteiras.icone'])
+            ->map($this->carteira(...));
     }
 
     /**

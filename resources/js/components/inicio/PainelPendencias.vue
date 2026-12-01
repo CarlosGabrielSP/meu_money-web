@@ -11,6 +11,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PROPS_DO_STATUS } from '@/composables/useMarcaOtimista';
 import { dataCompleta } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
 import { executado } from '@/routes/cotas';
@@ -92,6 +93,9 @@ function alternar(
         executado.url(linha.cotaId),
         { executado: marcado },
         {
+            // Only what depends on the status reloads, with no progress bar (RN-389 item 5).
+            only: PROPS_DO_STATUS,
+            showProgress: false,
             async: true,
             preserveScroll: true,
             preserveState: true,
