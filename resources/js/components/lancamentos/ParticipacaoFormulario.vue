@@ -4,6 +4,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import EscopoSerieDialog from '@/components/lancamentos/EscopoSerieDialog.vue';
+import TrofeuUltimaParcela from '@/components/lancamentos/TrofeuUltimaParcela.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { dataCompleta } from '@/lib/datas';
+import { isUltimaParcela } from '@/lib/parcelas';
 import {
     Sheet,
     SheetContent,
@@ -161,11 +163,14 @@ const rotuloExecutado = computed(() =>
                     @submit.prevent="salvar"
                 >
                     <div class="flex flex-wrap items-center gap-2 text-sm">
-                        <span>
+                        <span class="inline-flex items-center gap-1">
                             Data: {{ dataCompleta(item.data) }}
                             <template v-if="item.parcela">
                                 · parcela {{ item.parcela }}</template
                             >
+                            <TrofeuUltimaParcela
+                                v-if="isUltimaParcela(item.parcela)"
+                            />
                         </span>
                         <!-- Tracking of the series (RN-213, CA-152.1). -->
                         <template v-if="item.serie && !membro">

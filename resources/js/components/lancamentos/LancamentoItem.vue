@@ -2,10 +2,12 @@
 import { Paperclip, Repeat, Users } from '@lucide/vue';
 import { computed, onBeforeUnmount } from 'vue';
 import CaixaExecutado from '@/components/lancamentos/CaixaExecutado.vue';
+import TrofeuUltimaParcela from '@/components/lancamentos/TrofeuUltimaParcela.vue';
 import { Badge } from '@/components/ui/badge';
 import { useMarcaOtimista } from '@/composables/useMarcaOtimista';
 import { diaEMes } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
+import { isUltimaParcela } from '@/lib/parcelas';
 import { executado } from '@/routes/cotas';
 import type { ItemLancamento } from '@/types';
 
@@ -158,6 +160,7 @@ function alternar(marcado: boolean): void {
                     >
                         {{ item.parcela }}
                     </span>
+                    <TrofeuUltimaParcela v-if="isUltimaParcela(item.parcela)" />
                     <Repeat
                         v-if="item.recorrente"
                         class="size-3.5 shrink-0 text-muted-foreground"

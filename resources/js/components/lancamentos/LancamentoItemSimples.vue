@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import TrofeuUltimaParcela from '@/components/lancamentos/TrofeuUltimaParcela.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useMarcaOtimista } from '@/composables/useMarcaOtimista';
 import { diaEMes } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
+import { isUltimaParcela } from '@/lib/parcelas';
 import { executado } from '@/routes/cotas';
 import type { ItemLancamento, TipoLancamento } from '@/types';
 
@@ -20,6 +22,8 @@ const rotuloExecutado = computed(() =>
     props.tipo === 'receita' ? 'Recebido' : 'Pago',
 );
 
+const indicadorDaParcela = computed(() => `Parcela ${props.item.parcela}`);
+
 /**
  * Text indicators of the simple mode instead of icons (RN-159).
  */
@@ -27,7 +31,7 @@ const indicadores = computed(() =>
     [
         props.item.recorrente
             ? 'Repete'
-            : props.item.parcela && `Parcela ${props.item.parcela}`,
+            : props.item.parcela && indicadorDaParcela.value,
         props.item.compartilhado && 'Dividido',
         props.item.autor && `de ${props.item.autor}`,
         props.item.temAnexo && 'Anexo',
@@ -103,9 +107,15 @@ function alternar(marcado: boolean): void {
                     <span
                         v-for="indicador in indicadores"
                         :key="indicador"
-                        class="text-sm text-muted-foreground"
+                        class="inline-flex items-center gap-1 text-sm text-muted-foreground"
                     >
                         {{ indicador }}
+                        <TrofeuUltimaParcela
+                            v-if="
+                                indicador === indicadorDaParcela &&
+                                isUltimaParcela(item.parcela)
+                            "
+                        />
                     </span>
                     <span
                         v-if="item.vencido"
