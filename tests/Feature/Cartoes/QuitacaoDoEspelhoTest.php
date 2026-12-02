@@ -20,7 +20,7 @@ function compraDeOutubro(): Lancamento
 {
     $compra = compraRateada(test()->nubank, 'Outubro', '100,00', '2026-11-20');
     $compra->forceFill(['data' => '2026-10-15'])->save();
-    app(AtribuirFaturas::class)->handle($compra->cotas()->pluck('id'), permitirFechadas: true);
+    app(AtribuirFaturas::class)->handle($compra->cotas()->pluck('id'));
 
     return $compra;
 }
@@ -383,6 +383,18 @@ it('CA-189.7 accepts a date in the same invoice and refuses one that moves the s
     expect($this->restaurante->fresh()->data->toDateString())->toBe('2026-11-06');
 });
 
+it('CA-167.7 keeps the settled part lock on a purchase in a closed invoice', function () {
+    $compra = compraDeOutubro();
+    pagarNoEspelho('50,00', '2026-11');
+
+    salvarLancamento(['descricao' => 'Outubro', 'valor' => '120,00', 'data' => '2026-10-15'], comB: true, lancamento: $compra)
+        ->assertSessionHasErrors(['rateio' => 'A parte de B já foi quitada. Exclua o pagamento para mudar valor ou divisão.']);
+    $this->actingAs($this->user)->delete(route('lancamentos.destroy', $compra))
+        ->assertSessionHasErrors(['lancamento' => 'A parte de B já foi quitada. Exclua o pagamento para excluir a compra.']);
+
+    expect($compra->fresh()->valor)->toBe(10000);
+});
+
 it('CA-180.10 refuses to change the wallet of a purchase with a settled part', function () {
     pagarNoEspelho('100,00');
     $itau = cartaoDe($this->user, 'Itaú', $this->x);
@@ -396,7 +408,7 @@ it('CA-180.10 refuses to change the wallet of a purchase with a settled part', f
     expect(cotaDeB($this->restaurante)->carteira_id)->toBe(espelhoDe($this->nubank)->id);
 });
 
-it('CA-181.5 refuses date changes of the card that would move a settled part', function () {
+it('CA-181.5 CA-161.6 refuses date changes of the card that would move a settled part', function () {
     compraRateada($this->nubank, 'Bar', '100,00', '2026-11-29');
     pagarNoEspelho('150,00');
     $mensagem = 'A parte de B já foi quitada. Exclua o pagamento para mudar valor ou divisão.';

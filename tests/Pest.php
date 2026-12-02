@@ -222,7 +222,7 @@ function compraNoCartao(string $data, int $valor, ?Categoria $categoria = null, 
         $categoria ?? $teste->mercado,
         ['data' => $data, 'tipo' => $tipo, 'valor' => $valor, 'descricao' => $descricao],
     );
-    app(AtribuirFaturas::class)->porLancamentos([$lancamento->id], permitirFechadas: true);
+    app(AtribuirFaturas::class)->porLancamentos([$lancamento->id]);
 
     return $lancamento;
 }

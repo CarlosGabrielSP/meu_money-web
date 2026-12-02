@@ -200,7 +200,6 @@ const emEdicao = ref<{
     id: number;
     edicao: LancamentoEdicao;
     serie: SerieDaParcela | null;
-    faturaFechada: boolean;
     registro: RegistroDeMembro | null;
 } | null>(null);
 const participacaoAberta = ref(false);
@@ -321,7 +320,6 @@ function editar(item: ItemLancamento, tipo: TipoLancamento): void {
             id: item.lancamentoId,
             edicao: item.edicao,
             serie: item.serie,
-            faturaFechada: item.faturaFechada,
             registro: item.registro,
         };
         formularioAberto.value = true;
@@ -954,7 +952,6 @@ onMounted(() => {
             :carteiras="carteiras"
             :categorias="categorias"
             :cartoes="cartoes"
-            :fatura-fechada="emEdicao?.faturaFechada ?? false"
             :delegacao="delegacao"
             :registro="emEdicao?.registro ?? null"
         />

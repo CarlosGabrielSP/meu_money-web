@@ -5,6 +5,7 @@ use App\Actions\Cartoes\PagarFatura;
 use App\Enums\CompetenciaFatura;
 use App\Enums\ModoRateio;
 use App\Models\Carteira;
+use App\Models\Categoria;
 use App\Models\Contato;
 use App\Models\Cota;
 use App\Models\Grupo;
@@ -84,6 +85,32 @@ it('CA-164.5 CA-167.6 sums only the user share moved by the user to the card, wi
     inicioDe($this->nubank, ['mes' => '2026-12'])->assertInertia(fn (Assert $page) => $page->where('fatura.compras', 38000));
 });
 
+it('RN-392 sends the participant share in the card to the closed invoice of the new date the author picks', function () {
+    $autor = User::factory()->create();
+    $carteiraDoAutor = Carteira::factory()->for($autor)->padrao()->create();
+    $categoriaDoAutor = Categoria::factory()->for($autor)->create();
+    Contato::factory()->aceito()->create(['solicitante_id' => $autor->id, 'convidado_id' => $this->user->id]);
+    $participantes = [['user_id' => $autor->id], ['user_id' => $this->user->id]];
+    $lancamento = Lancamento::factory()->for($autor)->create(['data' => '2026-11-20', 'valor' => 10000, 'modo_rateio' => ModoRateio::Iguais, 'carteira_id' => $carteiraDoAutor->id]);
+    Cota::factory()->for($lancamento)->create(['user_id' => $autor->id, 'carteira_id' => $carteiraDoAutor->id, 'categoria_id' => $categoriaDoAutor->id, 'valor' => 5000]);
+    Cota::factory()->for($lancamento)->create(['user_id' => $this->user->id, 'carteira_id' => $this->principal->id, 'categoria_id' => $this->mercado->id, 'valor' => 5000]);
+    $minha = $lancamento->cotas()->where('user_id', $this->user->id)->sole();
+    $this->actingAs($this->user)->put(route('cotas.update', $minha), ['carteira_id' => $this->nubank->id, 'categoria_id' => $this->mercado->id, 'executado' => false])->assertSessionHasNoErrors();
+
+    $this->actingAs($autor)
+        ->put(route('lancamentos.update', $lancamento), dadosRateio($carteiraDoAutor, $categoriaDoAutor, 'iguais', $participantes, ['data' => '2026-10-20']))
+        ->assertSessionHasNoErrors();
+
+    expect($minha->fresh()->fatura_id)->toBe(faturaDe($this->nubank, '2026-11')->id);
+});
+
+it('RN-392 sends to the form the stored invoices whose dates differ from the card defaults', function () {
+    faturaDe($this->nubank, '2026-11')->forceFill(['fechamento' => '2026-10-28'])->save();
+
+    inicioDe($this->nubank)->assertInertia(fn (Assert $page) => $page
+        ->where("cartoes.{$this->nubank->id}.foraDoPadrao", [['referencia' => '2026-11', 'fechamento' => '2026-10-28', 'vencimento' => '2026-11-10']]));
+});
+
 it('CA-164.6 CA-170.7 keeps the number of queries constant as invoices and cards grow', function () {
     $consultas = function (Carteira $carteira): int {
         DB::flushQueryLog();
@@ -122,30 +149,28 @@ it('CA-167.1 has no status for a card share', function () {
         ->where('lancamentos.despesa.avista.0.executado', false));
 });
 
-it('CA-167.2 keeps amount, date and wallet of a purchase in a closed invoice', function (Closure $mudanca) {
+it('CA-167.2 changes amount and date of a purchase in a closed invoice', function () {
     $this->actingAs($this->user)
-        ->put(route('lancamentos.update', $this->compraOutubro), dadosCompra(['descricao' => 'Mercado outubro', 'valor' => '300,00', 'data' => '2026-10-20', ...$mudanca()]))
-        ->assertSessionHasErrors();
-
-    expect($this->compraOutubro->fresh()->only(['valor', 'data']))->toEqual(['valor' => 30000, 'data' => CarbonImmutable::parse('2026-10-20')])
-        ->and($this->compraOutubro->cotas()->sole()->carteira_id)->toBe($this->nubank->id);
-})->with([
-    'amount' => [fn () => ['valor' => '310,00']],
-    'date' => [fn () => ['data' => '2026-10-21']],
-    'wallet' => [fn () => ['carteira_id' => test()->x->id]],
-]);
-
-it('CA-167.2 changes description and category and refuses deleting a purchase in a closed invoice', function () {
-    $this->actingAs($this->user)
-        ->put(route('lancamentos.update', $this->compraOutubro), dadosCompra(['descricao' => 'Feira', 'valor' => '300,00', 'data' => '2026-10-20', 'categoria_id' => $this->lazer->id]))
+        ->put(route('lancamentos.update', $this->compraOutubro), dadosCompra(['descricao' => 'Mercado outubro', 'valor' => '310,00', 'data' => '2026-10-21']))
         ->assertSessionHasNoErrors();
-    $this->actingAs($this->user)->delete(route('lancamentos.destroy', $this->compraOutubro))->assertSessionHasErrors('lancamento');
 
-    expect($this->compraOutubro->fresh()->descricao)->toBe('Feira')
-        ->and($this->compraOutubro->cotas()->sole()->categoria_id)->toBe($this->lazer->id);
+    expect($this->compraOutubro->fresh()->only(['valor', 'data']))->toEqual(['valor' => 31000, 'data' => CarbonImmutable::parse('2026-10-21')])
+        ->and($this->compraOutubro->cotas()->sole()->fatura_id)->toBe(faturaDe($this->nubank, '2026-11')->id);
+
+    $this->actingAs($this->user)
+        ->put(route('lancamentos.update', $this->compraOutubro), dadosCompra(['descricao' => 'Mercado outubro', 'valor' => '310,00', 'data' => '2026-11-05']))
+        ->assertSessionHasNoErrors();
+
+    expect($this->compraOutubro->cotas()->sole()->fatura_id)->toBe(faturaDe($this->nubank, '2026-12')->id);
 });
 
-it('CA-167.3 changes only the installments of open and future invoices in a mass edit', function () {
+it('CA-167.2 deletes a purchase in a closed invoice', function () {
+    $this->actingAs($this->user)->delete(route('lancamentos.destroy', $this->compraOutubro))->assertSessionHasNoErrors();
+
+    expect(Lancamento::query()->find($this->compraOutubro->id))->toBeNull();
+});
+
+it('CA-167.3 changes the installments of closed invoices too in a mass edit', function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-05 10:00'));
     $this->actingAs($this->user)
         ->post(route('lancamentos.store'), dadosSerie($this->nubank, $this->mercado, ['data' => '2026-10-10', 'valor' => '100,00', 'modo_valor' => 'parcela', 'total_parcelas' => 3]))
@@ -158,7 +183,7 @@ it('CA-167.3 changes only the installments of open and future invoices in a mass
         ->assertSessionHasNoErrors();
 
     expect(Lancamento::query()->where('parcelamento_id', $primeira->parcelamento_id)->orderBy('numero_parcela')->pluck('valor')->all())
-        ->toBe([10000, 15000, 15000]);
+        ->toBe([15000, 15000, 15000]);
 });
 
 it('CA-180.3 accepts sharing a card purchase with a contact in every mode, replacing CA-167.4 and CA-167.5 (RN-251)', function (string $modo, array $divisao) {
@@ -195,12 +220,15 @@ it('CA-168.1 CA-168.2 moves a purchase between the card and a common wallet', fu
     expect($pendente->cotas()->sole())->fatura_id->toBe(faturaDe($this->nubank, '2026-12')->id)->executado->toBeFalse();
 });
 
-it('CA-168.3 refuses moving a purchase of a closed invoice', function () {
+it('CA-168.3 moves a purchase of a closed invoice to a common wallet', function () {
     $this->actingAs($this->user)
         ->put(route('lancamentos.update', $this->compraOutubro), dadosCompra(['descricao' => 'Mercado outubro', 'valor' => '300,00', 'data' => '2026-10-20', 'carteira_id' => $this->x->id]))
-        ->assertSessionHasErrors('valor');
+        ->assertSessionHasNoErrors();
 
-    expect($this->compraOutubro->cotas()->sole()->carteira_id)->toBe($this->nubank->id);
+    expect($this->compraOutubro->cotas()->sole())
+        ->carteira_id->toBe($this->x->id)
+        ->fatura_id->toBeNull()
+        ->executado->toBeTrue();
 });
 
 it('CA-168.4 puts each moved installment in the invoice of its own date', function () {
@@ -250,13 +278,13 @@ it('CA-169.4 hides overdue and upcoming and shows the invoice categories', funct
         ->where('destaques.gastosDoMes', fn ($gastos) => collect($gastos)->map(fn ($gasto) => [$gasto['nome'], $gasto['valor']])->all() === [['Lazer', 20000], ['Mercado', 10000]]));
 });
 
-it('RN-193 sends the date picker limits of the invoice', function () {
+it('RN-193 sends the date picker limits of the invoice, from the neighbor invoices only (RN-392)', function () {
     inicioDe($this->nubank, ['mes' => '2026-12'])->assertInertia(fn (Assert $page) => $page
         ->where('fatura.limites', [
-            'fechamentoMin' => '2026-11-14',
+            'fechamentoMin' => '2026-11-01',
             'fechamentoMax' => '2026-12-30',
             'vencimentoMin' => '2026-11-11',
-            'vencimentoMax' => '2026-12-31',
+            'vencimentoMax' => '2027-01-09',
         ]));
 });
 
@@ -284,7 +312,7 @@ it('CA-169.6 lists the payments of the invoice with their source', function () {
     inicioDe($this->nubank, ['mes' => '2026-11'])->assertInertia(fn (Assert $page) => $page
         ->where('fatura.pagamentosLista', [['id' => $this->pagamento->id, 'data' => '2026-11-10', 'valor' => 30000, 'origem' => 'X', 'carteiraId' => $this->x->id, 'pagoPor' => null]])
         ->where('fatura.estado', 'fechada')
-        ->where('fatura.editavel', false));
+        ->where('fatura.editavel', true));
 });
 
 it('CA-169.7 shows default dates and the carried balance for a month without invoice', function () {
@@ -417,7 +445,7 @@ it('CA-176.2 shows the card in the simple mode selector with its invoice and pur
         ->where('lancamentos.despesa', fn ($itens) => collect($itens)->pluck('descricao')->all() === ['Cinema', 'Mercado']));
 });
 
-it('RN-200 keeps installments of a closed invoice when the total of installments goes down', function () {
+it('RN-392 removes installments of a closed invoice when the total of installments goes down', function () {
     $this->travelTo(CarbonImmutable::parse('2026-08-05 10:00'));
     $this->actingAs($this->user)
         ->post(route('lancamentos.store'), dadosSerie($this->nubank, $this->mercado, ['data' => '2026-08-10', 'valor' => '100,00', 'modo_valor' => 'parcela', 'total_parcelas' => 4]))
@@ -425,27 +453,22 @@ it('RN-200 keeps installments of a closed invoice when the total of installments
     $this->travelTo(CarbonImmutable::parse('2026-11-14 10:00'));
     $serie = $this->user->parcelamentos()->sole();
 
-    $this->actingAs($this->user)
-        ->patch(route('parcelamentos.total', $serie), ['total_parcelas' => 2])
-        ->assertSessionHasErrors(['total_parcelas' => 'A parcela 3 já foi paga. O total não pode ficar abaixo dela.']);
-    $this->actingAs($this->user)->patch(route('parcelamentos.total', $serie), ['total_parcelas' => 3])->assertSessionHasNoErrors();
+    $this->actingAs($this->user)->patch(route('parcelamentos.total', $serie), ['total_parcelas' => 2])->assertSessionHasNoErrors();
 
-    expect($serie->lancamentos()->orderBy('numero_parcela')->pluck('numero_parcela')->all())->toBe([1, 2, 3]);
+    expect($serie->lancamentos()->orderBy('numero_parcela')->pluck('numero_parcela')->all())->toBe([1, 2]);
 });
 
-it('RN-200 refuses leaving a split with the share in a closed invoice of the card', function () {
+it('RN-392 lets a participant leave a split with the share in a closed invoice of the card', function () {
     $autor = User::factory()->create();
     Carteira::factory()->for($autor)->padrao()->create();
     $lancamento = Lancamento::factory()->for($autor)->create(['data' => '2026-10-20', 'valor' => 16000, 'modo_rateio' => ModoRateio::Iguais]);
     Cota::factory()->for($lancamento)->create(['user_id' => $autor->id, 'valor' => 8000]);
     $minha = Cota::factory()->for($lancamento)->create(['user_id' => $this->user->id, 'carteira_id' => $this->nubank->id, 'categoria_id' => $this->mercado->id, 'valor' => 8000]);
-    app(AtribuirFaturas::class)->handle([$minha->id], permitirFechadas: true);
+    app(AtribuirFaturas::class)->handle([$minha->id]);
 
-    $this->actingAs($this->user)
-        ->delete(route('cotas.destroy', $minha))
-        ->assertSessionHasErrors(['cota' => 'Fatura fechada: a cota não pode sair da divisão.']);
+    $this->actingAs($this->user)->delete(route('cotas.destroy', $minha))->assertSessionHasNoErrors();
 
-    expect($minha->fresh())->not->toBeNull();
+    expect($minha->fresh())->toBeNull();
 });
 
 it('RN-349 counts the unpaid part of an earlier invoice in the linked wallet', function () {

@@ -95,7 +95,7 @@ class ExcluirConta
             ->get();
 
         foreach ($recebidos as $recebido) {
-            $this->sairDoRateio->handle($user, $recebido, permitirFechadas: true, permitirEspelho: true);
+            $this->sairDoRateio->handle($user, $recebido, permitirEspelho: true);
         }
 
         $series = Parcelamento::query()

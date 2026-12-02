@@ -71,8 +71,6 @@ const props = defineProps<{
     categorias: CategoriaOpcao[];
     /** Invoice data of each card of the user, by wallet id (RN-192). */
     cartoes?: Record<string, CartaoDoFormulario>;
-    /** The entry is in a closed invoice (RN-200). */
-    faturaFechada?: boolean;
     /** Owner of the delegated wallet a member is in: the author of what the member saves (RN-273). */
     delegacao?: Delegacao | null;
     /** Who-acted record of the entry being edited (RN-274). */
@@ -133,9 +131,7 @@ function divisaoInicial(): Divisao {
     };
 }
 
-const bloqueado = computed(
-    () => (props.edicao?.rateio?.bloqueado ?? false) || props.faturaFechada,
-);
+const bloqueado = computed(() => props.edicao?.rateio?.bloqueado ?? false);
 
 /**
  * A contact's part in the author's invoice was settled: amount and split are read only and the entry
@@ -153,7 +149,7 @@ const cartaoEscolhido = computed(
     () => props.cartoes?.[String(form.carteira_id)] ?? null,
 );
 const vencimentoDaFatura = computed(() =>
-    cartaoEscolhido.value === null || props.faturaFechada
+    cartaoEscolhido.value === null || !form.dataLancamento
         ? null
         : vencimentoDaCompra(cartaoEscolhido.value, form.dataLancamento),
 );
@@ -752,7 +748,6 @@ function removerAnexo(): void {
                                 <CampoData
                                     id="data"
                                     v-model="form.dataLancamento"
-                                    :disabled="faturaFechada"
                                 />
                                 <p
                                     v-if="cartaoEscolhido && vencimentoDaFatura"
@@ -760,20 +755,6 @@ function removerAnexo(): void {
                                 >
                                     Entra na fatura que vence em
                                     {{ dataCompleta(vencimentoDaFatura) }}.
-                                </p>
-                                <p
-                                    v-else-if="
-                                        cartaoEscolhido && !faturaFechada
-                                    "
-                                    class="text-xs text-destructive"
-                                >
-                                    Essa data cai numa fatura fechada. Use uma
-                                    data a partir de
-                                    {{
-                                        dataCompleta(
-                                            cartaoEscolhido.abertaDesde,
-                                        )
-                                    }}.
                                 </p>
                                 <InputError :message="erros.data" />
                             </div>
@@ -797,14 +778,6 @@ function removerAnexo(): void {
                         </p>
                         <InputError :message="erros.dia_vencimento" />
                     </div>
-
-                    <p
-                        v-if="faturaFechada"
-                        class="rounded-md border border-dashed p-3 text-sm text-muted-foreground"
-                    >
-                        Fatura fechada: só descrição, categoria, observação e
-                        anexo podem mudar.
-                    </p>
 
                     <DividirCampos
                         v-if="mostrarDividir"
@@ -876,7 +849,6 @@ function removerAnexo(): void {
                         <CampoSelecao
                             id="carteira_id"
                             v-model="form.carteira_id"
-                            :disabled="faturaFechada"
                             :opcoes="
                                 carteiras
                                     .filter((carteira) => !carteira.espelho)
@@ -978,11 +950,7 @@ function removerAnexo(): void {
                             Cancelar
                         </Button>
                         <Button
-                            v-if="
-                                editando &&
-                                !faturaFechada &&
-                                avisoDeQuitacao === undefined
-                            "
+                            v-if="editando && avisoDeQuitacao === undefined"
                             type="button"
                             variant="destructive"
                             class="ml-auto"

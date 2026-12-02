@@ -73,7 +73,7 @@ class SalvarLancamento
                     'executado' => $dados['executado'],
                 ]);
 
-                $this->atribuirFaturas->porLancamentos([$lancamento->id], $autor, campoDaQuitacao: $campoDaQuitacao);
+                $this->atribuirFaturas->porLancamentos([$lancamento->id], campoDaQuitacao: $campoDaQuitacao);
 
                 if ($depois !== null) {
                     $depois($lancamento);

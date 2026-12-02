@@ -63,7 +63,7 @@ class CotaController extends Controller
                 'executado_em' => $executado ? ($cota->executado ? $cota->executado_em : now()) : null,
             ])->save();
 
-            $atribuirFaturas->handle([$cota->id], $dono);
+            $atribuirFaturas->handle([$cota->id]);
             $this->registrarQuemAgiu->alterou($user, $dono, [$cota->lancamento_id]);
         });
 

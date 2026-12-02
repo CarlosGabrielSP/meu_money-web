@@ -23,12 +23,16 @@ export type SeletorCarteiras = {
     delegadas: CarteiraDelegadaResumo[];
 };
 
-/** What the entry form needs to tell the invoice of a date in a card (RN-192, RN-232). */
+/** What the entry form needs to tell the invoice of a date in a card (RN-192, RN-392). */
 export type CartaoDoFormulario = {
     diaVencimento: number;
     diasFechamento: number;
-    abertaDesde: string;
-    editadas: { referencia: string; fechamento: string; vencimento: string }[];
+    /** Stored invoices whose dates differ from the card defaults: edited one by one, or kept from before a change of the card days. */
+    foraDoPadrao: {
+        referencia: string;
+        fechamento: string;
+        vencimento: string;
+    }[];
 };
 
 export type EstadoFatura = 'fechada' | 'aberta' | 'futura';
@@ -221,8 +225,6 @@ export type ItemLancamento = {
     vencido: boolean;
     /** Share in a card: no status (RN-194). */
     cartao: boolean;
-    /** Share in a closed invoice: amount, date, wallet and split are read only (RN-200). */
-    faturaFechada: boolean;
     parcela: string | null;
     recorrente: boolean;
     compartilhado: boolean;

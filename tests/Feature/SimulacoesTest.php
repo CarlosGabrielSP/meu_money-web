@@ -124,7 +124,7 @@ it('RN-350 opens a card with the invoice of its open month and no balances', fun
     $cartao = cartaoDe($user, 'Nubank');
     $categoria = Categoria::factory()->for($user)->create();
     $compra = lancamentoComCota($user, $cartao, $categoria, ['tipo' => 'despesa', 'data' => '2026-11-15', 'valor' => 5000]);
-    app(AtribuirFaturas::class)->porLancamentos([$compra->id], permitirFechadas: true);
+    app(AtribuirFaturas::class)->porLancamentos([$compra->id]);
 
     $this->actingAs($user)->get(route('simulacoes', array_filter(['carteira' => $cartao->id, 'mes' => $mes])))
         ->assertOk()

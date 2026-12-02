@@ -6,7 +6,6 @@ use App\Actions\Cartoes\Espelhos;
 use App\Models\Cota;
 use App\Models\Lancamento;
 use App\Models\QuitacaoContato;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -19,7 +18,7 @@ class RemoverLancamentos
      * removed after the commit.
      *
      * Every share is locked first, so a concurrent status change waits. Deletion is refused when a
-     * participant already executed a share, or has it in a closed card invoice (RN-086, RN-200), or a
+     * participant already executed a share (RN-086; a closed card invoice does not count, RN-392), or a
      * contact's part was settled, with the message of RN-258 (RN-250). With
      * $somentePendentes, entries whose author's share became executed meanwhile are kept (RN-049,
      * RN-056). $ignorarTravas lifts both refusals when a card is deleted in cascade (RN-233,
@@ -40,14 +39,13 @@ class RemoverLancamentos
         $cotas = Cota::query()
             ->whereIn('lancamento_id', $lancamentos->modelKeys())
             ->lockForUpdate()
-            ->with(['user:id,name', 'fatura:id,fechamento'])
+            ->with('user:id,name')
             ->get(['id', 'lancamento_id', 'user_id', 'carteira_id', 'fatura_id', 'executado']);
-        $hoje = CarbonImmutable::today();
         Cota::marcarQuitadas($cotas);
 
         if ($somentePendentes) {
             $executados = $cotas
-                ->filter(fn (Cota $cota): bool => $cota->isTravada($hoje) && $cota->user_id === $autores[$cota->lancamento_id])
+                ->filter(fn (Cota $cota): bool => $cota->isTravada() && $cota->user_id === $autores[$cota->lancamento_id])
                 ->pluck('lancamento_id')
                 ->all();
 
@@ -55,7 +53,7 @@ class RemoverLancamentos
             $cotas = $cotas->reject(fn (Cota $cota): bool => in_array($cota->lancamento_id, $executados, true));
         }
 
-        $travadas = $ignorarTravas ? collect() : $cotas->filter(fn (Cota $cota): bool => $cota->isTravada($hoje) && $cota->user_id !== $autores[$cota->lancamento_id]);
+        $travadas = $ignorarTravas ? collect() : $cotas->filter(fn (Cota $cota): bool => $cota->isTravada() && $cota->user_id !== $autores[$cota->lancamento_id]);
         $quitadas = $travadas->filter(fn (Cota $cota): bool => $cota->isQuitada());
 
         if ($quitadas->isNotEmpty()) {

@@ -153,19 +153,4 @@ class Cartao extends Model
     {
         return $competencia->startOfMonth()->addMonthsNoOverflow($this->deslocamentoDaCompetencia());
     }
-
-    /**
-     * First and last day of the months where the dates of the invoice due in the reference month may
-     * be edited (RN-193): the competence month and the next one by closing, the month before and the
-     * competence month by due date.
-     *
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
-     */
-    public function janelaDeDatas(CarbonImmutable $referencia): array
-    {
-        $competencia = $this->competenciaDa($referencia);
-        $inicio = $this->competencia === CompetenciaFatura::Fechamento ? $competencia : $competencia->subMonthNoOverflow();
-
-        return [$inicio, $inicio->addMonthNoOverflow()->endOfMonth()->startOfDay()];
-    }
 }

@@ -147,15 +147,14 @@ it('CA-213.1 creates the purchase for the owner in the invoice of its date', fun
         ->and($cota->fatura->referencia->format('Y-m'))->toBe('2026-12');
 });
 
-it('CA-213.1 applies the owner validations of closed invoices to the member', function () {
+it('CA-213.1 lets the member add and delete purchases of closed invoices like the owner (RN-392)', function () {
     $fechada = lancamentoComCota($this->dono, $this->nubank, $this->categoriaDoDono, ['data' => '2026-10-20', 'valor' => 5000]);
-    app(AtribuirFaturas::class)->porLancamentos([$fechada->id], permitirFechadas: true);
+    app(AtribuirFaturas::class)->porLancamentos([$fechada->id]);
 
-    $this->actingAs($this->membro)->post(route('lancamentos.store'), dadosNoCartaoDelegado(['data' => '2026-10-25']))
-        ->assertSessionHasErrors(['data' => 'Essa data cai numa fatura fechada. Use uma data a partir de 01/11/2026.']);
-    $this->actingAs($this->membro)->delete(route('lancamentos.destroy', $fechada))->assertSessionHasErrors('lancamento');
+    $this->actingAs($this->membro)->post(route('lancamentos.store'), dadosNoCartaoDelegado(['data' => '2026-10-25']))->assertSessionHasNoErrors();
+    $this->actingAs($this->membro)->delete(route('lancamentos.destroy', $fechada))->assertSessionHasNoErrors();
 
-    expect(Lancamento::query()->pluck('id')->all())->toBe([$fechada->id]);
+    expect(Lancamento::query()->sole()->cotas()->sole()->fatura_id)->toBe(faturaDe($this->nubank, '2026-11')->id);
 });
 
 it('CA-213.2 edits, groups and deletes purchases of the card as the owner', function () {
@@ -278,7 +277,7 @@ it('CA-217.1 opens the delegated card in the member simple mode', function () {
 function compraDoDonoNoCartao(?Carteira $cartao = null, string $data = '2026-11-20', int $valor = 10000): Lancamento
 {
     $lancamento = lancamentoComCota(test()->dono, $cartao ?? test()->nubank, test()->categoriaDoDono, ['data' => $data, 'valor' => $valor]);
-    app(AtribuirFaturas::class)->porLancamentos([$lancamento->id], permitirFechadas: true);
+    app(AtribuirFaturas::class)->porLancamentos([$lancamento->id]);
 
     return $lancamento;
 }

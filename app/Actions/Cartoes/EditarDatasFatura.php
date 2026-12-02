@@ -2,43 +2,38 @@
 
 namespace App\Actions\Cartoes;
 
+use App\Models\Cartao;
 use App\Models\Carteira;
+use App\Models\Cota;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class EditarDatasFatura
 {
     public function __construct(
-        private SalvarCartao $salvarCartao,
         private AtribuirFaturas $atribuirFaturas,
         private Espelhos $espelhos,
     ) {}
 
     /**
-     * Change closing and due date of an open or future invoice (RN-193, DEC-085). The closing stays
-     * after the previous closing and before the next one; the due date is not before the closing. The
-     * invoice keeps these dates when the card changes (RN-220, R2), and purchases move between
-     * invoices by date. A closed invoice never changes (CA-163.4). The closing is not before today
-     * (/code-review da Fase 14). Both dates stay in the months of the competence window, and the due
-     * date stays between the due dates of the previous and the next invoice (RN-193). The mirrors of
-     * the card copy the new dates and their shares move the same way (RN-238); a mirror's own dates
-     * never change (CA-181.4). A change that would move a contact's settled share to another invoice
-     * is refused (RN-260).
+     * Change closing and due date of any invoice, closed ones included (RN-193, RN-392, DEC-124). The
+     * closing stays after the previous closing and before the next one, the due date stays between
+     * the due dates of the previous and the next invoice, and the due date is not before the closing.
+     * The invoice is marked as edited (R2) until the card's days change (RN-392 item 7), and
+     * purchases move between invoices by date. The mirrors of the card copy the new dates and their
+     * shares move the same way (RN-238); a mirror's own dates never change (CA-181.4). A change that
+     * would move a contact's settled share to another invoice is refused (RN-260).
      *
      * @throws ValidationException
      */
     public function handle(Carteira $cartao, CarbonImmutable $referencia, CarbonImmutable $fechamento, CarbonImmutable $vencimento): void
     {
         DB::transaction(function () use ($cartao, $referencia, $fechamento, $vencimento): void {
-            $hoje = CarbonImmutable::today();
             $calendario = FaturasDoCartao::carregar($cartao);
             $this->impedirNoEspelho($calendario);
             $fatura = $calendario->daReferencia($referencia);
-
-            if ($fatura->isFechada($hoje)) {
-                throw ValidationException::withMessages(['fechamento' => 'Fatura fechada não muda de datas.']);
-            }
 
             $faturaAnterior = $calendario->anterior($fatura);
             $faturaProxima = $calendario->proxima($fatura);
@@ -49,19 +44,6 @@ class EditarDatasFatura
                 throw ValidationException::withMessages([
                     'fechamento' => "O fechamento precisa ficar entre {$anterior->format('d/m/Y')} e {$proximo->format('d/m/Y')}.",
                 ]);
-            }
-
-            if ($fechamento->lessThan($hoje)) {
-                throw ValidationException::withMessages(['fechamento' => 'O fechamento não pode ser antes de hoje.']);
-            }
-
-            [$inicio, $fim] = $calendario->cartao->janelaDeDatas($fatura->referencia);
-            $meses = $inicio->translatedFormat('F').' ou '.$fim->translatedFormat('F');
-
-            foreach (['fechamento' => $fechamento, 'vencimento' => $vencimento] as $campo => $data) {
-                if ($data->lessThan($inicio) || $data->greaterThan($fim)) {
-                    throw ValidationException::withMessages([$campo => "O {$campo} precisa ficar em {$meses}."]);
-                }
             }
 
             if ($vencimento->lessThan($fechamento)) {
@@ -77,15 +59,36 @@ class EditarDatasFatura
                 ]);
             }
 
-            $cotas = [...$this->salvarCartao->cotasNaoFechadas($cartao, $hoje), ...$this->espelhos->cotasNaoFechadas($cartao, $hoje)];
+            $cotas = $this->cotasQuePodemMudar($cartao, $fatura->fechamento, $fechamento);
 
             $fatura->fill(['fechamento' => $fechamento, 'vencimento' => $vencimento]);
             $fatura->datas_editadas = true;
             $fatura->save();
 
-            $this->espelhos->copiarDatas($cartao, $hoje);
-            $this->atribuirFaturas->handle($cotas, permitirFechadas: true, campoDaQuitacao: 'fechamento');
+            $this->espelhos->copiarDatas($cartao);
+            $this->atribuirFaturas->handle($cotas, campoDaQuitacao: 'fechamento');
         });
+    }
+
+    /**
+     * Shares of the card and its mirrors dated between the old and the new closing: only they change
+     * invoice (RN-192). Taken before the dates change.
+     *
+     * @return list<int>
+     */
+    private function cotasQuePodemMudar(Carteira $cartao, CarbonImmutable $antes, CarbonImmutable $depois): array
+    {
+        [$de, $ate] = $antes->lessThan($depois) ? [$antes, $depois] : [$depois, $antes];
+
+        return array_values(Cota::query()
+            ->where(fn (Builder $doCartao) => $doCartao
+                ->where('carteira_id', $cartao->id)
+                ->orWhereIn('carteira_id', Cartao::query()->where('cartao_origem_id', $cartao->id)->select('carteira_id')))
+            ->whereHas('lancamento', fn (Builder $lancamento) => $lancamento
+                ->whereDate('data', '>', $de->toDateString())
+                ->whereDate('data', '<=', $ate->toDateString()))
+            ->pluck('id')
+            ->all());
     }
 
     /**

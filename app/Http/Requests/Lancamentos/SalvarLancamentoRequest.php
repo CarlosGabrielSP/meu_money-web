@@ -11,7 +11,6 @@ use App\Models\Carteira;
 use App\Models\Categoria;
 use App\Models\Lancamento;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -80,7 +79,7 @@ class SalvarLancamentoRequest extends FormRequest
         return [
             'tipo' => ['required', Rule::enum(TipoLancamento::class), $this->tipoDaSerie(...)],
             'descricao' => ['required', 'string', 'max:255'],
-            'valor' => ['required', 'integer', 'min:1', 'max:'.self::VALOR_MAXIMO, $this->totalDivisivel(...), $this->faturaFechada(...)],
+            'valor' => ['required', 'integer', 'min:1', 'max:'.self::VALOR_MAXIMO, $this->totalDivisivel(...)],
             'data' => ['required', 'date_format:Y-m-d'],
             'categoria_id' => ['required', 'integer', $this->categoriaCompativel(...)],
             'carteira_id' => [
@@ -152,35 +151,6 @@ class SalvarLancamentoRequest extends FormRequest
 
         if ($autor !== null) {
             $fail("Este cartão recebe só as compras divididas com {$autor}.");
-        }
-    }
-
-    /**
-     * A purchase in a closed invoice keeps amount, date, wallet and split; only description, category,
-     * note and attachment change (RN-200, CA-167.2). Mass scopes keep those fields on the open
-     * installment and change only the pending ones (RN-049, CA-167.3).
-     */
-    private function faturaFechada(string $attribute, mixed $value, Closure $fail): void
-    {
-        $lancamento = $this->lancamento();
-
-        if ($lancamento === null || ($this->parcela() && $this->input('escopo') !== EscopoSerie::Esta->value)) {
-            return;
-        }
-
-        $cota = $lancamento->cotas()->where('user_id', $lancamento->user_id)->with('fatura')->first();
-
-        if ($cota === null || $cota->fatura === null || ! $cota->fatura->isFechada(CarbonImmutable::today())) {
-            return;
-        }
-
-        $mudou = $value !== $lancamento->valor
-            || $this->input('data') !== $lancamento->data->toDateString()
-            || (int) $this->input('carteira_id') !== $cota->carteira_id
-            || $this->input('rateio') !== null;
-
-        if ($mudou) {
-            $fail('Fatura fechada: só descrição, categoria, observação e anexo podem mudar.');
         }
     }
 

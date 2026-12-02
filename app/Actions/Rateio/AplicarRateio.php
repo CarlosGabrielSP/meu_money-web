@@ -29,9 +29,9 @@ class AplicarRateio
      * to another wallet leaves its group (RN-130). A mirror left without shares and payments is
      * deleted (RN-237, CA-182.5).
      *
-     * When a participant already executed a share, or has it in a closed card invoice, or a contact's
-     * part in the author's invoice was settled, amounts and split cannot change (RN-089, RN-200,
-     * RN-250, with the message of RN-258); internal
+     * When a participant already executed a share, or a contact's part in the author's invoice was
+     * settled, amounts and split cannot change (RN-089, RN-250; a closed card invoice does not count,
+     * RN-392, with the message of RN-258); internal
      * recalculations of a brand new series skip that check.
      *
      * @param  list<array{user_id: int, percentual: string|null, valor: int|null}>  $participantes
@@ -49,7 +49,7 @@ class AplicarRateio
             : $this->calcularCotas->handle($lancamento->valor, $modo, $participantes, $autorId);
         $modo = $semRateio ? null : $modo;
 
-        $atuais = $lancamento->cotas()->with(['user:id,name', 'fatura'])->lockForUpdate()->get()->keyBy('user_id');
+        $atuais = $lancamento->cotas()->with('user:id,name')->lockForUpdate()->get()->keyBy('user_id');
         Cota::marcarQuitadas($atuais);
 
         if ($verificarExecutadas) {
@@ -109,9 +109,8 @@ class AplicarRateio
      */
     private function impedirMudancaComExecutadas(Lancamento $lancamento, ?ModoRateio $modo, array $atuais, array $novas): void
     {
-        $hoje = CarbonImmutable::today();
         $executaram = collect($atuais)
-            ->filter(fn (Cota $cota): bool => $cota->user_id !== $lancamento->user_id && $cota->isTravada($hoje));
+            ->filter(fn (Cota $cota): bool => $cota->user_id !== $lancamento->user_id && $cota->isTravada());
 
         if ($executaram->isEmpty()) {
             return;

@@ -6,7 +6,6 @@ use App\Models\Cartao;
 use App\Models\Cota;
 use App\Models\Fatura;
 use App\Models\QuitacaoContato;
-use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -17,24 +16,21 @@ class AtribuirFaturas
 
     /**
      * Bring the invoice and status of shares in line with their wallet and date, inside the caller's
-     * transaction (RN-192, RN-194, RN-228, RN-232).
+     * transaction (RN-192, RN-194, RN-228).
      *
      * A share in a card enters the invoice of its date, created when needed with the current linked
      * wallet, and has no status. A share that left a card loses its invoice and gets the status by
-     * date (RN-013). A closed invoice never changes (RN-200): a share in it stays, and moving it to
-     * another wallet fails. A date in a closed invoice fails for the acting user's own share; another
-     * user's share, or one the system generates without an acting user, goes to the open invoice
-     * instead (DEC-087, RN-232). $permitirFechadas lifts these limits for
-     * deleting a card (RN-233) and for recalculating invoices whose dates changed (RN-193, RN-220).
-     * A contact's share whose part was settled never changes invoice (RN-250, RN-260, RN-263): the
-     * change fails with the message of RN-258 on the field $campoDaQuitacao; $permitirQuitadas lifts
-     * this when the card is deleted (RN-234, RN-235) or the account (RN-248, RN-268).
+     * date (RN-013). A closed invoice is no exception: shares enter, leave and change it like any
+     * other (RN-392). A contact's share whose part was settled never changes invoice (RN-250, RN-260,
+     * RN-263): the change fails with the message of RN-258 on the field $campoDaQuitacao;
+     * $permitirQuitadas lifts this when the card is deleted (RN-234, RN-235) or the account (RN-248,
+     * RN-268).
      *
      * @param  iterable<int>  $cotaIds
      *
      * @throws ValidationException
      */
-    public function handle(iterable $cotaIds, ?User $ator = null, bool $permitirFechadas = false, string $campoDaQuitacao = 'data', bool $permitirQuitadas = false): void
+    public function handle(iterable $cotaIds, string $campoDaQuitacao = 'data', bool $permitirQuitadas = false): void
     {
         $ids = collect($cotaIds)->values()->all();
 
@@ -56,46 +52,19 @@ class AtribuirFaturas
         $quitadas = [];
 
         $calendarios = $this->calendarios($cotas);
-        $hoje = CarbonImmutable::today();
         $agora = CarbonImmutable::now();
 
         foreach ($cotas as $cota) {
-            $atual = $cota->fatura;
-            $atualFechada = ! $permitirFechadas && $atual !== null && $atual->isFechada($hoje);
-
             if (! $cota->carteira->isCartao()) {
-                if ($atualFechada) {
-                    $this->falharFechada();
-                }
-
                 $executado = $cota->lancamento->tipo->executadoPorPadrao($cota->lancamento->data, $agora);
                 $cota->forceFill(['fatura_id' => null, 'executado' => $executado, 'executado_em' => $executado ? $agora : null])->save();
 
                 continue;
             }
 
-            if ($atualFechada) {
-                if ($atual->carteira_id === $cota->carteira_id) {
-                    continue;
-                }
-
-                $this->falharFechada();
-            }
-
+            $atual = $cota->fatura;
             $calendario = $calendarios[$cota->carteira_id];
             $alvo = $calendario->daData($cota->lancamento->data);
-
-            if (! $permitirFechadas && $alvo->isFechada($hoje)) {
-                $aberta = $calendario->aberta($hoje);
-
-                if ($ator !== null && $cota->user_id === $ator->id) {
-                    throw ValidationException::withMessages([
-                        'data' => 'Essa data cai numa fatura fechada. Use uma data a partir de '.$calendario->inicioDoPeriodo($aberta)->format('d/m/Y').'.',
-                    ]);
-                }
-
-                $alvo = $aberta;
-            }
 
             if (! $permitirQuitadas && $atual !== null && $cota->isQuitada() && ! $alvo->referencia->equalTo($atual->referencia)) {
                 $quitadas[] = $cota->user->name;
@@ -121,12 +90,12 @@ class AtribuirFaturas
      *
      * @throws ValidationException
      */
-    public function porLancamentos(iterable $lancamentoIds, ?User $ator = null, bool $permitirFechadas = false, string $campoDaQuitacao = 'data'): void
+    public function porLancamentos(iterable $lancamentoIds, string $campoDaQuitacao = 'data'): void
     {
         $ids = collect($lancamentoIds)->values()->all();
         $deixadas = $this->espelhos->acompanharLancamentos($ids);
 
-        $this->handle(Cota::query()->whereIn('lancamento_id', $ids)->pluck('id'), $ator, $permitirFechadas, $campoDaQuitacao);
+        $this->handle(Cota::query()->whereIn('lancamento_id', $ids)->pluck('id'), $campoDaQuitacao);
 
         $this->espelhos->excluirVazios($deixadas);
     }
@@ -156,15 +125,5 @@ class AtribuirFaturas
         }
 
         return $calendarios;
-    }
-
-    /**
-     * @throws ValidationException
-     */
-    private function falharFechada(): never
-    {
-        throw ValidationException::withMessages([
-            'carteira_id' => 'Fatura fechada: só descrição, categoria, observação e anexo podem mudar.',
-        ]);
     }
 }

@@ -18,6 +18,11 @@ use Carbon\CarbonImmutable;
 final class FaturasDoCartao
 {
     /**
+     * Most invoices daData walks each way from the date's month.
+     */
+    private const int MAXIMO_DE_PASSOS = 24;
+
+    /**
      * @var array<string, Fatura> invoices by "Y-m" of the reference month
      */
     private array $porReferencia = [];
@@ -74,23 +79,25 @@ final class FaturasDoCartao
 
     /**
      * The invoice whose period (day after the previous closing until the closing) contains the date
-     * (RN-192). The closing comes at most 25 days before the due date, so the month before the date
-     * and the three after it cover every case.
+     * (RN-192). Closings are always in order (RN-193), but edited dates may sit outside their
+     * month (RN-392), so the search walks back and forth from the invoice due in the date's month.
+     * The walk stops after MAXIMO_DE_PASSOS invoices each way, so stored dates out of order never
+     * hang the request.
      */
     public function daData(CarbonImmutable $data): Fatura
     {
         $dia = $data->startOfDay();
-        $mes = $dia->startOfMonth();
+        $fatura = $this->daReferencia($dia->startOfMonth());
 
-        foreach (range(-1, 2) as $indice) {
-            $fatura = $this->daReferencia($mes->addMonthsNoOverflow($indice));
-
-            if ($fatura->fechamento->greaterThanOrEqualTo($dia)) {
-                return $fatura;
-            }
+        for ($passo = 0; $passo < self::MAXIMO_DE_PASSOS && $this->anterior($fatura)->fechamento->greaterThanOrEqualTo($dia); $passo++) {
+            $fatura = $this->anterior($fatura);
         }
 
-        return $this->daReferencia($mes->addMonthsNoOverflow(3));
+        for ($passo = 0; $passo < self::MAXIMO_DE_PASSOS && $fatura->fechamento->lessThan($dia); $passo++) {
+            $fatura = $this->proxima($fatura);
+        }
+
+        return $fatura;
     }
 
     /**

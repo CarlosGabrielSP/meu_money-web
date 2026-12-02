@@ -39,8 +39,10 @@ class SalvarCartao
 
     /**
      * Change the card data (RN-220, RN-229). A new due day or closing recalculates the dates of the
-     * open and future invoices, except those edited one by one, and purchases change invoice by date;
-     * closed invoices never change. A new linked wallet goes to the open and future invoices; payments
+     * open and future invoices, edited ones included, which lose the edit, and their purchases change
+     * invoice by date; closed invoices keep their dates (RN-392 item 7, DEC-124). The open invoice may
+     * then close before today, but not on or before the closing of the invoice before it: that change
+     * is refused. A new linked wallet goes to the open and future invoices; payments
      * already made keep their wallet. A new competence rule only renames the invoices; no data
      * changes (RN-253, CA-177.8). The mirrors of the card copy due day, closing days, competence rule
      * and invoice dates, and their shares move the same way (RN-238, CA-181.3). A mirror's own due
@@ -62,15 +64,13 @@ class SalvarCartao
             $mudouVinculo = $cartao->isDirty('carteira_vinculada_id');
             $cartao->save();
 
-            $naoFechadas = $carteira->faturas()->naoFechadas($hoje);
-
             if ($mudouVinculo) {
-                (clone $naoFechadas)->update(['carteira_vinculada_id' => $cartao->carteira_vinculada_id]);
+                $carteira->faturas()->naoFechadas($hoje)->update(['carteira_vinculada_id' => $cartao->carteira_vinculada_id]);
             }
 
             if (! $mudouDatas) {
                 if ($mudouCompetencia) {
-                    $this->espelhos->copiarDatas($carteira, $hoje);
+                    $this->espelhos->copiarDatas($carteira);
                 }
 
                 return;
@@ -78,60 +78,49 @@ class SalvarCartao
 
             $cotas = [...$this->cotasNaoFechadas($carteira, $hoje), ...$this->espelhos->cotasNaoFechadas($carteira, $hoje)];
 
-            (clone $naoFechadas)->where('datas_editadas', false)->get()->each(function (Fatura $fatura) use ($cartao): void {
-                $fatura->update([
+            $carteira->faturas()->naoFechadas($hoje)->get()->each(function (Fatura $fatura) use ($cartao): void {
+                $fatura->forceFill([
                     'fechamento' => $cartao->fechamentoPadrao($fatura->referencia),
                     'vencimento' => $cartao->vencimentoPadrao($fatura->referencia),
-                ]);
+                    'datas_editadas' => false,
+                ])->save();
             });
 
-            $this->garantirOrdem($carteira, $abertaAntes, $hoje);
-            $this->espelhos->copiarDatas($carteira, $hoje);
-            $this->atribuirFaturas->handle($cotas, permitirFechadas: true, campoDaQuitacao: 'dia_vencimento');
+            $this->garantirOrdem($carteira, $abertaAntes);
+            $this->espelhos->copiarDatas($carteira);
+            $this->atribuirFaturas->handle($cotas, campoDaQuitacao: 'dia_vencimento');
         });
     }
 
     /**
-     * After the recalculation, the invoice that was open and the later ones do not close before today,
-     * and closings stay in order with the neighbors, closed or edited ones included (RN-220,
-     * /code-review da Fase 14). Otherwise the change is refused and rolled back.
+     * The recalculated open invoice closes after the invoice before it, which kept its dates (RN-392
+     * item 7). Otherwise the change is refused and rolled back.
      *
      * @throws ValidationException
      */
-    private function garantirOrdem(Carteira $carteira, CarbonImmutable $abertaAntes, CarbonImmutable $hoje): void
+    private function garantirOrdem(Carteira $carteira, CarbonImmutable $abertaAntes): void
     {
         $calendario = FaturasDoCartao::carregar($carteira);
-        $gravadas = $calendario->gravadas();
-        $inicio = $abertaAntes->startOfMonth()->subMonthNoOverflow();
-        $fim = ($gravadas === [] ? $abertaAntes : max(end($gravadas)->referencia, $abertaAntes))->startOfMonth()->addMonthsNoOverflow(2);
-        $anterior = null;
+        $aberta = $calendario->daReferencia($abertaAntes);
 
-        for ($mes = $inicio; $mes->lessThanOrEqualTo($fim); $mes = $mes->addMonthNoOverflow()) {
-            $fatura = $calendario->daReferencia($mes);
-            $foraDeOrdem = $anterior !== null && $fatura->fechamento->lessThanOrEqualTo($anterior);
-            $fechaAntesDeHoje = $mes->greaterThanOrEqualTo($abertaAntes) && $fatura->fechamento->lessThan($hoje);
-
-            if ($foraDeOrdem || $fechaAntesDeHoje) {
-                throw ValidationException::withMessages([
-                    'dia_vencimento' => 'Com esse vencimento e fechamento, a fatura aberta fecharia antes de hoje ou fora de ordem. Escolha outros dias.',
-                ]);
-            }
-
-            $anterior = $fatura->fechamento;
+        if ($aberta->fechamento->lessThanOrEqualTo($calendario->anterior($aberta)->fechamento)) {
+            throw ValidationException::withMessages([
+                'dia_vencimento' => 'Com esse vencimento e fechamento, a fatura aberta fecharia fora de ordem. Escolha outros dias.',
+            ]);
         }
     }
 
     /**
      * Shares of the card outside closed invoices, taken before the dates change: only they may move
-     * (RN-200, RN-220).
+     * (RN-220, RN-392 item 7).
      *
      * @return list<int>
      */
-    public function cotasNaoFechadas(Carteira $carteira, CarbonImmutable $hoje): array
+    private function cotasNaoFechadas(Carteira $carteira, CarbonImmutable $hoje): array
     {
         return array_values(Cota::query()
             ->where('carteira_id', $carteira->id)
-            ->where(fn ($query) => $query->whereNull('fatura_id')->orWhereHas('fatura', fn (Builder $fatura) => $fatura->naoFechadas($hoje)))
+            ->where(fn (Builder $query) => $query->whereNull('fatura_id')->orWhereHas('fatura', fn (Builder $fatura) => $fatura->naoFechadas($hoje)))
             ->pluck('id')
             ->all());
     }

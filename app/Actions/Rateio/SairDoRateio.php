@@ -36,9 +36,7 @@ class SairDoRateio
      * the participant from the series model (CA-073.4). Other installments where the leaving share or
      * the author's share is already executed stay as they are (RN-147).
      *
-     * A share in a closed card invoice counts as executed and never leaves the split (RN-200): the open
-     * installment fails, others in the scope stay. $permitirFechadas lifts this when the card or the
-     * account is deleted (RN-113, RN-233).
+     * A share in a closed card invoice leaves the split like any other (RN-392).
      *
      * A contact never leaves a purchase whose share is in the mirror (RN-208, RN-266): the open
      * installment fails, others in the scope stay, and the contact stays in a series model in a card
@@ -53,10 +51,9 @@ class SairDoRateio
      *
      * @throws ValidationException
      */
-    public function handle(User $participante, Lancamento $lancamento, EscopoSerie $escopo = EscopoSerie::Esta, bool $permitirFechadas = false, bool $permitirEspelho = false, ?array $carteiras = null): void
+    public function handle(User $participante, Lancamento $lancamento, EscopoSerie $escopo = EscopoSerie::Esta, bool $permitirEspelho = false, ?array $carteiras = null): void
     {
-        DB::transaction(function () use ($participante, $lancamento, $escopo, $permitirFechadas, $permitirEspelho, $carteiras): void {
-            $hoje = CarbonImmutable::today();
+        DB::transaction(function () use ($participante, $lancamento, $escopo, $permitirEspelho, $carteiras): void {
             $serie = $lancamento->parcelamento;
 
             $lancamentos = $serie === null || $escopo === EscopoSerie::Esta
@@ -69,14 +66,14 @@ class SairDoRateio
                     ->where(fn ($query) => $query->whereKey($lancamento->id)->orWhere(fn ($livres) => $livres
                         ->whereDoesntHave('cotas', fn ($cotas) => $cotas
                             ->whereIn('user_id', [$participante->id, $serie->user_id])
-                            ->travadas($hoje))
+                            ->travadas())
                         ->when(! $permitirEspelho, fn ($semEspelho) => $semEspelho->whereDoesntHave('cotas', fn ($cotas) => $cotas
                             ->where('user_id', $participante->id)
                             ->whereIn('carteira_id', Cartao::query()->whereNotNull('cartao_origem_id')->select('carteira_id'))))))
                     ->get();
 
             foreach ($lancamentos as $item) {
-                $this->sairDoLancamento($participante, $item, $permitirFechadas ? null : $hoje, $permitirEspelho);
+                $this->sairDoLancamento($participante, $item, $permitirEspelho);
             }
 
             $modeloNoCartao = ! $permitirEspelho && $serie !== null && Carteira::query()->whereKey($serie->carteira_id)->value('tipo') === TipoCarteira::Cartao;
@@ -90,23 +87,17 @@ class SairDoRateio
     }
 
     /**
-     * @param  CarbonImmutable|null  $hoje  today, to refuse a share in a closed invoice; null allows it
-     *
      * @throws ValidationException
      */
-    private function sairDoLancamento(User $participante, Lancamento $lancamento, ?CarbonImmutable $hoje, bool $permitirEspelho): void
+    private function sairDoLancamento(User $participante, Lancamento $lancamento, bool $permitirEspelho): void
     {
-        $cotas = $lancamento->cotas()->with('fatura:id,fechamento')->lockForUpdate()->get()->keyBy('user_id');
+        $cotas = $lancamento->cotas()->lockForUpdate()->get()->keyBy('user_id');
 
         /** @var Cota|null $saindo */
         $saindo = $cotas->get($participante->id);
 
         if ($saindo === null) {
             return;
-        }
-
-        if ($hoje !== null && $saindo->fatura !== null && $saindo->fatura->isFechada($hoje)) {
-            throw ValidationException::withMessages(['cota' => 'Fatura fechada: a cota não pode sair da divisão.']);
         }
 
         if (! $permitirEspelho && ($autor = Carteira::autorDoEspelho($saindo->carteira_id)) !== null) {
@@ -149,7 +140,7 @@ class SairDoRateio
         $doAutor->save();
 
         if ($noCartao) {
-            $this->atribuirFaturas->handle([$doAutor->id], permitirFechadas: true, permitirQuitadas: true);
+            $this->atribuirFaturas->handle([$doAutor->id], permitirQuitadas: true);
         }
     }
 

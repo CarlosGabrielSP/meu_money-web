@@ -41,7 +41,7 @@ const props = defineProps<{
     placeholder?: string;
     /** Optional date: the calendar offers "Limpar" to leave it empty. */
     limpavel?: boolean;
-    /** Read only, for a purchase in a closed invoice (nota 07). */
+    /** Read only. */
     disabled?: boolean;
     class?: HTMLAttributes['class'];
 }>();

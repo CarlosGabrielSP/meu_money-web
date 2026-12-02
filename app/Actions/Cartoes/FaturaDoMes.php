@@ -51,7 +51,6 @@ class FaturaDoMes
         $linha = collect($linhas)->first(fn (array $linha): bool => $linha['fatura']->id === $fatura->id);
         $aPagar = $linha['aPagar'] ?? CalcularFaturas::aPagarNoMes($linhas, $referencia);
         $aPagarAutor = $linha['aPagarAutor'] ?? CalcularFaturas::aPagarNoMes($linhas, $referencia, doAutor: true);
-        [$janelaInicio, $janelaFim] = $calendario->cartao->janelaDeDatas($fatura->referencia);
 
         return [
             'id' => $fatura->exists ? $fatura->id : null,
@@ -70,13 +69,13 @@ class FaturaDoMes
             'pagamentos' => $linha['pagamentos'] ?? 0,
             'aPagar' => $aPagar,
             'aPagarAutor' => $aPagarAutor,
-            'editavel' => $calendario->origem === null && ! $fatura->isFechada($hoje),
-            // Date picker limits (RN-193); the due date also starts at the chosen closing.
+            'editavel' => $calendario->origem === null,
+            // Date picker limits (RN-193, RN-392); the due date also starts at the chosen closing.
             'limites' => [
-                'fechamentoMin' => max($hoje->startOfDay(), $janelaInicio, $anterior->fechamento->addDay())->toDateString(),
-                'fechamentoMax' => min($janelaFim, $proxima->fechamento->subDay())->toDateString(),
-                'vencimentoMin' => max($janelaInicio, $anterior->vencimento->addDay())->toDateString(),
-                'vencimentoMax' => min($janelaFim, $proxima->vencimento->subDay())->toDateString(),
+                'fechamentoMin' => $anterior->fechamento->addDay()->toDateString(),
+                'fechamentoMax' => $proxima->fechamento->subDay()->toDateString(),
+                'vencimentoMin' => $anterior->vencimento->addDay()->toDateString(),
+                'vencimentoMax' => $proxima->vencimento->subDay()->toDateString(),
             ],
             'pagaPor' => $this->nomeDaCarteira($fatura),
             'pagamentosLista' => $fatura->exists ? $this->pagamentos($fatura) : [],

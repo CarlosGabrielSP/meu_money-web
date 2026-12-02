@@ -104,19 +104,8 @@ class Fatura extends Model
     }
 
     /**
-     * Closed invoices: closing before today (RN-200, RN-221). Dates are compared with bare "Y-m-d"
-     * strings, since the date cast stores "Y-m-d 00:00:00".
-     *
-     * @param  Builder<self>  $query
-     */
-    #[Scope]
-    protected function fechadas(Builder $query, CarbonImmutable $hoje): void
-    {
-        $query->where('faturas.fechamento', '<', $hoje->toDateString());
-    }
-
-    /**
-     * Open and future invoices (RN-193, RN-220).
+     * Open and future invoices: they follow a new linked wallet and new days of the card (RN-229,
+     * RN-392 item 7).
      *
      * @param  Builder<self>  $query
      */
@@ -127,7 +116,8 @@ class Fatura extends Model
     }
 
     /**
-     * A closed invoice has its closing before today and never changes (RN-200, RN-221).
+     * A closed invoice has its closing before today (RN-221). The state is only shown; it locks
+     * nothing (RN-392).
      */
     public function isFechada(CarbonImmutable $hoje): bool
     {

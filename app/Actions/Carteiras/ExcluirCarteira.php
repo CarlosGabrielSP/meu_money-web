@@ -14,7 +14,6 @@ use App\Models\Fatura;
 use App\Models\Lancamento;
 use App\Models\PagamentoFatura;
 use App\Models\Parcelamento;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +45,7 @@ class ExcluirCarteira
      * payments are deleted and its cards become independent (RN-201, CA-173.4, CA-173.5).
      *
      * With contacts (Fase 15): a card's mirrors follow its purchases (RN-234 to RN-236, RN-259) and
-     * are deleted with it, without the locks of closed invoices and settled parts (RN-233). In the
+     * are deleted with it, without the lock of settled parts (RN-233). In the
      * cascade of a mirror's linked wallet the mirror goes to the contact's default wallet (RN-247).
      * Every card that lost payments gets its contacts' distribution rebuilt (RN-241, RN-255). A
      * deleted mirror takes its payments, and through the foreign keys their settlements and automatic
@@ -96,7 +95,7 @@ class ExcluirCarteira
         Lancamento::query()->where('carteira_id', $carteira->id)->update(['carteira_id' => $destino->id]);
 
         if ($carteira->isCartao()) {
-            $this->atribuirFaturas->handle([...$cotas->all(), ...$doContato], permitirFechadas: true, permitirQuitadas: true);
+            $this->atribuirFaturas->handle([...$cotas->all(), ...$doContato], permitirQuitadas: true);
             $this->espelhos->excluirDoCartao($carteira);
 
             if ($destino->isCartao() && $doContato !== []) {
@@ -134,7 +133,7 @@ class ExcluirCarteira
                 ->whereDoesntHave('cotas', fn (Builder $cotas) => $cotas->where('user_id', $dono->id))))
             ->withExists(['cotas as participante_executou' => fn (Builder $cotas) => $cotas
                 ->where('user_id', '!=', $dono->id)
-                ->whereIn('cotas.id', Cota::query()->travadas(CarbonImmutable::today())->select('cotas.id'))])
+                ->whereIn('cotas.id', Cota::query()->travadas()->select('cotas.id'))])
             ->get();
 
         $bloqueantes = $noCartao ? collect() : $proprios->filter(fn (Lancamento $lancamento): bool => (bool) $lancamento->getAttribute('participante_executou'));
@@ -152,7 +151,7 @@ class ExcluirCarteira
         $recebidos = Lancamento::query()->whereKey($naCarteira)->where('user_id', '!=', $dono->id)->get();
 
         foreach ($recebidos as $recebido) {
-            $this->sairDoRateio->handle($dono, $recebido, permitirFechadas: $noCartao);
+            $this->sairDoRateio->handle($dono, $recebido);
         }
 
         $anexos = $this->removerLancamentos->handle($proprios, ignorarTravas: $noCartao);

@@ -12,7 +12,6 @@ use App\Models\Cota;
 use App\Models\Lancamento;
 use App\Models\Parcelamento;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Throwable;
 
@@ -33,9 +32,8 @@ class EditarParcelas
      * on the open installment (RN-138). Type and periodicity never change (RN-055). An installment with
      * a participant share already executed keeps its amount and split (RN-085, CA-072.5). Shares
      * and the model moved to another wallet leave their group (RN-130); participants keep the group
-     * of their model share (RN-127). In a card, a closed invoice counts as executed (RN-049, RN-200):
-     * an open installment in a closed invoice keeps amount, date, wallet and split, and changes only
-     * description and category. Moved shares then follow their wallet's invoices (RN-228).
+     * of their model share (RN-127). In a card, a closed invoice does not count as executed (RN-392).
+     * Moved shares then follow their wallet's invoices (RN-228).
      *
      * A member passes the wallets delegated to them: only installments with the author's share in
      * those wallets change, and the model changes only when its wallet is one of them (RN-278, RN-291).
@@ -60,19 +58,14 @@ class EditarParcelas
         }
 
         $diaVencimento ??= $serie->dia_vencimento;
-        $hoje = CarbonImmutable::today();
-        $cotas = $parcela->cotas()->with('fatura')->get();
+        $cotas = $parcela->cotas()->get();
         Cota::marcarQuitadas($cotas);
         $cotaAberta = $cotas->firstWhere('user_id', $parcela->user_id);
         $abertaExecutada = $cotaAberta !== null && $cotaAberta->executado;
-        $abertaFechada = $cotaAberta?->fatura !== null && $cotaAberta->fatura->isFechada($hoje);
         $dataOriginal = $parcela->data;
         $dadosDaAberta = $dados;
 
-        if ($abertaFechada) {
-            $dadosDaAberta = [...$dados, 'carteira_id' => $cotaAberta->carteira_id, 'data' => $dataOriginal->toDateString()];
-            $abertaExecutada = true;
-        } elseif ($abertaExecutada) {
+        if ($abertaExecutada) {
             $dadosDaAberta = [
                 ...$dados,
                 'descricao' => $parcela->descricao,
@@ -81,7 +74,7 @@ class EditarParcelas
             ];
         }
 
-        if ($abertaExecutada || $this->participanteExecutou($parcela, $cotas->all(), $hoje)) {
+        if ($abertaExecutada || $this->participanteExecutou($parcela, $cotas->all())) {
             $dadosDaAberta = [...$dadosDaAberta, 'valor' => $parcela->valor, 'rateio' => $this->rateioAtual($parcela, $cotas->all())];
         }
 
@@ -99,7 +92,7 @@ class EditarParcelas
             $dadosDaAberta,
             $anexo,
             $parcela,
-            function (Lancamento $aberta) use ($autor, $serie, $escopo, $dados, $diaVencimento, $hoje, $campoDaQuitacao, $carteiras, &$alteradas): void {
+            function (Lancamento $aberta) use ($serie, $escopo, $dados, $diaVencimento, $campoDaQuitacao, $carteiras, &$alteradas): void {
                 $diaAnterior = $serie->dia_vencimento;
                 $rateio = $dados['rateio'] ?? null;
 
@@ -127,7 +120,7 @@ class EditarParcelas
                     ->when($escopo === EscopoSerie::Proximas, fn ($query) => $query->where('numero_parcela', '>', $aberta->numero_parcela))
                     ->when($carteiras !== null, fn ($query) => $query->doAutorNasCarteiras($carteiras ?? []))
                     ->pendentesDoAutor()
-                    ->with('cotas.fatura')
+                    ->with('cotas')
                     ->get();
                 $alteradas = [$aberta->id, ...$pendentes->modelKeys()];
                 Cota::marcarQuitadas($pendentes->flatMap->cotas);
@@ -157,7 +150,7 @@ class EditarParcelas
                         if ($pendente->isDirty()) {
                             $pendente->save();
                         }
-                    } elseif (! $this->participanteExecutou($pendente, $pendente->cotas->all(), $hoje)) {
+                    } elseif (! $this->participanteExecutou($pendente, $pendente->cotas->all())) {
                         $pendente->valor = $dados['valor'];
                         $pendente->save();
 
@@ -171,7 +164,7 @@ class EditarParcelas
                     }
                 }
 
-                $this->atribuirFaturas->porLancamentos([$aberta->id, ...$pendentes->modelKeys()], $autor, campoDaQuitacao: $campoDaQuitacao);
+                $this->atribuirFaturas->porLancamentos([$aberta->id, ...$pendentes->modelKeys()], campoDaQuitacao: $campoDaQuitacao);
             },
             $campoDaQuitacao,
         );
@@ -180,14 +173,14 @@ class EditarParcelas
     }
 
     /**
-     * A participant executed their share, or has it in a closed card invoice, or their part was
-     * settled (RN-085, RN-200, RN-250).
+     * A participant executed their share or their part was settled (RN-085, RN-250). A closed card
+     * invoice does not count (RN-392).
      *
-     * @param  array<int, Cota>  $cotas  with their invoices loaded
+     * @param  array<int, Cota>  $cotas
      */
-    private function participanteExecutou(Lancamento $parcela, array $cotas, CarbonImmutable $hoje): bool
+    private function participanteExecutou(Lancamento $parcela, array $cotas): bool
     {
-        return collect($cotas)->contains(fn (Cota $cota): bool => $cota->user_id !== $parcela->user_id && $cota->isTravada($hoje));
+        return collect($cotas)->contains(fn (Cota $cota): bool => $cota->user_id !== $parcela->user_id && $cota->isTravada());
     }
 
     /**

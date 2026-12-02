@@ -114,14 +114,13 @@ class Cota extends Model
     private ?bool $quitada = null;
 
     /**
-     * A share counts as executed when marked so or, in a card, when its invoice is closed: it no
-     * longer changes amount, date or split (RN-049, RN-085, RN-086, RN-089, RN-200). A contact's share
-     * whose part in the author's invoice has a settlement counts too (RN-250). Needs the invoice
-     * loaded.
+     * A share counts as executed when marked so: it no longer changes amount or split (RN-049,
+     * RN-085, RN-086, RN-089). A contact's share whose part in the author's invoice has a settlement
+     * counts too (RN-250). A closed card invoice does not lock its shares (RN-392).
      */
-    public function isTravada(CarbonImmutable $hoje): bool
+    public function isTravada(): bool
     {
-        return $this->executado || ($this->fatura !== null && $this->fatura->isFechada($hoje)) || $this->isQuitada();
+        return $this->executado || $this->isQuitada();
     }
 
     /**
@@ -163,11 +162,10 @@ class Cota extends Model
      * @param  Builder<self>  $query
      */
     #[Scope]
-    protected function travadas(Builder $query, CarbonImmutable $hoje): void
+    protected function travadas(Builder $query): void
     {
         $query->where(fn (Builder $travada) => $travada
             ->where('cotas.executado', true)
-            ->orWhereHas('fatura', fn (Builder $fatura) => $fatura->fechadas($hoje))
             ->orWhere(fn (Builder $quitada) => $quitada->quitadas()));
     }
 

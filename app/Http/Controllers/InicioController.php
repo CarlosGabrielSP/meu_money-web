@@ -111,7 +111,7 @@ class InicioController extends Controller
                     'donoNome' => $delegadaAMim->user->name,
                 ])->values(),
             ],
-            'cartoes' => (object) $cartoesDoFormulario->handle($dono, $hoje, $delegada ? $user->carteirasDelegadasPor($dono) : null),
+            'cartoes' => (object) $cartoesDoFormulario->handle($dono, $delegada ? $user->carteirasDelegadasPor($dono) : null),
             'categorias' => Categoria::query()
                 ->visiveisPara($dono)
                 ->orderBy('nome')

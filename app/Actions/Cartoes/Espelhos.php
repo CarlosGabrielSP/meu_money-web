@@ -301,10 +301,10 @@ class Espelhos
 
     /**
      * Copy the card to its mirrors after its dates changed (RN-238, RN-220): due day, closing days and
-     * competence rule, and the dates of the open and future invoices, from the card's invoice of the
-     * same reference month when stored, else the default dates. Closed invoices never change.
+     * competence rule, and the dates of every invoice, closed ones included (RN-392 items 6 and 10),
+     * from the card's invoice of the same reference month when stored, else the default dates.
      */
-    public function copiarDatas(Carteira $cartao, CarbonImmutable $hoje): void
+    public function copiarDatas(Carteira $cartao): void
     {
         /** @var Cartao $origem */
         $origem = $cartao->cartao()->firstOrFail();
@@ -325,7 +325,6 @@ class Espelhos
 
             Fatura::query()
                 ->where('carteira_id', $espelho->carteira_id)
-                ->naoFechadas($hoje)
                 ->get()
                 ->each(function (Fatura $fatura) use ($daOrigem, $espelho): void {
                     $modelo = $daOrigem->get($fatura->referencia->format('Y-m'));
@@ -339,8 +338,8 @@ class Espelhos
     }
 
     /**
-     * Shares of the card's mirrors outside closed invoices, taken before the dates change (RN-200,
-     * RN-238).
+     * Shares of the card's mirrors outside closed invoices, taken before the card days change (RN-238,
+     * RN-392 item 7).
      *
      * @return list<int>
      */
@@ -348,7 +347,7 @@ class Espelhos
     {
         return array_values(Cota::query()
             ->whereIn('carteira_id', Cartao::query()->where('cartao_origem_id', $cartao->id)->select('carteira_id'))
-            ->where(fn ($query) => $query->whereNull('fatura_id')->orWhereHas('fatura', fn (Builder $fatura) => $fatura->naoFechadas($hoje)))
+            ->where(fn (Builder $query) => $query->whereNull('fatura_id')->orWhereHas('fatura', fn (Builder $fatura) => $fatura->naoFechadas($hoje)))
             ->pluck('id')
             ->all());
     }

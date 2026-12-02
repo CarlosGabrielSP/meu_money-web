@@ -9,6 +9,7 @@ use App\Models\Carteira;
 use App\Models\PagamentoFatura;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     cenarioCartao();
@@ -107,11 +108,13 @@ it('CA-161.2 recalculates the open and future invoices when the due day changes'
         ->toEqual(['fechamento' => CarbonImmutable::parse('2026-10-31'), 'vencimento' => CarbonImmutable::parse('2026-11-10')]);
 });
 
-it('CA-161.3 keeps the dates of an invoice edited one by one', function () {
+it('CA-161.3 recalculates an invoice edited one by one and clears the edit', function () {
     $this->actingAs($this->user)->put(route('faturas.datas', [$this->nubank, '2026-12']), ['fechamento' => '2026-11-28', 'vencimento' => '2026-12-10']);
     $this->actingAs($this->user)->put(route('carteiras.update', $this->nubank), ['nome' => 'Nubank', 'dia_vencimento' => 10, 'dias_fechamento' => 7, 'carteira_vinculada_id' => $this->x->id]);
 
-    expect(faturaDe($this->nubank, '2026-12')->fechamento->toDateString())->toBe('2026-11-28')
+    expect(faturaDe($this->nubank, '2026-12'))
+        ->fechamento->toDateString()->toBe('2026-12-03')
+        ->datas_editadas->toBeFalse()
         ->and(faturaDe($this->nubank, '2027-01')->fechamento->toDateString())->toBe('2027-01-03');
 });
 
@@ -167,12 +170,13 @@ it('CA-162.4 moves the share to the invoice of the new date', function () {
     expect($this->compraNovembro->cotas()->sole()->fatura_id)->toBe(faturaDe($this->nubank, '2027-01')->id);
 });
 
-it('CA-162.6 blocks a new purchase dated in a closed invoice', function () {
+it('CA-162.6 puts a new purchase dated in a closed invoice into that invoice', function () {
     $this->actingAs($this->user)
         ->post(route('lancamentos.store'), dadosCompra(['data' => '2026-10-25', 'descricao' => 'Esquecida']))
-        ->assertSessionHasErrors(['data' => 'Essa data cai numa fatura fechada. Use uma data a partir de 01/11/2026.']);
+        ->assertSessionHasNoErrors();
 
-    expect($this->user->lancamentos()->where('descricao', 'Esquecida')->exists())->toBeFalse();
+    expect($this->user->lancamentos()->where('descricao', 'Esquecida')->sole()->cotas()->sole()->fatura_id)
+        ->toBe(faturaDe($this->nubank, '2026-11')->id);
 });
 
 it('CA-163.1 moves purchases after the new closing to the next invoice and marks the dates as edited', function () {
@@ -197,12 +201,15 @@ it('CA-163.3 keeps the due date not before the closing', function () {
         ->assertSessionHasErrors(['vencimento' => 'O vencimento não pode ser antes do fechamento.']);
 });
 
-it('CA-163.4 never changes the dates of a closed invoice', function () {
+it('CA-163.4 changes the dates of a closed invoice, even to a closing before today', function () {
     $this->actingAs($this->user)
-        ->put(route('faturas.datas', [$this->nubank, '2026-11']), ['fechamento' => '2026-10-30', 'vencimento' => '2026-11-10'])
-        ->assertSessionHasErrors('fechamento');
+        ->put(route('faturas.datas', [$this->nubank, '2026-11']), ['fechamento' => '2026-10-19', 'vencimento' => '2026-11-10'])
+        ->assertSessionHasNoErrors();
 
-    expect(faturaDe($this->nubank, '2026-11')->fechamento->toDateString())->toBe('2026-10-31');
+    expect(faturaDe($this->nubank, '2026-11'))
+        ->fechamento->toDateString()->toBe('2026-10-19')
+        ->datas_editadas->toBeTrue()
+        ->and($this->compraOutubro->cotas()->sole()->fatura_id)->toBe(faturaDe($this->nubank, '2026-12')->id);
 });
 
 it('CA-165.1 pays the invoice from its linked wallet', function () {
@@ -266,31 +273,24 @@ it('CA-166.1 CA-166.2 deletes a payment, which has no edit route', function () {
         ->and(collect(app('router')->getRoutes()->getRoutes())->contains(fn ($rota) => str_contains($rota->uri(), 'pagamentos-fatura') && in_array('PUT', $rota->methods(), true)))->toBeFalse();
 });
 
-it('RN-193 keeps the closing from today on', function () {
+it('RN-392 accepts a closing of the open invoice before today', function () {
     $this->actingAs($this->user)
         ->put(route('faturas.datas', [$this->nubank, '2026-12']), ['fechamento' => '2026-11-13', 'vencimento' => '2026-12-10'])
-        ->assertSessionHasErrors(['fechamento' => 'O fechamento não pode ser antes de hoje.']);
-
-    expect(faturaDe($this->nubank, '2026-12')->datas_editadas)->toBeFalse();
-});
-
-it('CA-163.6 keeps the dates in the months of the competence window', function () {
-    $this->actingAs($this->user)
-        ->put(route('faturas.datas', [$this->nubank, '2026-12']), ['fechamento' => '2026-11-30', 'vencimento' => '2027-01-02'])
-        ->assertSessionHasErrors(['vencimento' => 'O vencimento precisa ficar em novembro ou dezembro.']);
-
-    $inter = cartaoDe($this->user, 'Inter', $this->x, diaVencimento: 15, competencia: CompetenciaFatura::Fechamento);
-
-    $this->actingAs($this->user)
-        ->put(route('faturas.datas', [$inter, '2026-12']), ['fechamento' => '2026-11-20', 'vencimento' => '2026-12-15'])
-        ->assertSessionHasErrors(['fechamento' => 'O fechamento precisa ficar em dezembro ou janeiro.']);
-    $this->actingAs($this->user)
-        ->put(route('faturas.datas', [$inter, '2026-12']), ['fechamento' => '2026-12-05', 'vencimento' => '2027-01-05'])
         ->assertSessionHasNoErrors();
 
-    expect(faturaDe($inter, '2026-12'))
-        ->vencimento->toDateString()->toBe('2027-01-05')
-        ->datas_editadas->toBeTrue();
+    expect(faturaDe($this->nubank, '2026-12')->fechamento->toDateString())->toBe('2026-11-13')
+        ->and($this->compraFimNovembro->cotas()->sole()->fatura_id)->toBe(faturaDe($this->nubank, '2027-01')->id);
+});
+
+it('CA-163.6 accepts dates outside the months of the competence window and keeps the competence', function () {
+    $this->actingAs($this->user)
+        ->put(route('faturas.datas', [$this->nubank, '2026-12']), ['fechamento' => '2026-11-30', 'vencimento' => '2027-01-02'])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($this->user)->get(route('home', ['carteira' => $this->nubank->id, 'mes' => '2026-12']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('fatura.referencia', '2026-12')
+            ->where('fatura.vencimento', '2027-01-02'));
 });
 
 it('CA-163.7 keeps the due date between the due dates of the previous and the next invoice', function () {
@@ -301,16 +301,26 @@ it('CA-163.7 keeps the due date between the due dates of the previous and the ne
         ->assertSessionHasErrors(['vencimento' => 'O vencimento precisa ficar entre 15/11/2026 e 15/01/2027.']);
 });
 
-it('RN-220 refuses a card change that would close the open invoice before today or out of order', function () {
+it('CA-161.7 accepts a card change that closes the open invoice before today', function () {
     $this->actingAs($this->user)
         ->put(route('carteiras.update', $this->nubank), ['nome' => 'Nubank', 'dia_vencimento' => 1, 'dias_fechamento' => 25, 'carteira_vinculada_id' => $this->x->id])
-        ->assertSessionHasErrors(['dia_vencimento' => 'Com esse vencimento e fechamento, a fatura aberta fecharia antes de hoje ou fora de ordem. Escolha outros dias.']);
+        ->assertSessionHasNoErrors();
+
+    expect(faturaDe($this->nubank, '2026-12')->fechamento->toDateString())->toBe('2026-11-06')
+        ->and($this->compraFimNovembro->cotas()->sole()->fatura_id)->toBe(faturaDe($this->nubank, '2027-01')->id);
+});
+
+it('CA-161.7 refuses a card change that closes the open invoice on or before the closed one', function () {
+    $this->actingAs($this->user)->put(route('faturas.datas', [$this->nubank, '2026-11']), ['fechamento' => '2026-11-10', 'vencimento' => '2026-11-12'])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->user)
+        ->put(route('carteiras.update', $this->nubank), ['nome' => 'Nubank', 'dia_vencimento' => 1, 'dias_fechamento' => 25, 'carteira_vinculada_id' => $this->x->id])
+        ->assertSessionHasErrors(['dia_vencimento' => 'Com esse vencimento e fechamento, a fatura aberta fecharia fora de ordem. Escolha outros dias.']);
 
     expect($this->nubank->cartao()->sole()->dia_vencimento)->toBe(10)
         ->and(faturaDe($this->nubank, '2026-12')->fechamento->toDateString())->toBe('2026-11-30');
 });
-
-it('RN-232 puts an installment the system generates in a closed invoice into the open invoice', function () {
+it('CA-162.7 puts an installment the system generates in a closed invoice into the invoice of its date', function () {
     $this->travelTo(CarbonImmutable::parse('2026-08-05 10:00'));
     $this->actingAs($this->user)
         ->post(route('lancamentos.store'), dadosSerie($this->nubank, $this->mercado, ['data' => '2026-08-10', 'valor' => '100,00', 'modo_valor' => 'parcela', 'total_parcelas' => 2]))
@@ -320,5 +330,5 @@ it('RN-232 puts an installment the system generates in a closed invoice into the
 
     $this->actingAs($this->user)->patch(route('parcelamentos.total', $serie), ['total_parcelas' => 3])->assertSessionHasNoErrors();
 
-    expect($serie->lancamentos()->where('numero_parcela', 3)->sole()->cotas()->sole()->fatura_id)->toBe(faturaDe($this->nubank, '2026-12')->id);
+    expect($serie->lancamentos()->where('numero_parcela', 3)->sole()->cotas()->sole()->fatura_id)->toBe(faturaDe($this->nubank, '2026-11')->id);
 });

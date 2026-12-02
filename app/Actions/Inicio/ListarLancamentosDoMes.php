@@ -164,7 +164,7 @@ class ListarLancamentosDoMes
             ->when($filtros['compartilhado'], fn ($query, string $compartilhado) => $compartilhado === 'sim'
                 ? $query->whereNotNull('lancamentos.modo_rateio')
                 : $query->whereNull('lancamentos.modo_rateio'))
-            ->with(['categoria:id,nome,icone', 'fatura:id,fechamento', ...($comGrupo ? ['grupo:id,nome'] : []), ...array_map(fn (string $relacao): string => "lancamento.{$relacao}", $relacoes)])
+            ->with(['categoria:id,nome,icone', ...($comGrupo ? ['grupo:id,nome'] : []), ...array_map(fn (string $relacao): string => "lancamento.{$relacao}", $relacoes)])
             ->get();
 
         $semCota = $noCartao || $filtros['categoria'] !== null || $filtros['status'] !== null || $filtros['compartilhado'] === 'nao'
@@ -388,7 +388,6 @@ class ListarLancamentosDoMes
             'executado' => $cota !== null && $cota->executado,
             'vencido' => $cota !== null && ! $noCartao && ! $cota->executado && $lancamento->data->lessThan($hoje),
             'cartao' => $noCartao,
-            'faturaFechada' => $noCartao && $cota->fatura !== null && $cota->fatura->isFechada($hoje),
             'parcela' => match (true) {
                 $serie === null => null,
                 $serie->isRecorrente() => (string) $lancamento->numero_parcela,
