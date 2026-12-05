@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import CampoSelecao from '@/components/CampoSelecao.vue';
 import { Form, Head, Link, router } from '@inertiajs/vue3';
+import { ChevronDown } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CarteiraController from '@/actions/App/Http/Controllers/CarteiraController';
 import CarteiraMembroController from '@/actions/App/Http/Controllers/CarteiraMembroController';
 import CarteiraCampos from '@/components/carteiras/CarteiraCampos.vue';
 import type { DadosCartao } from '@/components/carteiras/CarteiraCampos.vue';
 import CarteiraIcone from '@/components/carteiras/CarteiraIcone.vue';
+import SelosCarteira from '@/components/carteiras/SelosCarteira.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -19,6 +20,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { useModoSimples } from '@/composables/useModoSimples';
 import { home } from '@/routes';
@@ -36,6 +44,7 @@ type Delegada = {
     id: number;
     carteiraId: number;
     nome: string;
+    tipo: 'comum' | 'cartao';
     cor: string;
     icone: string;
     donoId: number;
@@ -272,6 +281,14 @@ const delegadasPorDono = computed(() => {
     }));
 });
 
+function podeTornarPadrao(carteira: Carteira): boolean {
+    return !carteira.padrao && carteira.tipo === 'comum';
+}
+
+function podeGerenciarMembros(carteira: Carteira): boolean {
+    return !carteira.espelho && !modoSimples.value;
+}
+
 function tornarPadrao(carteira: Carteira): void {
     router.post(padrao(carteira.id).url, {}, { preserveScroll: true });
 }
@@ -291,18 +308,18 @@ function tornarPadrao(carteira: Carteira): void {
             </Button>
         </div>
 
-        <ul class="divide-y overflow-hidden rounded-2xl border bg-card">
+        <ul class="flex flex-col gap-3">
             <li
                 v-for="carteira in carteiras"
                 :key="carteira.id"
-                class="flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+                class="flex flex-col gap-3 rounded-2xl border bg-card p-4"
             >
                 <div class="flex min-w-0 items-center gap-3">
                     <CarteiraIcone
                         :cor="carteira.cor"
                         :icone="carteira.icone"
                     />
-                    <div class="min-w-0">
+                    <div class="min-w-0 flex-1">
                         <!-- The name opens Início on this wallet or card (RN-362). -->
                         <Link
                             :href="home({ query: { carteira: carteira.id } })"
@@ -326,23 +343,24 @@ function tornarPadrao(carteira: Carteira): void {
                             {{ rotuloDeMembros(carteira) }}
                         </p>
                     </div>
-                    <Badge v-if="carteira.padrao" variant="secondary"
-                        >Padrão</Badge
-                    >
-                    <Badge
-                        v-if="carteira.cartao?.autorDoEspelho"
-                        variant="outline"
-                        >Cartão de {{ carteira.cartao.autorDoEspelho }}</Badge
-                    >
-                    <Badge
-                        v-else-if="carteira.tipo === 'cartao'"
-                        variant="outline"
-                        >Cartão</Badge
-                    >
+                    <!-- Badges in the top right corner (RN-396). -->
+                    <SelosCarteira
+                        :tipo="carteira.tipo"
+                        :padrao="carteira.padrao"
+                        :autor-do-espelho="carteira.cartao?.autorDoEspelho"
+                    />
                 </div>
-                <div class="flex flex-wrap gap-2">
+                <!-- Desktop: every action side by side, "Abrir" first (RN-394). -->
+                <div class="hidden flex-wrap justify-end gap-2 sm:flex">
+                    <Button variant="outline" size="sm" as-child>
+                        <Link
+                            :href="home({ query: { carteira: carteira.id } })"
+                            data-test="abrir-carteira-botao"
+                            >Abrir</Link
+                        >
+                    </Button>
                     <Button
-                        v-if="!carteira.padrao && carteira.tipo === 'comum'"
+                        v-if="podeTornarPadrao(carteira)"
                         variant="outline"
                         size="sm"
                         @click="tornarPadrao(carteira)"
@@ -350,7 +368,7 @@ function tornarPadrao(carteira: Carteira): void {
                         Tornar padrão
                     </Button>
                     <Button
-                        v-if="!carteira.espelho && !modoSimples"
+                        v-if="podeGerenciarMembros(carteira)"
                         variant="outline"
                         size="sm"
                         @click="abrirMembros(carteira)"
@@ -374,9 +392,58 @@ function tornarPadrao(carteira: Carteira): void {
                         Excluir
                     </Button>
                 </div>
+                <!-- Phone: "Abrir" and the other actions under "Opções" (RN-394). -->
+                <div class="flex gap-2 sm:hidden">
+                    <Button variant="outline" size="sm" as-child>
+                        <Link
+                            :href="home({ query: { carteira: carteira.id } })"
+                            data-test="abrir-carteira-botao-celular"
+                            >Abrir</Link
+                        >
+                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger :as-child="true">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                data-test="opcoes-carteira"
+                            >
+                                Opções
+                                <ChevronDown />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                            <DropdownMenuItem
+                                v-if="podeTornarPadrao(carteira)"
+                                @select="tornarPadrao(carteira)"
+                            >
+                                Tornar padrão
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                v-if="podeGerenciarMembros(carteira)"
+                                @select="abrirMembros(carteira)"
+                            >
+                                Membros
+                            </DropdownMenuItem>
+                            <DropdownMenuItem @select="editando = carteira">
+                                Editar
+                            </DropdownMenuItem>
+                            <template v-if="!carteira.padrao">
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    :disabled="espelhoComPartes(carteira)"
+                                    @select="abrirExclusao(carteira)"
+                                >
+                                    Excluir
+                                </DropdownMenuItem>
+                            </template>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
                 <p
                     v-if="espelhoComPartes(carteira)"
-                    class="text-sm text-muted-foreground sm:basis-full"
+                    class="text-sm text-muted-foreground"
                 >
                     Este cartão tem compras divididas com
                     {{ carteira.cartao?.autorDoEspelho }}.
@@ -396,22 +463,23 @@ function tornarPadrao(carteira: Carteira): void {
             </h2>
             <div v-if="delegadas.convites.length" class="flex flex-col gap-2">
                 <h3 class="text-sm font-medium">Convites</h3>
-                <ul class="divide-y overflow-hidden rounded-2xl border bg-card">
+                <ul class="flex flex-col gap-3">
                     <li
                         v-for="convite in delegadas.convites"
                         :key="convite.id"
-                        class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                        class="flex flex-col gap-3 rounded-2xl border bg-card p-4"
                     >
                         <div class="flex min-w-0 items-center gap-3">
                             <CarteiraIcone
                                 :cor="convite.cor"
                                 :icone="convite.icone"
                             />
-                            <p class="truncate font-medium">
+                            <p class="min-w-0 flex-1 truncate font-medium">
                                 {{ convite.nome }} · de {{ convite.dono }}
                             </p>
+                            <SelosCarteira :tipo="convite.tipo" />
                         </div>
-                        <div class="flex gap-2">
+                        <div class="flex gap-2 sm:justify-end">
                             <Button
                                 variant="outline"
                                 size="sm"
@@ -435,11 +503,11 @@ function tornarPadrao(carteira: Carteira): void {
                 class="flex flex-col gap-2"
             >
                 <h3 class="text-sm font-medium">{{ grupo.dono }}</h3>
-                <ul class="divide-y overflow-hidden rounded-2xl border bg-card">
+                <ul class="flex flex-col gap-3">
                     <li
                         v-for="delegada in grupo.carteiras"
                         :key="delegada.id"
-                        class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                        class="flex flex-col gap-3 rounded-2xl border bg-card p-4"
                     >
                         <div class="flex min-w-0 items-center gap-3">
                             <CarteiraIcone
@@ -454,11 +522,12 @@ function tornarPadrao(carteira: Carteira): void {
                                         },
                                     })
                                 "
-                                class="truncate font-medium underline-offset-4 hover:underline focus-visible:underline"
+                                class="min-w-0 flex-1 truncate font-medium underline-offset-4 hover:underline focus-visible:underline"
                                 >{{ delegada.nome }}</Link
                             >
+                            <SelosCarteira :tipo="delegada.tipo" />
                         </div>
-                        <div class="flex gap-2">
+                        <div class="flex gap-2 sm:justify-end">
                             <Button variant="outline" size="sm" as-child>
                                 <Link
                                     :href="

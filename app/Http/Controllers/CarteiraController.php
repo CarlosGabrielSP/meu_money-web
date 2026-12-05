@@ -101,9 +101,9 @@ class CarteiraController extends Controller
     /**
      * "Delegadas a mim": pending invitations and accepted wallets and cards (RN-319) of active owners,
      * never a mirror (RN-313), by owner name (owner id keeps two owners with the same name apart) and
-     * wallet name (RN-279, RN-288, nota 07, DEC-098).
+     * wallet name (RN-279, RN-288, nota 07, DEC-098). The type feeds the badge (RN-396).
      *
-     * @return array{convites: array<int, array{id: int, carteiraId: int, nome: string, cor: string, icone: string, donoId: int, dono: string}>, carteiras: array<int, array{id: int, carteiraId: int, nome: string, cor: string, icone: string, donoId: int, dono: string}>}
+     * @return array{convites: array<int, array{id: int, carteiraId: int, nome: string, tipo: string, cor: string, icone: string, donoId: int, dono: string}>, carteiras: array<int, array{id: int, carteiraId: int, nome: string, tipo: string, cor: string, icone: string, donoId: int, dono: string}>}
      */
     private function delegadas(User $user): array
     {
@@ -111,7 +111,7 @@ class CarteiraController extends Controller
             ->whereIn('status', [StatusMembro::Pendente, StatusMembro::Aceito])
             ->whereHas('carteira.user', fn (Builder $dono) => $dono->whereNull('desativado_em'))
             ->whereDoesntHave('carteira.cartao', fn (Builder $cartao) => $cartao->whereNotNull('cartao_origem_id'))
-            ->with('carteira:id,user_id,nome,cor,icone', 'carteira.user:id,name')
+            ->with('carteira:id,user_id,nome,tipo,cor,icone', 'carteira.user:id,name')
             ->get()
             ->sortBy([
                 fn (CarteiraMembro $a, CarteiraMembro $b): int => strnatcasecmp($a->carteira->user->name, $b->carteira->user->name),
@@ -123,6 +123,7 @@ class CarteiraController extends Controller
             'id' => $membro->id,
             'carteiraId' => $membro->carteira_id,
             'nome' => $membro->carteira->nome,
+            'tipo' => $membro->carteira->tipo->value,
             'cor' => $membro->carteira->cor->value,
             'icone' => $membro->carteira->icone->value,
             'donoId' => $membro->carteira->user_id,

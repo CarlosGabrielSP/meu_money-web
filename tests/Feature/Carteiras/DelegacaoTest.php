@@ -122,7 +122,7 @@ it('CA-201.1 CA-201.3 accepts an invitation, which leaves the counter and joins 
     $this->actingAs($this->membro)->get(route('carteiras.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('contadores.membros', 1)
-            ->where('delegadas.convites.0', ['id' => $convite->id, 'carteiraId' => $this->principal->id, 'nome' => 'Principal', 'cor' => 'blue', 'icone' => 'wallet', 'donoId' => $this->dono->id, 'dono' => 'Carlos'])
+            ->where('delegadas.convites.0', ['id' => $convite->id, 'carteiraId' => $this->principal->id, 'nome' => 'Principal', 'tipo' => 'comum', 'cor' => 'blue', 'icone' => 'wallet', 'donoId' => $this->dono->id, 'dono' => 'Carlos'])
             ->has('delegadas.carteiras', 0));
 
     $this->actingAs($this->membro)->post(route('membros.aceitar', $convite))->assertInertiaFlash('toast.message', 'Convite aceito.');
@@ -303,7 +303,7 @@ it('CA-211.5 CA-212.1 the member accepts a card invitation and the card joins "D
     $this->actingAs($this->membro)->get(route('carteiras.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('contadores.membros', 1)
-            ->where('delegadas.convites.0', ['id' => $convite->id, 'carteiraId' => $nubank->id, 'nome' => 'Nubank', 'cor' => $nubank->cor->value, 'icone' => 'credit-card', 'donoId' => $this->dono->id, 'dono' => 'Carlos']));
+            ->where('delegadas.convites.0', ['id' => $convite->id, 'carteiraId' => $nubank->id, 'nome' => 'Nubank', 'tipo' => 'cartao', 'cor' => $nubank->cor->value, 'icone' => 'credit-card', 'donoId' => $this->dono->id, 'dono' => 'Carlos']));
 
     $this->actingAs($this->membro)->post(route('membros.aceitar', $convite))->assertInertiaFlash('toast.message', 'Convite aceito.');
 
