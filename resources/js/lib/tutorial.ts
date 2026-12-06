@@ -47,7 +47,7 @@ export const passosModoCompleto: PassoTutorial[] = [
     },
     {
         alvos: ['menu'],
-        texto: 'No menu ficam Relatório (gráficos e previsão), Carteiras, Categorias, Contatos (para dividir) e Recebidas (cotas que dividiram com você).',
+        texto: 'No menu ficam Relatório (gráficos e previsão), Carteiras, Categorias, Contatos (para dividir) e Recebidas (cotas que dividiram com você). No celular, Categorias, Contatos e Recebidas ficam em "Mais".',
     },
     {
         alvos: ['configuracoes', 'mais'],

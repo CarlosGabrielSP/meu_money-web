@@ -35,6 +35,7 @@ const mascara = useBordaDeRolagem(trilho, () => props.atalhos);
 
 const aberto = ref(false);
 const selecionado = ref<AtalhoLancamento | null>(null);
+const idTitulo = useId();
 const idValor = useId();
 const idDescricao = useId();
 let botaoOrigem: HTMLButtonElement | null = null;
@@ -95,13 +96,13 @@ function salvar(): void {
 <template>
     <section
         v-if="atalhos.length"
-        aria-labelledby="titulo-atalhos"
+        :aria-labelledby="idTitulo"
         data-tutorial="atalhos-lancamento"
     >
         <!-- Visible title, and a way to change the shortcuts right where they are. -->
         <div class="mb-1 flex items-center justify-between gap-2">
             <h2
-                id="titulo-atalhos"
+                :id="idTitulo"
                 class="text-sm font-medium text-muted-foreground"
             >
                 Lançamentos rápidos

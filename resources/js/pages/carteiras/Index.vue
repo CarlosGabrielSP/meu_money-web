@@ -108,7 +108,13 @@ onMounted(() => {
 
     if (url.searchParams.has('editar')) {
         url.searchParams.delete('editar');
-        window.history.replaceState(window.history.state, '', url);
+        // Through Inertia, so the stored page URL loses the parameter too and a back/forward or
+        // reload does not reopen the dialog.
+        router.replace({
+            url: `${url.pathname}${url.search}${url.hash}`,
+            preserveState: true,
+            preserveScroll: true,
+        });
     }
 });
 const modoExclusao = ref<'mover' | 'excluir' | null>('mover');
