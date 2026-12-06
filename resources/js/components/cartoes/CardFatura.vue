@@ -118,9 +118,9 @@ const credito = computed(() => props.fatura.aPagar < 0);
         ]"
         data-tutorial="saldos"
     >
-        <div
-            class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
-        >
+        <!-- Only the month on top, so it never shares a line with anything else; "Pagar" sits by
+             the total and the state by its label. -->
+        <div class="flex items-center">
             <!-- The invoice name opens the month picker (RN-390); the full mode adds the arrows. -->
             <SeletorMesCard
                 v-if="simples"
@@ -143,29 +143,6 @@ const credito = computed(() => props.fatura.aPagar < 0);
             >
                 Fatura de {{ mesPorExtenso(fatura.competencia, false) }}
             </MesDoCard>
-            <div class="ml-auto flex items-center gap-2">
-                <Button
-                    v-if="
-                        !somenteLeitura &&
-                        fatura.aPagar > 0 &&
-                        !(membro && fatura.id === null)
-                    "
-                    size="sm"
-                    class="bg-saldo-foreground text-saldo hover:bg-saldo-foreground/90"
-                    :disabled="carregando"
-                    data-test="pagar-fatura"
-                    @click="pagando = true"
-                >
-                    Pagar
-                </Button>
-                <span
-                    v-if="!simples"
-                    class="rounded-full px-2.5 py-1 text-xs font-semibold"
-                    :class="estados[fatura.estado].classe"
-                >
-                    {{ estados[fatura.estado].rotulo }}
-                </span>
-            </div>
         </div>
         <!-- The contact's mirror names the card and its author (RN-246, nota 07). -->
         <p v-if="autorDoEspelho" class="mt-1 text-sm font-medium">
@@ -174,14 +151,42 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 >de {{ autorDoEspelho }}</span
             >
         </p>
-        <p class="mt-3 text-sm text-saldo-foreground/75">Total da fatura</p>
         <p
-            class="mt-1 font-display text-[2.5rem] leading-none font-semibold tracking-tight tabular-nums md:text-5xl"
+            class="mt-3 flex items-center gap-2 text-sm text-saldo-foreground/75"
         >
-            <CalculoDoValor v-bind="calculos.total">{{
-                formatarMoeda(totalDaFatura)
-            }}</CalculoDoValor>
+            Total da fatura
+            <span
+                v-if="!simples"
+                class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                :class="estados[fatura.estado].classe"
+            >
+                {{ estados[fatura.estado].rotulo }}
+            </span>
         </p>
+        <div
+            class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
+        >
+            <p
+                class="font-display text-[2.5rem] leading-none font-semibold tracking-tight tabular-nums md:text-5xl"
+            >
+                <CalculoDoValor v-bind="calculos.total">{{
+                    formatarMoeda(totalDaFatura)
+                }}</CalculoDoValor>
+            </p>
+            <Button
+                v-if="
+                    !somenteLeitura &&
+                    fatura.aPagar > 0 &&
+                    !(membro && fatura.id === null)
+                "
+                class="ml-auto bg-saldo-foreground text-saldo hover:bg-saldo-foreground/90"
+                :disabled="carregando"
+                data-test="pagar-fatura"
+                @click="pagando = true"
+            >
+                Pagar
+            </Button>
+        </div>
         <p
             v-if="real"
             class="mt-1 text-sm text-saldo-foreground/75 tabular-nums"
