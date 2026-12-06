@@ -186,12 +186,20 @@ const graficos: { valor: GraficoCategorias; rotulo: string }[] = [
 ];
 
 /** Chart of the categories, kept in the browser like the other view choices (RN-440). */
-const graficoCategorias = useLocalStorage<GraficoCategorias>(
+const graficoGuardado = useLocalStorage<string>(
     'meu-money:grafico-categorias',
     'rosca',
     // Read after mount, so the first render matches the server's (SSR).
     { initOnMounted: true, writeDefaults: false },
 );
+
+/** A stored value that is not one of the options falls back to the default (RN-440). */
+const graficoCategorias = computed<GraficoCategorias>({
+    get: () => (graficoGuardado.value === 'barras' ? 'barras' : 'rosca'),
+    set: (valor) => {
+        graficoGuardado.value = valor;
+    },
+});
 
 /** The previous period has the same size: one month is "mês anterior". */
 const comparacao = computed(() =>
@@ -274,7 +282,7 @@ const rotuloDespesas = computed(() =>
             v-if="itensParaOlhar.length > 0"
             titulo="O que olhar primeiro"
         >
-            <OQueOlharPrimeiro :itensParaOlhar="itensParaOlhar" />
+            <OQueOlharPrimeiro :itens-para-olhar="itensParaOlhar" />
         </SecaoRelatorio>
 
         <SecaoRelatorio

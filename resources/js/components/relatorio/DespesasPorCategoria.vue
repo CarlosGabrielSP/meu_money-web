@@ -6,7 +6,7 @@ export type GraficoCategorias = 'barras' | 'rosca';
 <script setup lang="ts">
 import VisDonut from '@unovis/vue/components/donut';
 import VisSingleContainer from '@unovis/vue/containers/single-container';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import CategoriaIcone from '@/components/categorias/CategoriaIcone.vue';
 import VariacaoRelatorio from '@/components/relatorio/VariacaoRelatorio.vue';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,14 @@ type Fatia = DespesasCategoria['rosca'][number];
 const VISIVEIS = 5;
 
 const todas = ref(false);
+
+/** Another period or wallet starts folded again; the page instance is kept between visits. */
+watch(
+    () => props.despesas,
+    () => {
+        todas.value = false;
+    },
+);
 
 const maior = computed(() =>
     Math.max(1, ...props.despesas.ranking.map((categoria) => categoria.valor)),
