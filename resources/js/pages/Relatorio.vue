@@ -365,6 +365,20 @@ const rotuloDespesas = computed(() =>
                             @mudar="(valor) => navegar({ visao: valor })"
                         />
                     </template>
+                    <!-- TEST ONLY (not in the spec): the Evolução chart over the forecast months. -->
+                    <GraficoEvolucao
+                        v-if="!modoSimples"
+                        :meses="previsao.meses"
+                        :rotulo-despesas="rotuloDespesas"
+                        :visao="visao"
+                        :rotulo-linha="
+                            visao === 'mes'
+                                ? 'Resultado do mês'
+                                : ehCartao
+                                  ? 'Dívida do cartão no fim do mês'
+                                  : 'Saldo no fim do mês'
+                        "
+                    />
                     <PrevisaoMeses
                         :previsao="previsao"
                         :simples="modoSimples"
