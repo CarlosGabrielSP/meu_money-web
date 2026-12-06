@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import {
     classesChipClaro,
     classesFundoCarteira,
@@ -18,12 +18,30 @@ const props = defineProps<{
 }>();
 
 /**
- * The default wallet stays first (the server sends it first); the shown wallet, when it is not the
- * default, leaves its place and comes second, the others keep their order.
+ * The last wallet shown that is not the default; it stays second while the default is shown, until
+ * another one is chosen (RN-427).
+ */
+const segunda = ref<number | null>(null);
+
+watch(
+    () => props.atual,
+    (atual) => {
+        if (atual !== props.carteiras[0]?.id) {
+            segunda.value = atual;
+        }
+    },
+    { immediate: true },
+);
+
+/**
+ * The default wallet stays first (the server sends it first); the last wallet shown that is not the
+ * default leaves its place and comes second, the others keep their order (RN-427).
  */
 const chips = computed<(CarteiraResumo & { donoNome?: string })[]>(() => {
     const todas = [...props.carteiras, ...props.delegadas];
-    const posicao = todas.findIndex((carteira) => carteira.id === props.atual);
+    const posicao = todas.findIndex(
+        (carteira) => carteira.id === segunda.value,
+    );
 
     if (posicao > 1) {
         todas.splice(1, 0, ...todas.splice(posicao, 1));
