@@ -4,15 +4,20 @@ import { mesPorExtenso, nomeDoMes } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
 import type { PrevisaoRelatorio, VisaoRelatorio } from '@/types';
 
-const props = defineProps<{
-    previsao: PrevisaoRelatorio;
-    /** The simple mode lists only the month and the balance (note 07). */
-    simples: boolean;
-    /** A card shows its debt in neutral color, with no negative highlight (RN-227, R7). */
-    neutro?: boolean;
-    /** Month result or accumulated balance (RN-252). */
-    visao: VisaoRelatorio;
-}>();
+const props = withDefaults(
+    defineProps<{
+        previsao: PrevisaoRelatorio;
+        /** The simple mode has no bar (note 07); income and expenses show in both modes (RN-437). */
+        simples: boolean;
+        /** A card shows its debt in neutral color, with no negative highlight (RN-227, R7). */
+        neutro?: boolean;
+        /** Month result or accumulated balance (RN-252). */
+        visao: VisaoRelatorio;
+        /** "Compras" on a card (nota 07). */
+        rotuloDespesas?: string;
+    }>(),
+    { rotuloDespesas: 'Despesas' },
+);
 
 type MesPrevisto = PrevisaoRelatorio['meses'][number];
 
@@ -99,12 +104,28 @@ function comSinal(valor: number): string {
                             class="absolute inset-y-[-2px] left-1/2 w-px bg-foreground/30"
                         />
                     </span>
-                    <span
-                        v-if="visao === 'acumulado'"
-                        class="w-28 text-right tabular-nums"
-                        >{{ comSinal(mes.resultado) }} no mês</span
-                    >
                 </span>
+                <!-- Income and expenses of the month, apart from the total above (RN-437). -->
+                <dl
+                    class="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground tabular-nums simples:text-sm"
+                >
+                    <div class="flex gap-1">
+                        <dt>Receitas</dt>
+                        <dd class="text-emerald-700 dark:text-emerald-400">
+                            {{ formatarMoeda(mes.receitas) }}
+                        </dd>
+                    </div>
+                    <div class="flex gap-1">
+                        <dt>{{ rotuloDespesas }}</dt>
+                        <dd class="text-red-700 dark:text-red-400">
+                            {{ formatarMoeda(mes.despesas) }}
+                        </dd>
+                    </div>
+                    <div v-if="visao === 'acumulado'" class="flex gap-1">
+                        <dt>No mês</dt>
+                        <dd>{{ comSinal(mes.resultado) }}</dd>
+                    </div>
+                </dl>
             </li>
         </ol>
     </div>

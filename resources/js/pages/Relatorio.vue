@@ -364,6 +364,7 @@ const rotuloDespesas = computed(() =>
                         :simples="modoSimples"
                         :neutro="ehCartao"
                         :visao="visao"
+                        :rotulo-despesas="rotuloDespesas"
                     />
                 </BlocoRelatorio>
 

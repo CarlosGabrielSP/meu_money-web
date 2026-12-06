@@ -47,7 +47,13 @@ export type DespesaTipo = {
 
 /** Forecast of the next months (RN-184). */
 export type PrevisaoRelatorio = {
-    meses: { mes: string; resultado: number; acumulado: number }[];
+    meses: {
+        mes: string;
+        receitas: number;
+        despesas: number;
+        resultado: number;
+        acumulado: number;
+    }[];
     primeiroNegativo: string | null;
 };
 

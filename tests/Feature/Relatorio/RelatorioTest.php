@@ -290,18 +290,18 @@ function exemploPrevisao(): void
     cotaNoRelatorio('2027-06-10', 'despesa', 50000);
 }
 
-it('CA-145.1 CA-145.3 forecasts the next 6 months regardless of the period', function (string $periodo) {
+it('CA-145.1 CA-145.3 forecasts income, expenses and balance of the next 6 months regardless of the period', function (string $periodo) {
     exemploPrevisao();
 
     relatorioDeX(['periodo' => $periodo])->assertInertia(fn (Assert $page) => $page
         ->where('previsao', [
             'meses' => [
-                ['mes' => '2026-12', 'resultado' => 200000, 'acumulado' => 400000],
-                ['mes' => '2027-01', 'resultado' => -600000, 'acumulado' => -200000],
-                ['mes' => '2027-02', 'resultado' => 100000, 'acumulado' => -100000],
-                ['mes' => '2027-03', 'resultado' => 0, 'acumulado' => -100000],
-                ['mes' => '2027-04', 'resultado' => 0, 'acumulado' => -100000],
-                ['mes' => '2027-05', 'resultado' => 0, 'acumulado' => -100000],
+                ['mes' => '2026-12', 'receitas' => 500000, 'despesas' => 300000, 'resultado' => 200000, 'acumulado' => 400000],
+                ['mes' => '2027-01', 'receitas' => 0, 'despesas' => 600000, 'resultado' => -600000, 'acumulado' => -200000],
+                ['mes' => '2027-02', 'receitas' => 100000, 'despesas' => 0, 'resultado' => 100000, 'acumulado' => -100000],
+                ['mes' => '2027-03', 'receitas' => 0, 'despesas' => 0, 'resultado' => 0, 'acumulado' => -100000],
+                ['mes' => '2027-04', 'receitas' => 0, 'despesas' => 0, 'resultado' => 0, 'acumulado' => -100000],
+                ['mes' => '2027-05', 'receitas' => 0, 'despesas' => 0, 'resultado' => 0, 'acumulado' => -100000],
             ],
             'primeiroNegativo' => '2027-01',
         ]));
