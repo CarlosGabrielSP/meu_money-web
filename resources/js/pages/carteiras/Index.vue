@@ -2,7 +2,7 @@
 import type { ModoImagem } from '@/components/carteiras/aparencia';
 import CampoSelecao from '@/components/CampoSelecao.vue';
 import { Form, Head, Link, router } from '@inertiajs/vue3';
-import { ChevronDown } from '@lucide/vue';
+import { ChevronDown, Mail, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CarteiraController from '@/actions/App/Http/Controllers/CarteiraController';
 import CarteiraMembroController from '@/actions/App/Http/Controllers/CarteiraMembroController';
@@ -29,6 +29,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { useModoSimples } from '@/composables/useModoSimples';
 import { home } from '@/routes';
 import { index, padrao } from '@/routes/carteiras';
@@ -93,7 +94,7 @@ defineOptions({
 const criando = ref(false);
 const editando = ref<Carteira | null>(null);
 const excluindo = ref<Carteira | null>(null);
-const modoExclusao = ref<'mover' | 'excluir'>('mover');
+const modoExclusao = ref<'mover' | 'excluir' | null>('mover');
 
 const destinoId = ref<number | null>(null);
 const modoSimples = useModoSimples();
@@ -120,9 +121,17 @@ const destinosPossiveis = computed(() =>
 );
 
 function abrirExclusao(carteira: Carteira): void {
-    modoExclusao.value = carteira.temConteudo ? 'mover' : 'excluir';
+    const destinos = destinosDe(carteira);
+
+    // An empty wallet has nothing to move; with entries and no destination, the user chooses.
+    if (!carteira.temConteudo) {
+        modoExclusao.value = 'excluir';
+    } else {
+        modoExclusao.value = destinos.length > 0 ? 'mover' : null;
+    }
+
     excluindo.value = carteira;
-    destinoId.value = destinosDe(carteira)[0]?.id ?? null;
+    destinoId.value = destinos[0]?.id ?? null;
 }
 
 function resumoDoCartao(carteira: Carteira): string {
@@ -210,8 +219,11 @@ function convidarDeNovo(carteira: Carteira, membro: Membro): void {
         CarteiraMembroController.store(carteira.id).url,
         { user_id: membro.userId },
         {
-            preserveScroll: true,
-            onStart: () => (erroDeNovoConvite.value = null),
+            ...acompanhar(`membro-${membro.id}`),
+            onStart: () => {
+                emAndamento.value = `membro-${membro.id}`;
+                erroDeNovoConvite.value = null;
+            },
             onError: (errors) =>
                 (erroDeNovoConvite.value = errors.user_id ?? null),
         },
@@ -219,9 +231,10 @@ function convidarDeNovo(carteira: Carteira, membro: Membro): void {
 }
 
 function cancelarConvite(membro: Membro): void {
-    router.delete(CarteiraMembroController.destroy(membro.id).url, {
-        preserveScroll: true,
-    });
+    router.delete(
+        CarteiraMembroController.destroy(membro.id).url,
+        acompanhar(`membro-${membro.id}`),
+    );
 }
 
 function responderConvite(convite: Delegada, aceitar: boolean): void {
@@ -229,7 +242,11 @@ function responderConvite(convite: Delegada, aceitar: boolean): void {
         ? CarteiraMembroController.aceitar(convite.id)
         : CarteiraMembroController.recusar(convite.id);
 
-    router.post(rota.url, {}, { preserveScroll: true });
+    router.post(
+        rota.url,
+        {},
+        acompanhar(`convite-${convite.id}-${aceitar ? 'aceitar' : 'recusar'}`),
+    );
 }
 
 /**
@@ -261,7 +278,7 @@ function confirmar(): void {
     }
 
     router.delete(CarteiraMembroController.destroy(confirmando.value.id).url, {
-        preserveScroll: true,
+        ...acompanhar('confirmar'),
         onSuccess: () => (confirmando.value = null),
     });
 }
@@ -294,8 +311,30 @@ function podeGerenciarMembros(carteira: Carteira): boolean {
     return !carteira.espelho && !modoSimples.value;
 }
 
+/**
+ * Action in flight (e.g. "padrao-3", "convite-7"): its button shows a spinner and every action
+ * button waits, so a double tap never sends the same request twice.
+ */
+const emAndamento = ref<string | null>(null);
+
+function acompanhar(chave: string): {
+    preserveScroll: true;
+    onStart: () => void;
+    onFinish: () => void;
+} {
+    return {
+        preserveScroll: true,
+        onStart: () => (emAndamento.value = chave),
+        onFinish: () => (emAndamento.value = null),
+    };
+}
+
 function tornarPadrao(carteira: Carteira): void {
-    router.post(padrao(carteira.id).url, {}, { preserveScroll: true });
+    router.post(
+        padrao(carteira.id).url,
+        {},
+        acompanhar(`padrao-${carteira.id}`),
+    );
 }
 </script>
 
@@ -309,9 +348,76 @@ function tornarPadrao(carteira: Carteira): void {
                 description="Organize seus lançamentos por conta, cartão ou dinheiro"
             />
             <Button data-test="nova-carteira-button" @click="criando = true">
-                Nova carteira
+                <Plus /> Nova carteira
             </Button>
         </div>
+
+        <!-- Pending invitations first: they wait for an answer, so they do not hide at the end of
+             the page under "Delegadas a mim" (RF-202). -->
+        <section
+            v-if="delegadas.convites.length"
+            aria-labelledby="titulo-convites"
+            class="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4"
+        >
+            <h2
+                id="titulo-convites"
+                class="flex items-center gap-2 text-sm font-semibold"
+            >
+                <Mail class="size-4" aria-hidden="true" />
+                {{
+                    delegadas.convites.length === 1
+                        ? '1 convite para você'
+                        : `${delegadas.convites.length} convites para você`
+                }}
+            </h2>
+            <ul class="flex flex-col gap-3">
+                <li
+                    v-for="convite in delegadas.convites"
+                    :key="convite.id"
+                    class="flex flex-col gap-3 rounded-2xl border bg-card p-4"
+                >
+                    <div class="flex min-w-0 items-center gap-3">
+                        <CarteiraIcone
+                            :cor="convite.cor"
+                            :icone="convite.icone"
+                        />
+                        <p class="min-w-0 flex-1 truncate font-medium">
+                            {{ convite.nome }} · de {{ convite.dono }}
+                        </p>
+                        <SelosCarteira :tipo="convite.tipo" />
+                    </div>
+                    <div class="flex gap-2 sm:justify-end">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            :disabled="emAndamento !== null"
+                            @click="responderConvite(convite, false)"
+                        >
+                            <Spinner
+                                v-if="
+                                    emAndamento ===
+                                    `convite-${convite.id}-recusar`
+                                "
+                            />
+                            Recusar
+                        </Button>
+                        <Button
+                            size="sm"
+                            :disabled="emAndamento !== null"
+                            @click="responderConvite(convite, true)"
+                        >
+                            <Spinner
+                                v-if="
+                                    emAndamento ===
+                                    `convite-${convite.id}-aceitar`
+                                "
+                            />
+                            Aceitar
+                        </Button>
+                    </div>
+                </li>
+            </ul>
+        </section>
 
         <ul class="flex flex-col gap-3">
             <li
@@ -368,8 +474,12 @@ function tornarPadrao(carteira: Carteira): void {
                         v-if="podeTornarPadrao(carteira)"
                         variant="outline"
                         size="sm"
+                        :disabled="emAndamento !== null"
                         @click="tornarPadrao(carteira)"
                     >
+                        <Spinner
+                            v-if="emAndamento === `padrao-${carteira.id}`"
+                        />
                         Tornar padrão
                     </Button>
                     <Button
@@ -420,6 +530,7 @@ function tornarPadrao(carteira: Carteira): void {
                         <DropdownMenuContent align="start">
                             <DropdownMenuItem
                                 v-if="podeTornarPadrao(carteira)"
+                                :disabled="emAndamento !== null"
                                 @select="tornarPadrao(carteira)"
                             >
                                 Tornar padrão
@@ -456,52 +567,13 @@ function tornarPadrao(carteira: Carteira): void {
             </li>
         </ul>
 
-        <!-- Wallets delegated to the user and member invitations (RF-201, RF-202, RN-279). -->
-        <section
-            v-if="delegadas.convites.length || delegadas.carteiras.length"
-            class="flex flex-col gap-3"
-        >
+        <!-- Wallets delegated to the user (RF-201, RN-279); the invitations are at the top. -->
+        <section v-if="delegadas.carteiras.length" class="flex flex-col gap-3">
             <h2
                 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase"
             >
                 Delegadas a mim
             </h2>
-            <div v-if="delegadas.convites.length" class="flex flex-col gap-2">
-                <h3 class="text-sm font-medium">Convites</h3>
-                <ul class="flex flex-col gap-3">
-                    <li
-                        v-for="convite in delegadas.convites"
-                        :key="convite.id"
-                        class="flex flex-col gap-3 rounded-2xl border bg-card p-4"
-                    >
-                        <div class="flex min-w-0 items-center gap-3">
-                            <CarteiraIcone
-                                :cor="convite.cor"
-                                :icone="convite.icone"
-                            />
-                            <p class="min-w-0 flex-1 truncate font-medium">
-                                {{ convite.nome }} · de {{ convite.dono }}
-                            </p>
-                            <SelosCarteira :tipo="convite.tipo" />
-                        </div>
-                        <div class="flex gap-2 sm:justify-end">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                @click="responderConvite(convite, false)"
-                            >
-                                Recusar
-                            </Button>
-                            <Button
-                                size="sm"
-                                @click="responderConvite(convite, true)"
-                            >
-                                Aceitar
-                            </Button>
-                        </div>
-                    </li>
-                </ul>
-            </div>
             <div
                 v-for="grupo in delegadasPorDono"
                 :key="grupo.donoId"
@@ -596,28 +668,41 @@ function tornarPadrao(carteira: Carteira): void {
                         v-if="membro.status === 'aceito'"
                         variant="outline"
                         size="sm"
+                        :disabled="emAndamento !== null"
                         @click="confirmarRemocao(gerenciando, membro)"
                     >
+                        <Spinner v-if="emAndamento === `membro-${membro.id}`" />
                         Remover
                     </Button>
                     <Button
                         v-else-if="membro.status === 'pendente'"
                         variant="outline"
                         size="sm"
+                        :disabled="emAndamento !== null"
                         @click="cancelarConvite(membro)"
                     >
+                        <Spinner v-if="emAndamento === `membro-${membro.id}`" />
                         Cancelar
                     </Button>
                     <Button
                         v-else
                         variant="outline"
                         size="sm"
+                        :disabled="emAndamento !== null"
                         @click="convidarDeNovo(gerenciando, membro)"
                     >
+                        <Spinner v-if="emAndamento === `membro-${membro.id}`" />
                         Convidar de novo
                     </Button>
                 </li>
             </ul>
+
+            <p
+                v-else
+                class="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground"
+            >
+                Ninguém foi convidado ainda.
+            </p>
 
             <!-- "Convidar de novo" posts outside the form; its error (e.g. a deactivated contact) shows here. -->
             <InputError :message="erroDeNovoConvite ?? undefined" />
@@ -670,7 +755,12 @@ function tornarPadrao(carteira: Carteira): void {
                 <Button variant="outline" @click="confirmando = null">
                     Voltar
                 </Button>
-                <Button variant="destructive" @click="confirmar">
+                <Button
+                    variant="destructive"
+                    :disabled="emAndamento !== null"
+                    @click="confirmar"
+                >
+                    <Spinner v-if="emAndamento === 'confirmar'" />
                     {{
                         confirmando.titulo.startsWith('Sair')
                             ? 'Sair'
@@ -703,7 +793,16 @@ function tornarPadrao(carteira: Carteira): void {
                     :simples="modoSimples"
                 />
                 <DialogFooter>
-                    <Button :disabled="processing">Criar carteira</Button>
+                    <Button :disabled="processing">
+                        <Spinner v-if="processing" /> Criar carteira
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="criando = false"
+                    >
+                        Cancelar
+                    </Button>
                 </DialogFooter>
             </Form>
         </DialogContent>
@@ -744,7 +843,16 @@ function tornarPadrao(carteira: Carteira): void {
                     :autor-do-espelho="editando.cartao?.autorDoEspelho ?? null"
                 />
                 <DialogFooter>
-                    <Button :disabled="processing">Salvar</Button>
+                    <Button :disabled="processing">
+                        <Spinner v-if="processing" /> Salvar
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="editando = null"
+                    >
+                        Cancelar
+                    </Button>
                 </DialogFooter>
             </Form>
         </DialogContent>
@@ -789,20 +897,43 @@ function tornarPadrao(carteira: Carteira): void {
                     </DialogDescription>
                 </DialogHeader>
 
-                <input type="hidden" name="modo" :value="modoExclusao" />
+                <input type="hidden" name="modo" :value="modoExclusao ?? ''" />
 
-                <div v-if="excluindo.temConteudo" class="grid gap-4">
-                    <label class="flex items-center gap-2">
+                <!-- Each choice is a whole tappable row. Without a wallet able to receive the
+                     entries, "Mover" is off and nothing starts selected: deleting the entries is
+                     never chosen for the user. -->
+                <div
+                    v-if="excluindo.temConteudo"
+                    role="radiogroup"
+                    aria-label="O que fazer com os lançamentos"
+                    class="grid gap-2"
+                >
+                    <label
+                        class="flex cursor-pointer gap-3 rounded-xl border p-3 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                    >
                         <input
                             v-model="modoExclusao"
                             type="radio"
                             value="mover"
+                            class="mt-1 accent-primary"
+                            :disabled="destinosPossiveis.length === 0"
                         />
-                        Mover os lançamentos para outra carteira
+                        <span class="grid gap-0.5">
+                            <span class="font-medium">
+                                Mover os lançamentos para outra carteira
+                            </span>
+                            <span class="text-sm text-muted-foreground">
+                                {{
+                                    destinosPossiveis.length === 0
+                                        ? 'Nenhuma carteira pode receber estes lançamentos.'
+                                        : 'Nada se perde; os lançamentos passam para a carteira escolhida.'
+                                }}
+                            </span>
+                        </span>
                     </label>
                     <div
                         v-if="modoExclusao === 'mover'"
-                        class="grid gap-2 pl-6"
+                        class="grid gap-2 pl-9"
                     >
                         <Label for="destino_id">Carteira de destino</Label>
                         <CampoSelecao
@@ -818,20 +949,44 @@ function tornarPadrao(carteira: Carteira): void {
                         />
                         <InputError :message="errors.destino_id" />
                     </div>
-                    <label class="flex items-center gap-2">
+                    <label
+                        class="flex cursor-pointer gap-3 rounded-xl border p-3 has-checked:border-destructive has-checked:bg-destructive/5 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                    >
                         <input
                             v-model="modoExclusao"
                             type="radio"
                             value="excluir"
+                            class="mt-1 accent-destructive"
                         />
-                        Excluir os lançamentos junto
+                        <span class="grid gap-0.5">
+                            <span class="font-medium">
+                                Excluir os lançamentos junto
+                            </span>
+                            <span class="text-sm text-muted-foreground">
+                                Não dá para desfazer.
+                            </span>
+                        </span>
                     </label>
                 </div>
                 <InputError :message="errors.carteira" />
 
                 <DialogFooter>
-                    <Button variant="destructive" :disabled="processing">
-                        Excluir carteira
+                    <Button
+                        variant="destructive"
+                        :disabled="
+                            processing ||
+                            modoExclusao === null ||
+                            (modoExclusao === 'mover' && destinoId === null)
+                        "
+                    >
+                        <Spinner v-if="processing" /> Excluir carteira
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="excluindo = null"
+                    >
+                        Cancelar
                     </Button>
                 </DialogFooter>
             </Form>
