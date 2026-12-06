@@ -308,16 +308,18 @@ const rotuloDespesas = computed(() =>
         >
             <BlocoRelatorio
                 titulo="Evolução"
-                :ajuda="`Barras: receitas e ${rotuloDespesas.toLowerCase()} de cada mês. Linha: ${
-                    visao === 'mes'
-                        ? 'resultado do mês, receitas menos ' +
-                          rotuloDespesas.toLowerCase()
-                        : ehCartao
-                          ? 'dívida do cartão no fim de cada mês'
-                          : 'saldo no fim de cada mês'
-                }.`"
+                :ajuda="
+                    ehCartao
+                        ? 'Barras: compras de cada mês, pelo vencimento da fatura; reembolsos não entram. Linha: valor pago nas faturas do cartão em cada mês.'
+                        : `Barras: receitas e despesas de cada mês. Linha: ${
+                              visao === 'mes'
+                                  ? 'resultado do mês, receitas menos despesas'
+                                  : 'saldo no fim de cada mês'
+                          }.`
+                "
             >
-                <template #acao>
+                <!-- A card's line is the paid amount, which has no view (RN-438). -->
+                <template v-if="!ehCartao" #acao>
                     <AlternarVisao
                         :visao="visao"
                         @mudar="(valor) => navegar({ visao: valor })"
@@ -327,11 +329,13 @@ const rotuloDespesas = computed(() =>
                     :meses="evolucao"
                     :rotulo-despesas="rotuloDespesas"
                     :visao="visao"
+                    :so-gastos="ehCartao"
+                    :linha="ehCartao ? 'pago' : 'visao'"
                     :rotulo-linha="
-                        visao === 'mes'
-                            ? 'Resultado do mês'
-                            : ehCartao
-                              ? 'Dívida do cartão no fim do mês'
+                        ehCartao
+                            ? 'Valor pago no mês'
+                            : visao === 'mes'
+                              ? 'Resultado do mês'
                               : 'Saldo no fim do mês'
                     "
                 />
@@ -347,7 +351,9 @@ const rotuloDespesas = computed(() =>
                     titulo="Previsão"
                     :ajuda="`${
                         visao === 'mes'
-                            ? 'Resultado de cada um dos próximos meses'
+                            ? ehCartao
+                                ? 'Compras de cada um dos próximos meses, sem os reembolsos'
+                                : 'Resultado de cada um dos próximos meses'
                             : ehCartao
                               ? 'Dívida do cartão no fim de cada um dos próximos meses'
                               : 'Saldo no fim de cada um dos próximos meses'
@@ -365,6 +371,7 @@ const rotuloDespesas = computed(() =>
                         :neutro="ehCartao"
                         :visao="visao"
                         :rotulo-despesas="rotuloDespesas"
+                        :so-gastos="ehCartao"
                     />
                 </BlocoRelatorio>
 

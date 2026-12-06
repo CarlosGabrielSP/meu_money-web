@@ -23,6 +23,8 @@ export type MesEvolucao = {
     receitas: number;
     despesas: number;
     acumulado: number;
+    /** Paid on the card's invoices in the month, only on a card (RN-438). */
+    pago?: number;
 };
 
 /** Expenses by category: ranking and donut (RN-182). */

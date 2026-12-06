@@ -5,6 +5,7 @@ namespace App\Actions\Relatorio;
 use App\Actions\Cartoes\DividaDosCartoes;
 use App\Models\Carteira;
 use App\Models\Cota;
+use App\Models\PagamentoFatura;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -26,10 +27,11 @@ class EvolucaoMensal
      * day, for the user's shares in the wallet (RN-178, RN-181, RN-184). One query whatever the number
      * of months: one pair of sums per month and the balance before the first one (RNF-030, RNF-031).
      * Card purchases count on the due date of their invoice (RN-199, RN-209); for a card the line is
-     * its debt at the end of each month, by purchase date (RN-227, R7, DEC-087).
+     * its debt at the end of each month, by purchase date (RN-227, R7, DEC-087), and what was paid on
+     * its invoices in each month, by payment date (RN-438).
      *
      * @param  non-empty-list<CarbonImmutable>  $meses  first day of each month, in order, at most 12
-     * @return list<array{mes: string, receitas: int, despesas: int, acumulado: int}>
+     * @return list<array{mes: string, receitas: int, despesas: int, acumulado: int, pago?: int}>
      */
     public function handle(User $user, Carteira $carteira, array $meses): array
     {
@@ -57,6 +59,8 @@ class EvolucaoMensal
             ? ($this->dividaDosCartoes->handle($user, array_map(fn (CarbonImmutable $mes): CarbonImmutable => $mes->endOfMonth(), $meses), [$carteira->id])[$carteira->id] ?? [])
             : null;
 
+        $pagos = $carteira->isCartao() ? $this->pagosNoMes($carteira, $meses) : null;
+
         foreach ($meses as $indice => $mes) {
             $receitas = (int) ($totais[self::RECEITAS[$indice]] ?? 0);
             $despesas = (int) ($totais[self::DESPESAS[$indice]] ?? 0);
@@ -67,9 +71,34 @@ class EvolucaoMensal
                 'receitas' => $receitas,
                 'despesas' => $despesas,
                 'acumulado' => $dividas === null ? $acumulado : ($dividas[$indice] ?? 0),
+                ...($pagos === null ? [] : ['pago' => $pagos[$indice]]),
             ];
         }
 
         return $evolucao;
+    }
+
+    /**
+     * Sum of the payments of the card's invoices made in each month, by payment date (RN-438).
+     *
+     * @param  non-empty-list<CarbonImmutable>  $meses
+     * @return list<int>
+     */
+    private function pagosNoMes(Carteira $carteira, array $meses): array
+    {
+        $consulta = PagamentoFatura::query()
+            ->join('faturas', 'faturas.id', '=', 'pagamentos_fatura.fatura_id')
+            ->where('faturas.carteira_id', $carteira->id);
+
+        foreach ($meses as $indice => $mes) {
+            $consulta->selectRaw(
+                'coalesce(sum(case when pagamentos_fatura.data >= ? and pagamentos_fatura.data < ? then pagamentos_fatura.valor else 0 end), 0) as '.self::RECEITAS[$indice],
+                [$mes->startOfMonth()->toDateString(), $mes->startOfMonth()->addMonth()->toDateString()],
+            );
+        }
+
+        $totais = (array) $consulta->toBase()->first();
+
+        return array_map(fn (int $indice): int => (int) ($totais[self::RECEITAS[$indice]] ?? 0), array_keys($meses));
     }
 }

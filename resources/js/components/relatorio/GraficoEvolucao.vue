@@ -21,21 +21,36 @@ const props = withDefaults(
         rotuloDespesas?: string;
         /** The line shows the month result or the accumulated balance (RN-252). */
         visao?: VisaoRelatorio;
+        /** A card shows only its purchases, without refunds (RN-438). */
+        soGastos?: boolean;
+        /** What the line shows: the view (RN-252), the card's paid amount (RN-438) or nothing. */
+        linha?: 'visao' | 'pago' | 'nenhuma';
     }>(),
     {
         rotuloLinha: 'Saldo acumulado no fim do mês',
         rotuloDespesas: 'Despesas',
         visao: 'acumulado',
+        soGastos: false,
+        linha: 'visao',
     },
 );
 
 const x = (_: MesEvolucao, indice: number): number => indice;
-const barras = [
-    (mes: MesEvolucao): number => mes.receitas / 100,
-    (mes: MesEvolucao): number => mes.despesas / 100,
-];
-const coresBarras = ['var(--grafico-receita)', 'var(--grafico-despesa)'];
+const barraReceitas = (mes: MesEvolucao): number => mes.receitas / 100;
+const barraDespesas = (mes: MesEvolucao): number => mes.despesas / 100;
+const barras = computed(() =>
+    props.soGastos ? [barraDespesas] : [barraReceitas, barraDespesas],
+);
+const coresBarras = computed(() =>
+    props.soGastos
+        ? ['var(--grafico-despesa)']
+        : ['var(--grafico-receita)', 'var(--grafico-despesa)'],
+);
 function valorDaLinha(mes: MesEvolucao): number {
+    if (props.linha === 'pago') {
+        return mes.pago ?? 0;
+    }
+
     return props.visao === 'mes' ? mes.receitas - mes.despesas : mes.acumulado;
 }
 
@@ -79,6 +94,7 @@ const rotuloDoValor = computed(() =>
                     :bar-padding="0.15"
                 />
                 <VisLine
+                    v-if="linha !== 'nenhuma'"
                     :x="x"
                     :y="acumulado"
                     color="var(--primary)"
@@ -108,7 +124,7 @@ const rotuloDoValor = computed(() =>
             aria-hidden="true"
             class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
         >
-            <li class="flex items-center gap-1.5">
+            <li v-if="!soGastos" class="flex items-center gap-1.5">
                 <span class="size-2.5 rounded-sm bg-(--grafico-receita)" />
                 Receitas
             </li>
@@ -116,7 +132,7 @@ const rotuloDoValor = computed(() =>
                 <span class="size-2.5 rounded-sm bg-(--grafico-despesa)" />
                 {{ rotuloDespesas }}
             </li>
-            <li class="flex items-center gap-1.5">
+            <li v-if="linha !== 'nenhuma'" class="flex items-center gap-1.5">
                 <span class="h-0.5 w-3 rounded-full bg-primary" />
                 {{ rotuloLinha }}
             </li>
@@ -128,17 +144,21 @@ const rotuloDoValor = computed(() =>
             <thead>
                 <tr>
                     <th scope="col">Mês</th>
-                    <th scope="col">Receitas</th>
+                    <th v-if="!soGastos" scope="col">Receitas</th>
                     <th scope="col">{{ rotuloDespesas }}</th>
-                    <th scope="col">{{ rotuloLinha }}</th>
+                    <th v-if="linha !== 'nenhuma'" scope="col">
+                        {{ rotuloLinha }}
+                    </th>
                 </tr>
             </thead>
             <tbody>
                 <tr v-for="mes in meses" :key="mes.mes">
                     <th scope="row">{{ nomeDoMes(mes.mes) }}</th>
-                    <td>{{ formatarMoeda(mes.receitas) }}</td>
+                    <td v-if="!soGastos">{{ formatarMoeda(mes.receitas) }}</td>
                     <td>{{ formatarMoeda(mes.despesas) }}</td>
-                    <td>{{ formatarMoeda(valorDaLinha(mes)) }}</td>
+                    <td v-if="linha !== 'nenhuma'">
+                        {{ formatarMoeda(valorDaLinha(mes)) }}
+                    </td>
                 </tr>
             </tbody>
         </table>

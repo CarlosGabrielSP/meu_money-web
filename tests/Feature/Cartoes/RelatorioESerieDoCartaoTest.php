@@ -60,6 +60,18 @@ it('CA-172.3 has no savings rate and shows the card debt in evolution and foreca
         ->where('previsao.primeiroNegativo', null));
 });
 
+it('RN-438 shows what was paid on the card invoices in each month, only on a card', function () {
+    relatorioDe($this->nubank, ['periodo' => '3m'])->assertInertia(fn (Assert $page) => $page
+        ->where('evolucao', fn ($meses) => collect($meses)->map(fn ($mes) => [$mes['mes'], $mes['pago']])->all() === [
+            ['2026-09', 0],
+            ['2026-10', 0],
+            ['2026-11', 30000],
+        ]));
+
+    relatorioDe($this->x, ['periodo' => '3m'])->assertInertia(fn (Assert $page) => $page
+        ->where('evolucao', fn ($meses) => collect($meses)->every(fn ($mes) => ! array_key_exists('pago', $mes))));
+});
+
 it('CA-172.4 lists cards apart with the current and estimated debt', function () {
     relatorioDe($this->x)->assertInertia(fn (Assert $page) => $page
         ->where('cartoes', [[

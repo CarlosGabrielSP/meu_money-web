@@ -15,15 +15,22 @@ const props = withDefaults(
         visao: VisaoRelatorio;
         /** "Compras" on a card (nota 07). */
         rotuloDespesas?: string;
+        /** A card counts only its purchases, without refunds (RN-438). */
+        soGastos?: boolean;
     }>(),
     { rotuloDespesas: 'Despesas' },
 );
 
 type MesPrevisto = PrevisaoRelatorio['meses'][number];
 
+/** Result of the month; on a card, only its purchases, as a debt (RN-438). */
+function resultadoDoMes(mes: MesPrevisto): number {
+    return props.soGastos ? -mes.despesas : mes.resultado;
+}
+
 /** The value shown for the month in the chosen view (RN-252). */
 function valor(mes: MesPrevisto): number {
-    return props.visao === 'mes' ? mes.resultado : mes.acumulado;
+    return props.visao === 'mes' ? resultadoDoMes(mes) : mes.acumulado;
 }
 
 /** The first negative month is highlighted only in the accumulated view (RN-252). */
@@ -109,7 +116,7 @@ function comSinal(valor: number): string {
                 <dl
                     class="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground tabular-nums simples:text-sm"
                 >
-                    <div class="flex gap-1">
+                    <div v-if="!soGastos" class="flex gap-1">
                         <dt>Receitas</dt>
                         <dd class="text-emerald-700 dark:text-emerald-400">
                             {{ formatarMoeda(mes.receitas) }}
@@ -123,7 +130,7 @@ function comSinal(valor: number): string {
                     </div>
                     <div v-if="visao === 'acumulado'" class="flex gap-1">
                         <dt>No mês</dt>
-                        <dd>{{ comSinal(mes.resultado) }}</dd>
+                        <dd>{{ comSinal(resultadoDoMes(mes)) }}</dd>
                     </div>
                 </dl>
             </li>
