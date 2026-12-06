@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { useScroll } from '@vueuse/core';
+import { computed, useTemplateRef } from 'vue';
 import {
     classesChipClaro,
     classesFundoCarteira,
-} from "@/components/carteiras/aparencia";
-import CarteiraIcone from "@/components/carteiras/CarteiraIcone.vue";
-import { formatarMoeda } from "@/lib/dinheiro";
-import type { CarteiraDelegadaResumo, CarteiraResumo } from "@/types";
+} from '@/components/carteiras/aparencia';
+import CarteiraIcone from '@/components/carteiras/CarteiraIcone.vue';
+import { formatarMoeda } from '@/lib/dinheiro';
+import type { CarteiraDelegadaResumo, CarteiraResumo } from '@/types';
 
 const props = defineProps<{
     carteiras: CarteiraResumo[];
@@ -24,13 +25,29 @@ const chips = computed<(CarteiraResumo & { donoNome?: string })[]>(() => [
 const emit = defineEmits<{
     escolher: [id: number];
 }>();
+
+/**
+ * The row fades at the edge that still has wallets beyond it, so a cut chip reads as "scroll for
+ * more" and not as a broken layout.
+ */
+const linha = useTemplateRef<HTMLElement>('linha');
+const { arrivedState } = useScroll(linha);
+const mascara = computed(() => {
+    const esquerda = arrivedState.left ? '#000' : 'transparent';
+    const direita = arrivedState.right ? '#000' : 'transparent';
+    const gradiente = `linear-gradient(to right, ${esquerda}, #000 2rem, #000 calc(100% - 2rem), ${direita})`;
+
+    return { maskImage: gradiente, WebkitMaskImage: gradiente };
+});
 </script>
 
 <template>
     <!-- One card per wallet with its current balance; tapping one shows that wallet (RN-171). The
          delegated ones come last, with their owner (RN-383). -->
     <nav
+        ref="linha"
         aria-label="Carteiras"
+        :style="mascara"
         class="flex snap-x scroll-px-1.5 [scrollbar-width:none] gap-3 overflow-x-auto p-1.5"
         data-tutorial="carteira"
     >

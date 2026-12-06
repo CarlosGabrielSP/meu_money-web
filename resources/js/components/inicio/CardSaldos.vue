@@ -29,6 +29,8 @@ const props = defineProps<{
     /** Background image in place of the skin; never for a delegated wallet (RN-399). */
     imagem?: string | null;
     modoImagem?: ModoImagem | null;
+    /** A visit to another month or wallet is loading: the values dim until the new ones arrive. */
+    carregando?: boolean;
 }>();
 
 /** Wallet color, skin or background image of the card (RN-397 to RN-399). */
@@ -106,6 +108,7 @@ function largura(valor: number): string {
         :class="fundo.classes"
         :style="fundo.estilo"
         aria-label="Saldos"
+        :aria-busy="carregando || undefined"
         data-tutorial="saldos"
     >
         <!-- "Do mês" first, as the default view (RN-391); the simple mode shows the month, which
@@ -121,7 +124,7 @@ function largura(valor: number): string {
                 <button
                     type="button"
                     :aria-pressed="visao === 'mes'"
-                    class="rounded-md px-3 py-2 aria-pressed:bg-saldo-foreground aria-pressed:text-saldo"
+                    class="min-h-11 rounded-md px-4 font-medium transition-colors aria-pressed:bg-saldo-foreground aria-pressed:text-saldo motion-reduce:transition-none sm:min-h-9"
                     @click="visao = 'mes'"
                 >
                     Do mês
@@ -129,7 +132,7 @@ function largura(valor: number): string {
                 <button
                     type="button"
                     :aria-pressed="visao === 'acumulado'"
-                    class="rounded-md px-3 py-2 aria-pressed:bg-saldo-foreground aria-pressed:text-saldo"
+                    class="min-h-11 rounded-md px-4 font-medium transition-colors aria-pressed:bg-saldo-foreground aria-pressed:text-saldo motion-reduce:transition-none sm:min-h-9"
                     @click="visao = 'acumulado'"
                 >
                     Saldo
@@ -151,7 +154,8 @@ function largura(valor: number): string {
         <!-- Each view keeps its own height; the box animates the height and the views cross-fade
              in 180 ms, like the "Repetir" expansion, and respect reduced motion. -->
         <div
-            class="relative overflow-clip transition-[height] duration-[180ms] ease-out [overflow-clip-margin:0.25rem] motion-reduce:transition-none"
+            class="relative overflow-clip transition-[height,opacity] duration-[180ms] ease-out [overflow-clip-margin:0.25rem] motion-reduce:transition-none"
+            :class="{ 'opacity-50 delay-150': carregando }"
             :style="altura === null ? undefined : { height: `${altura}px` }"
         >
             <div ref="conteudo">
@@ -278,13 +282,17 @@ function largura(valor: number): string {
                                 class="mt-3 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums"
                             >
                                 <span class="whitespace-nowrap text-red-200"
-                                    ><CalculoDoValor v-bind="calculos.aPagar"
+                                    ><CalculoDoValor
+                                        v-bind="calculos.aPagar"
+                                        discreto
                                         >− {{ formatarMoeda(saldos.aPagar) }} a
                                         pagar</CalculoDoValor
                                     ></span
                                 >
                                 <span class="whitespace-nowrap text-emerald-200"
-                                    ><CalculoDoValor v-bind="calculos.aReceber"
+                                    ><CalculoDoValor
+                                        v-bind="calculos.aReceber"
+                                        discreto
                                         >+
                                         {{ formatarMoeda(saldos.aReceber) }} a
                                         receber</CalculoDoValor
@@ -296,7 +304,9 @@ function largura(valor: number): string {
                         <!-- Simple mode: the realized balance, then what is left to receive and pay (RN-386). -->
                         <div v-else class="tabular-nums">
                             <span class="whitespace-nowrap">
-                                <CalculoDoValor v-bind="calculos.realizado"
+                                <CalculoDoValor
+                                    v-bind="calculos.realizado"
+                                    discreto
                                     >{{ formatarMoeda(saldos.acumulado.atual) }}
                                     <span
                                         class="text-sm text-saldo-foreground/75"
@@ -310,7 +320,9 @@ function largura(valor: number): string {
                                 <span
                                     class="whitespace-nowrap text-emerald-200"
                                 >
-                                    <CalculoDoValor v-bind="calculos.aReceber"
+                                    <CalculoDoValor
+                                        v-bind="calculos.aReceber"
+                                        discreto
                                         >+
                                         {{ formatarMoeda(saldos.aReceber) }} a
                                         receber</CalculoDoValor
@@ -322,7 +334,9 @@ function largura(valor: number): string {
                                     >·</span
                                 >
                                 <span class="whitespace-nowrap text-red-200"
-                                    ><CalculoDoValor v-bind="calculos.aPagar"
+                                    ><CalculoDoValor
+                                        v-bind="calculos.aPagar"
+                                        discreto
                                         >− {{ formatarMoeda(saldos.aPagar) }} a
                                         pagar</CalculoDoValor
                                     ></span
@@ -362,6 +376,7 @@ function largura(valor: number): string {
                                 >
                                     <CalculoDoValor
                                         v-bind="calculos.receitas"
+                                        discreto
                                         >{{
                                             formatarMoeda(saldos.receitas)
                                         }}</CalculoDoValor
@@ -377,6 +392,7 @@ function largura(valor: number): string {
                                 >
                                     <CalculoDoValor
                                         v-bind="calculos.despesas"
+                                        discreto
                                         >{{
                                             formatarMoeda(saldos.despesas)
                                         }}</CalculoDoValor
@@ -390,6 +406,7 @@ function largura(valor: number): string {
                                 <dd class="font-medium tabular-nums">
                                     <CalculoDoValor
                                         v-bind="calculos.movimentacao"
+                                        discreto
                                         >{{
                                             formatarMoeda(saldos.mes.atual)
                                         }}</CalculoDoValor
@@ -400,38 +417,38 @@ function largura(valor: number): string {
 
                         <!-- Only in the current month, when there are pending shares from earlier months
                  (RN-349, DEC-110); the server sends null in other months. -->
-                        <p
+                        <dl
                             v-if="temPendentesAnteriores"
-                            class="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums"
+                            class="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 border-t border-saldo-foreground/15 pt-3 text-sm tabular-nums"
                         >
-                            <span class="whitespace-nowrap">
-                                <span class="text-saldo-foreground/75">
-                                    Pendentes anteriores
-                                </span>
+                            <dt class="text-saldo-foreground/75">
+                                Pendentes anteriores
+                            </dt>
+                            <dd class="text-right">
                                 <CalculoDoValor
                                     v-bind="calculos.pendentesAnteriores"
+                                    discreto
                                     >{{
                                         formatarMoeda(pendentesAnteriores)
                                     }}</CalculoDoValor
                                 >
-                            </span>
-                            <span
-                                class="text-saldo-foreground/50"
-                                aria-hidden="true"
-                                >·</span
-                            >
-                            <span class="whitespace-nowrap">
-                                <span class="text-saldo-foreground/75">
-                                    Com os pendentes
-                                </span>
-                                <CalculoDoValor v-bind="calculos.comEles">{{
-                                    formatarMoeda(
-                                        saldos.mes.estimado +
-                                            pendentesAnteriores,
-                                    )
-                                }}</CalculoDoValor>
-                            </span>
-                        </p>
+                            </dd>
+                            <dt class="text-saldo-foreground/75">
+                                Com os pendentes
+                            </dt>
+                            <dd class="text-right font-semibold">
+                                <CalculoDoValor
+                                    v-bind="calculos.comEles"
+                                    discreto
+                                    >{{
+                                        formatarMoeda(
+                                            saldos.mes.estimado +
+                                                pendentesAnteriores,
+                                        )
+                                    }}</CalculoDoValor
+                                >
+                            </dd>
+                        </dl>
                     </div>
                 </Transition>
             </div>

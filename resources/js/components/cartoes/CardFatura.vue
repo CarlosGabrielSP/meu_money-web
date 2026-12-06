@@ -31,6 +31,8 @@ const props = defineProps<{
     simuladas?: Simuladas | null;
     /** Blocks the simple mode month picker while the page loads (RN-390). */
     mesDesabilitado?: boolean;
+    /** A visit to another month or wallet is loading: the values dim until the new ones arrive. */
+    carregando?: boolean;
     /** Wallet color: the card takes it as a gradient (RN-397). */
     cor?: string | null;
     /** Card skin over the wallet color; never for a delegated wallet (RN-398). */
@@ -98,10 +100,11 @@ const credito = computed(() => props.fatura.aPagar < 0);
     <!-- Invoice card of the card screen (RN-198, RN-223), in place of the balances card. Purchases and
          income are the invoice totals, with the contacts' parts (RN-239, CA-183.1). -->
     <section
-        class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm md:p-6 dark:border dark:border-saldo-borda"
-        :class="fundo.classes"
+        class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm *:transition-opacity *:duration-[180ms] motion-reduce:*:transition-none md:p-6 dark:border dark:border-saldo-borda"
         :style="fundo.estilo"
         aria-label="Fatura"
+        :aria-busy="carregando || undefined"
+        :class="[fundo.classes, { '*:opacity-50 *:delay-150': carregando }]"
         data-tutorial="saldos"
     >
         <div
@@ -172,7 +175,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 {{ credito ? 'Crédito acumulado' : 'A pagar acumulado' }}
             </dt>
             <dd class="text-right font-semibold tabular-nums">
-                <CalculoDoValor v-bind="calculos.aPagar">{{
+                <CalculoDoValor v-bind="calculos.aPagar" discreto>{{
                     formatarMoeda(Math.abs(fatura.aPagar))
                 }}</CalculoDoValor>
             </dd>
@@ -180,7 +183,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 Só esta fatura · sem saldo anterior
             </dt>
             <dd class="text-right font-semibold tabular-nums">
-                <CalculoDoValor v-bind="calculos.soEsta">{{
+                <CalculoDoValor v-bind="calculos.soEsta" discreto>{{
                     formatarMoeda(saldoSoDestaFatura)
                 }}</CalculoDoValor>
             </dd>
@@ -214,15 +217,19 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 <div class="grid gap-0.5">
                     <dt class="text-saldo-foreground/75">Saldo anterior</dt>
                     <dd class="font-medium tabular-nums">
-                        <CalculoDoValor v-bind="calculos.saldoAnterior">{{
-                            formatarMoeda(fatura.saldoAnterior)
-                        }}</CalculoDoValor>
+                        <CalculoDoValor
+                            v-bind="calculos.saldoAnterior"
+                            discreto
+                            >{{
+                                formatarMoeda(fatura.saldoAnterior)
+                            }}</CalculoDoValor
+                        >
                     </dd>
                 </div>
                 <div class="grid gap-0.5">
                     <dt class="text-saldo-foreground/75">Compras</dt>
                     <dd class="font-medium text-red-200 tabular-nums">
-                        <CalculoDoValor v-bind="calculos.compras">{{
+                        <CalculoDoValor v-bind="calculos.compras" discreto>{{
                             formatarMoeda(compras)
                         }}</CalculoDoValor>
                     </dd>
@@ -230,7 +237,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 <div class="grid gap-0.5">
                     <dt class="text-saldo-foreground/75">Receitas</dt>
                     <dd class="font-medium text-emerald-200 tabular-nums">
-                        <CalculoDoValor v-bind="calculos.receitas">{{
+                        <CalculoDoValor v-bind="calculos.receitas" discreto>{{
                             formatarMoeda(receitas)
                         }}</CalculoDoValor>
                     </dd>
@@ -238,7 +245,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 <div class="grid gap-0.5">
                     <dt class="text-saldo-foreground/75">Pagamentos</dt>
                     <dd class="font-medium tabular-nums">
-                        <CalculoDoValor v-bind="calculos.pagamentos">{{
+                        <CalculoDoValor v-bind="calculos.pagamentos" discreto>{{
                             formatarMoeda(fatura.pagamentos)
                         }}</CalculoDoValor>
                     </dd>

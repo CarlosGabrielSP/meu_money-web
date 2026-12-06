@@ -18,6 +18,8 @@ const props = defineProps<{
     mes: string;
     /** While the page loads, as the month navigation of the full mode (RN-345). */
     disabled?: boolean;
+    /** Side of the trigger the picker lines up with; the card puts it at the end. */
+    alinhar?: 'start' | 'center' | 'end';
 }>();
 
 /** The same year range as the year field of the full mode navigation. */
@@ -62,7 +64,7 @@ function escolher(indice: number): void {
         <PopoverTrigger as-child>
             <button
                 type="button"
-                class="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1.5 font-semibold focus-visible:ring-2 focus-visible:ring-saldo-foreground/60 focus-visible:outline-none"
+                class="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1.5 font-semibold focus-visible:ring-2 focus-visible:ring-current/60 focus-visible:outline-none"
                 data-test="seletor-mes-card"
                 :disabled="disabled"
                 v-bind="$attrs"
@@ -71,7 +73,7 @@ function escolher(indice: number): void {
                 <ChevronDown class="size-4 opacity-75" aria-hidden="true" />
             </button>
         </PopoverTrigger>
-        <PopoverContent class="w-72" align="end">
+        <PopoverContent class="w-72" :align="alinhar ?? 'end'">
             <div class="mb-3 flex items-center justify-between">
                 <Button
                     variant="ghost"

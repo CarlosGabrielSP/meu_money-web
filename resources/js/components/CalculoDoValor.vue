@@ -18,6 +18,11 @@ const props = defineProps<{
     total: number;
     /** Note under the total (RN-381). */
     nota?: string;
+    /**
+     * Secondary value: a dotted underline marks it as explainable instead of the info icon, so the
+     * card keeps one icon per main value and less visual noise.
+     */
+    discreto?: boolean;
 }>();
 
 const visiveis = computed(() =>
@@ -57,11 +62,19 @@ function valorDaLinha(indice: number, valor: number): string {
             <button
                 type="button"
                 class="inline-flex max-w-full cursor-help items-center gap-1 rounded-md text-left focus-visible:ring-2 focus-visible:ring-saldo-foreground/60 focus-visible:outline-none"
+                :class="{
+                    'underline decoration-current/50 decoration-dotted decoration-1 underline-offset-4 hover:decoration-current':
+                        discreto,
+                }"
                 data-test="calculo-do-valor"
             >
                 <slot />
                 <span class="sr-only">, ver cálculo de {{ titulo }}</span>
-                <Info class="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                <Info
+                    v-if="!discreto"
+                    class="size-3.5 shrink-0 opacity-60"
+                    aria-hidden="true"
+                />
             </button>
         </PopoverTrigger>
         <PopoverContent class="w-80 max-w-[calc(100vw-2rem)]" align="start">

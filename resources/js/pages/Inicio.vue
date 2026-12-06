@@ -248,6 +248,9 @@ const secoesVisiveis = computed(() =>
     ),
 );
 
+/** A visit to another month, wallet or filter is loading: the card dims and the month locks. */
+const carregando = ref(false);
+
 function navegar(
     mudancas: Partial<Filtros & { carteira: number; mes: string }>,
 ): void {
@@ -265,7 +268,12 @@ function navegar(
                 ([, valor]) => valor !== null && valor !== '',
             ),
         ),
-        { preserveScroll: true, preserveState: true },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => (carregando.value = true),
+            onFinish: () => (carregando.value = false),
+        },
     );
 }
 
@@ -566,6 +574,7 @@ onMounted(() => {
 
             <NavegacaoMes
                 :mes="mes"
+                :disabled="carregando"
                 data-tutorial="mes"
                 @navegar="(novo) => navegar({ mes: novo })"
             />
@@ -593,6 +602,8 @@ onMounted(() => {
                             :hoje="hoje"
                             :simples="modoSimples"
                             :membro="delegacao !== null"
+                            :carregando="carregando"
+                            :mes-desabilitado="carregando"
                             @navegar="(novo) => navegar({ mes: novo })"
                         />
                         <CardSaldos
@@ -605,6 +616,8 @@ onMounted(() => {
                             :saldos="saldos"
                             :simples="modoSimples"
                             :mes="mes"
+                            :carregando="carregando"
+                            :mes-desabilitado="carregando"
                             @navegar="(novo) => navegar({ mes: novo })"
                         />
                     </div>
