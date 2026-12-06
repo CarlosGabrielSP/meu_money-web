@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
 import {
     classesChipClaro,
     classesFundoCarteira,
@@ -17,10 +17,20 @@ const props = defineProps<{
     saldos: Record<string, number>;
 }>();
 
-const chips = computed<(CarteiraResumo & { donoNome?: string })[]>(() => [
-    ...props.carteiras,
-    ...props.delegadas,
-]);
+/**
+ * The default wallet stays first (the server sends it first); the shown wallet, when it is not the
+ * default, leaves its place and comes second, the others keep their order.
+ */
+const chips = computed<(CarteiraResumo & { donoNome?: string })[]>(() => {
+    const todas = [...props.carteiras, ...props.delegadas];
+    const posicao = todas.findIndex((carteira) => carteira.id === props.atual);
+
+    if (posicao > 1) {
+        todas.splice(1, 0, ...todas.splice(posicao, 1));
+    }
+
+    return todas;
+});
 
 const emit = defineEmits<{
     escolher: [id: number];
@@ -31,6 +41,20 @@ const linha = useTemplateRef<HTMLElement>('linha');
 // A wallet added, removed or renamed, or a new balance, changes the row content without changing
 // the row size.
 const mascara = useBordaDeRolagem(linha, [chips, () => props.saldos]);
+
+/** The shown wallet is now second: bring the row back to its start so it is in view. */
+watch(
+    () => props.atual,
+    () =>
+        linha.value?.scrollTo({
+            left: 0,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+                .matches
+                ? 'auto'
+                : 'smooth',
+        }),
+    { flush: 'post' },
+);
 </script>
 
 <template>
