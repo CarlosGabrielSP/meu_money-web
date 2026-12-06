@@ -204,8 +204,8 @@ export function calculosDosSaldos(
             total: saldos.despesas,
         },
         movimentacao: {
-            titulo: 'Movimentação realizada no mês',
-            descricao: `O que de fato entrou e saiu em ${nomeDoMes}.`,
+            titulo: 'Movimentação do mês',
+            descricao: `O que de fato entrou e saiu somente em ${nomeDoMes}.`,
             linhas: [
                 {
                     rotulo: 'Receitas recebidas no mês',

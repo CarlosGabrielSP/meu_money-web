@@ -325,7 +325,8 @@ function largura(valor: number): string {
                                     >{{ formatarMoeda(saldos.acumulado.atual) }}
                                     <span
                                         class="text-sm text-saldo-foreground/75"
-                                        >realizado</span
+                                    >
+                                        - Realizado</span
                                     ></CalculoDoValor
                                 >
                             </span>
@@ -346,8 +347,8 @@ function largura(valor: number): string {
                                 <span
                                     class="text-saldo-foreground/50"
                                     aria-hidden="true"
-                                    >·</span
                                 >
+                                </span>
                                 <span class="whitespace-nowrap text-red-200"
                                     ><CalculoDoValor
                                         v-bind="calculos.aPagar"
@@ -416,7 +417,7 @@ function largura(valor: number): string {
                             </div>
                             <div v-if="!simples" class="grid gap-0.5">
                                 <dt class="text-saldo-foreground/75">
-                                    Movimentação realizada no mês
+                                    Movimentação do mês
                                 </dt>
                                 <dd class="font-medium tabular-nums">
                                     <CalculoDoValor
