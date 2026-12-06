@@ -129,9 +129,10 @@ function classeDoIcone(item: string): string {
                 @click="adicionar"
             >
                 <!-- 56 px, a quarter of it (14 px) above the bar edge, counting its 1 px border; the ring in the page color
-                     separates it from the bar. -->
+                     separates it from the bar. Its shadow falls down onto the bar; in dark mode it
+                     glows in the button color. -->
                 <span
-                    class="-mt-[15px] flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background transition-transform active:scale-95 motion-reduce:transition-none"
+                    class="-mt-[15px] flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_12px_-3px_rgb(0_0_0/0.4)] ring-4 ring-background transition-transform active:scale-95 motion-reduce:transition-none dark:shadow-[0_4px_12px_0_color-mix(in_oklab,var(--primary)_90%,transparent),0_10px_30px_6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
                 >
                     <Plus class="size-7" />
                 </span>
