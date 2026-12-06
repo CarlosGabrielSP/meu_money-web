@@ -16,7 +16,7 @@ enum PeriodoRelatorio: string
     case DozeMeses = '12m';
     case Ano = 'ano';
 
-    public const self PADRAO = self::SeisMeses;
+    public const self PADRAO = self::Mes;
 
     /**
      * First day of every month of the period, in order.

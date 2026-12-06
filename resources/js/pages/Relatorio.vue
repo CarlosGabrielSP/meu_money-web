@@ -2,8 +2,9 @@
 import { Head, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
-import CampoSelecao from '@/components/CampoSelecao.vue';
 import CarteiraIcone from '@/components/carteiras/CarteiraIcone.vue';
+import Heading from '@/components/Heading.vue';
+import CartoesCarteira from '@/components/inicio/CartoesCarteira.vue';
 import AlternarVisao from '@/components/relatorio/AlternarVisao.vue';
 import BlocoRelatorio from '@/components/relatorio/BlocoRelatorio.vue';
 import CompromissosSeries from '@/components/relatorio/CompromissosSeries.vue';
@@ -120,22 +121,34 @@ function navegar(mudancas: {
     );
 }
 
-/** The cards come after the common wallets, under their own heading (nota 07). */
-const opcoesDeCarteira = computed(() =>
-    props.carteiras
-        ? [
-              ...props.carteiras.map((opcao) => ({
-                  valor: opcao.id,
-                  rotulo: opcao.nome,
-                  grupo: 'Carteiras',
-              })),
-              ...(props.cartoes ?? []).map((opcao) => ({
-                  valor: opcao.id,
-                  rotulo: opcao.nome,
-                  grupo: 'Cartões',
-              })),
-          ]
-        : [{ valor: props.carteira.id, rotulo: props.carteira.nome }],
+/**
+ * Wallets of the rail, the same as on Início: the default first, the cards after the common wallets
+ * (nota 07), each with its current balance or, on a card, its current debt.
+ */
+const carteirasDoTrilho = computed<CarteiraResumo[]>(() => [
+    ...(props.carteiras ?? []).map(({ id, nome, cor, icone }) => ({
+        id,
+        nome,
+        cor,
+        icone,
+        tipo: 'comum' as const,
+    })),
+    ...(props.cartoes ?? []).map(({ id, nome, cor, icone }) => ({
+        id,
+        nome,
+        cor,
+        icone,
+        tipo: 'cartao' as const,
+    })),
+]);
+
+const saldosDoTrilho = computed(() =>
+    Object.fromEntries(
+        [...(props.carteiras ?? []), ...(props.cartoes ?? [])].map((item) => [
+            item.id,
+            item.atual,
+        ]),
+    ),
 );
 const ehCartao = computed(() => props.carteira.tipo === 'cartao');
 
@@ -160,6 +173,11 @@ const mostrarEvolucao = computed(
     () => props.evolucao !== undefined && props.evolucao.length >= 3,
 );
 
+/** The previous period has the same size: one month is "mês anterior". */
+const comparacao = computed(() =>
+    mesesDoPeriodo.value === 1 ? 'mês anterior' : 'período anterior',
+);
+
 const rotuloDespesas = computed(() =>
     ehCartao.value ? 'Compras' : 'Despesas',
 );
@@ -168,73 +186,68 @@ const rotuloDespesas = computed(() =>
 <template>
     <Head title="Relatório" />
 
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:gap-8">
+    <div class="flex flex-col gap-6 p-4">
+        <div class="flex items-start justify-between gap-4">
+            <Heading
+                title="Relatório"
+                description="Para onde foi seu dinheiro e o que vem pela frente"
+            />
+            <BotaoPrivacidade />
+        </div>
+
         <!-- Filters first: which wallet and which period. Everything below follows them. -->
-        <header class="grid gap-3">
-            <div class="flex items-center justify-between gap-4">
-                <h1 class="font-display text-2xl font-semibold tracking-tight">
-                    Relatório
-                </h1>
-                <BotaoPrivacidade />
+        <div class="grid gap-3">
+            <!-- The same rail as on Início (RN-171, RN-427). The simple mode has only the period
+                 selector (RN-188). -->
+            <CartoesCarteira
+                v-if="!modoSimples && carteirasDoTrilho.length > 0"
+                class="-mx-1.5 min-w-0"
+                :carteiras="carteirasDoTrilho"
+                :delegadas="[]"
+                :atual="carteira.id"
+                :saldos="saldosDoTrilho"
+                @escolher="navegar({ carteira: $event })"
+            />
+            <div v-else class="flex min-w-0 items-center gap-2">
+                <CarteiraIcone :cor="carteira.cor" :icone="carteira.icone" />
+                <span class="truncate text-lg font-medium">{{
+                    carteira.nome
+                }}</span>
             </div>
             <div
-                class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+                role="group"
+                aria-label="Período"
+                class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0"
             >
-                <div class="flex min-w-0 items-center gap-2">
-                    <CarteiraIcone
-                        :cor="carteira.cor"
-                        :icone="carteira.icone"
-                    />
-                    <!-- The simple mode has only the period selector (RN-188). -->
-                    <span
-                        v-if="modoSimples"
-                        class="truncate text-lg font-medium"
-                        >{{ carteira.nome }}</span
-                    >
-                    <CampoSelecao
-                        v-else
-                        :model-value="carteira.id"
-                        :opcoes="opcoesDeCarteira"
-                        rotulo="Carteira"
-                        class="min-h-11 font-medium sm:w-56"
-                        @update:model-value="
-                            (id) => id !== null && navegar({ carteira: id })
-                        "
-                    />
-                </div>
-                <div
-                    role="group"
-                    aria-label="Período"
-                    class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0"
+                <button
+                    v-for="opcao in periodos"
+                    :key="opcao.valor"
+                    type="button"
+                    class="min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none simples:text-base"
+                    :class="
+                        periodo === opcao.valor
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground'
+                    "
+                    :aria-pressed="periodo === opcao.valor"
+                    :aria-label="opcao.nome"
+                    @click="
+                        periodo !== opcao.valor &&
+                        navegar({ periodo: opcao.valor })
+                    "
                 >
-                    <button
-                        v-for="opcao in periodos"
-                        :key="opcao.valor"
-                        type="button"
-                        class="min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none simples:text-base"
-                        :class="
-                            periodo === opcao.valor
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground'
-                        "
-                        :aria-pressed="periodo === opcao.valor"
-                        :aria-label="opcao.nome"
-                        @click="
-                            periodo !== opcao.valor &&
-                            navegar({ periodo: opcao.valor })
-                        "
-                    >
-                        {{ opcao.rotulo }}
-                    </button>
-                </div>
+                    {{ opcao.rotulo }}
+                </button>
             </div>
-        </header>
+        </div>
 
         <ResumoRelatorio
             :resumo="resumo"
             :rotulo-periodo="rotuloPeriodo"
             :simples="modoSimples"
             :sem-taxa="ehCartao"
+            :rotulo-despesas="rotuloDespesas"
+            :comparacao="comparacao"
         />
 
         <SecaoRelatorio
@@ -261,6 +274,7 @@ const rotuloDespesas = computed(() =>
                         v-else
                         :despesas="despesasPorCategoria"
                         :simples="modoSimples"
+                        :comparacao="comparacao"
                     />
                 </BlocoRelatorio>
 
@@ -289,12 +303,13 @@ const rotuloDespesas = computed(() =>
         >
             <BlocoRelatorio
                 titulo="Evolução"
-                :descricao="`Barras: receitas e ${rotuloDespesas.toLowerCase()}. Linha: ${
+                :ajuda="`Barras: receitas e ${rotuloDespesas.toLowerCase()} de cada mês. Linha: ${
                     visao === 'mes'
-                        ? 'resultado do mês'
+                        ? 'resultado do mês, receitas menos ' +
+                          rotuloDespesas.toLowerCase()
                         : ehCartao
-                          ? 'dívida do cartão no fim do mês'
-                          : 'saldo no fim do mês'
+                          ? 'dívida do cartão no fim de cada mês'
+                          : 'saldo no fim de cada mês'
                 }.`"
             >
                 <template #acao>
@@ -325,13 +340,13 @@ const rotuloDespesas = computed(() =>
             <div class="grid gap-4 lg:grid-cols-2">
                 <BlocoRelatorio
                     titulo="Previsão"
-                    :descricao="
+                    :ajuda="`${
                         visao === 'mes'
-                            ? 'Resultado de cada mês'
+                            ? 'Resultado de cada um dos próximos meses'
                             : ehCartao
-                              ? 'Dívida do cartão no fim de cada mês'
-                              : 'Saldo no fim de cada mês'
-                    "
+                              ? 'Dívida do cartão no fim de cada um dos próximos meses'
+                              : 'Saldo no fim de cada um dos próximos meses'
+                    }, calculado só com os lançamentos já feitos. O que ainda não foi lançado não entra.`"
                 >
                     <template #acao>
                         <AlternarVisao

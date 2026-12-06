@@ -1,21 +1,29 @@
 <script setup lang="ts">
+import VariacaoRelatorio from '@/components/relatorio/VariacaoRelatorio.vue';
 import { formatarMoeda } from '@/lib/dinheiro';
-import { formatarPercentual, formatarVariacao } from '@/lib/relatorio';
+import { formatarPercentual } from '@/lib/relatorio';
 import type { ResumoRelatorio } from '@/types';
 
-defineProps<{
-    resumo: ResumoRelatorio;
-    /** "Junho a novembro de 2026", the months of the period. */
-    rotuloPeriodo: string;
-    simples: boolean;
-    /** A card has no savings rate (RN-227, R7). */
-    semTaxa?: boolean;
-}>();
+withDefaults(
+    defineProps<{
+        resumo: ResumoRelatorio;
+        /** "Junho a novembro de 2026", the months of the period. */
+        rotuloPeriodo: string;
+        simples: boolean;
+        /** A card has no savings rate (RN-227, R7). */
+        semTaxa?: boolean;
+        /** "Compras" on a card (nota 07). */
+        rotuloDespesas?: string;
+        /** "mês anterior" when the period is one month, else "período anterior". */
+        comparacao?: string;
+    }>(),
+    { rotuloDespesas: 'Despesas', comparacao: 'período anterior' },
+);
 </script>
 
 <template>
     <!-- Summary of the period (RN-180), in the main card style of the home screen (DEC-070): the
-         result is the large number; the change compares with the previous period. -->
+         result is the large number; each change compares with the previous period, with an arrow. -->
     <section
         class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm md:p-6 dark:border dark:border-saldo-borda"
         aria-labelledby="resumo-titulo"
@@ -29,10 +37,14 @@ defineProps<{
                 :class="{ 'text-red-300': resumo.resultado < 0 }"
                 >{{ formatarMoeda(resumo.resultado) }}</span
             >
-            <span class="text-sm text-saldo-foreground/75 tabular-nums">
-                {{ formatarVariacao(resumo.variacoes.resultado) }}
-                <span class="sr-only">em relação ao período anterior</span>
-                <span aria-hidden="true">vs. anterior</span>
+            <span
+                class="inline-flex items-center gap-1 text-sm text-saldo-foreground/75"
+            >
+                <VariacaoRelatorio
+                    :valor="resumo.variacoes.resultado"
+                    :comparacao="comparacao"
+                />
+                <span aria-hidden="true">vs. {{ comparacao }}</span>
             </span>
         </p>
 
@@ -51,9 +63,13 @@ defineProps<{
                 <dd class="font-medium text-emerald-300 tabular-nums">
                     {{ formatarMoeda(resumo.receitas) }}
                     <span
-                        class="block text-xs font-normal text-saldo-foreground/75 simples:inline simples:text-base"
-                        >{{ formatarVariacao(resumo.variacoes.receitas) }}</span
+                        class="flex text-xs font-normal text-saldo-foreground/75 simples:inline-flex simples:text-base"
                     >
+                        <VariacaoRelatorio
+                            :valor="resumo.variacoes.receitas"
+                            :comparacao="comparacao"
+                        />
+                    </span>
                 </dd>
             </div>
             <div
@@ -63,13 +79,17 @@ defineProps<{
                         : 'grid gap-0.5'
                 "
             >
-                <dt class="text-saldo-foreground/75">Despesas</dt>
+                <dt class="text-saldo-foreground/75">{{ rotuloDespesas }}</dt>
                 <dd class="font-medium text-red-300 tabular-nums">
                     {{ formatarMoeda(resumo.despesas) }}
                     <span
-                        class="block text-xs font-normal text-saldo-foreground/75 simples:inline simples:text-base"
-                        >{{ formatarVariacao(resumo.variacoes.despesas) }}</span
+                        class="flex text-xs font-normal text-saldo-foreground/75 simples:inline-flex simples:text-base"
                     >
+                        <VariacaoRelatorio
+                            :valor="resumo.variacoes.despesas"
+                            :comparacao="comparacao"
+                        />
+                    </span>
                 </dd>
             </div>
             <div

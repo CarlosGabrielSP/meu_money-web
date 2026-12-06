@@ -6,6 +6,7 @@ import { computed, ref } from 'vue';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import CampoSelecao from '@/components/CampoSelecao.vue';
 import CardFatura from '@/components/cartoes/CardFatura.vue';
+import Heading from '@/components/Heading.vue';
 import CardSaldos from '@/components/inicio/CardSaldos.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -164,13 +165,14 @@ function removerOperacao(id: number): void {
 <template>
     <Head title="Simulador" />
 
-    <div class="mx-auto grid w-full max-w-5xl gap-4 p-4 md:gap-6 md:p-6">
-        <header class="flex items-center justify-between gap-3">
-            <h1 class="font-display text-2xl font-semibold tracking-tight">
-                Simulador
-            </h1>
+    <div class="flex flex-col gap-6 p-4">
+        <div class="flex items-start justify-between gap-4">
+            <Heading
+                title="Simulador"
+                description="Veja como lançamentos hipotéticos mudam seus saldos"
+            />
             <BotaoPrivacidade />
-        </header>
+        </div>
 
         <p
             v-if="!disponivel"

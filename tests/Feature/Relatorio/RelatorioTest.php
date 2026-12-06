@@ -101,12 +101,12 @@ function exemploResumo(): void
     cotaNoRelatorio('2026-10-01', 'receita', 77700, carteira: Carteira::factory()->for(test()->user)->create(['nome' => 'Y']));
 }
 
-it('CA-140.1 opens the default wallet in 6 months without a last used wallet', function () {
+it('CA-140.1 opens the default wallet in this month without a last used wallet', function () {
     $this->actingAs($this->user)->get(route('relatorio'))->assertInertia(fn (Assert $page) => $page
         ->component('Relatorio')
         ->where('carteira.id', $this->principal->id)
-        ->where('periodo', '6m')
-        ->where('intervalo', ['inicio' => '2026-06', 'fim' => '2026-11']));
+        ->where('periodo', 'mes')
+        ->where('intervalo', ['inicio' => '2026-11', 'fim' => '2026-11']));
 });
 
 it('CA-140.2 opens the last used wallet without parameters', function () {
@@ -131,8 +131,8 @@ it('CA-140.4 forbids a wallet of another user', function () {
     $this->actingAs($this->user)->get(route('relatorio', ['carteira' => $outra->id]))->assertForbidden();
 });
 
-it('CA-140.5 falls back to 6 months for an invalid period', function () {
-    relatorioDeX(['periodo' => '7m'])->assertInertia(fn (Assert $page) => $page->where('periodo', '6m'));
+it('CA-140.5 falls back to this month for an invalid period', function () {
+    relatorioDeX(['periodo' => '7m'])->assertInertia(fn (Assert $page) => $page->where('periodo', 'mes'));
 });
 
 it('CA-141.1 sums the period and compares it with the previous one', function () {

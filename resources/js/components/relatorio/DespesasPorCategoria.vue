@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CategoriaIcone from '@/components/categorias/CategoriaIcone.vue';
+import VariacaoRelatorio from '@/components/relatorio/VariacaoRelatorio.vue';
 import { Button } from '@/components/ui/button';
 import { formatarMoeda } from '@/lib/dinheiro';
 import { formatarPercentual } from '@/lib/relatorio';
@@ -11,6 +11,8 @@ const props = defineProps<{
     despesas: DespesasCategoria;
     /** The simple mode hides the change against the previous period (RN-188). */
     simples: boolean;
+    /** "mês anterior" or "período anterior". */
+    comparacao: string;
 }>();
 
 /** Categories shown before "Ver todas". */
@@ -74,29 +76,13 @@ function largura(valor: number): string {
                         >
                         <span
                             v-if="!simples && categoria.variacao !== null"
-                            class="flex items-center gap-0.5"
+                            class="flex items-center gap-1"
                         >
-                            <component
-                                :is="
-                                    categoria.variacao > 0 ? ArrowUp : ArrowDown
-                                "
-                                v-if="categoria.variacao !== 0"
-                                class="size-3"
-                                aria-hidden="true"
+                            <VariacaoRelatorio
+                                :valor="categoria.variacao"
+                                :comparacao="comparacao"
                             />
-                            <span class="sr-only">{{
-                                categoria.variacao > 0
-                                    ? 'Subiu'
-                                    : categoria.variacao < 0
-                                      ? 'Caiu'
-                                      : 'Igual'
-                            }}</span>
-                            {{
-                                formatarPercentual(Math.abs(categoria.variacao))
-                            }}
-                            <span class="sr-only"
-                                >em relação ao período anterior</span
-                            >
+                            <span aria-hidden="true">vs. {{ comparacao }}</span>
                         </span>
                     </span>
                 </span>

@@ -89,6 +89,8 @@ const rotuloDoValor = computed(() =>
                     :tick-format="rotuloDoMes"
                     :num-ticks="meses.length"
                     :tick-values="meses.map((_, indice) => indice)"
+                    :tick-text-angle="-45"
+                    tick-text-align="right"
                     :grid-line="false"
                     :domain-line="false"
                     :tick-line="false"
