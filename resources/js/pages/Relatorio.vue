@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
+import { useLocalStorage } from '@vueuse/core';
 import { computed } from 'vue';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import CarteiraIcone from '@/components/carteiras/CarteiraIcone.vue';
 import Heading from '@/components/Heading.vue';
 import CartoesCarteira from '@/components/inicio/CartoesCarteira.vue';
-import AlternarVisao from '@/components/relatorio/AlternarVisao.vue';
+import AlternarOpcoes from '@/components/relatorio/AlternarOpcoes.vue';
 import BlocoRelatorio from '@/components/relatorio/BlocoRelatorio.vue';
 import CompromissosSeries from '@/components/relatorio/CompromissosSeries.vue';
 import DespesasPorCategoria from '@/components/relatorio/DespesasPorCategoria.vue';
+import type { GraficoCategorias } from '@/components/relatorio/DespesasPorCategoria.vue';
 import DespesasPorTipo from '@/components/relatorio/DespesasPorTipo.vue';
 import DestaquesRelatorio from '@/components/relatorio/DestaquesRelatorio.vue';
 import GraficoEvolucao from '@/components/relatorio/GraficoEvolucao.vue';
@@ -173,6 +175,24 @@ const mostrarEvolucao = computed(
     () => props.evolucao !== undefined && props.evolucao.length >= 3,
 );
 
+const visoes: { valor: VisaoRelatorio; rotulo: string }[] = [
+    { valor: 'mes', rotulo: 'Por mês' },
+    { valor: 'acumulado', rotulo: 'Acumulado' },
+];
+
+const graficos: { valor: GraficoCategorias; rotulo: string }[] = [
+    { valor: 'barras', rotulo: 'Barras' },
+    { valor: 'rosca', rotulo: 'Rosca' },
+];
+
+/** Chart of the categories, kept in the browser like the other view choices (RN-440). */
+const graficoCategorias = useLocalStorage<GraficoCategorias>(
+    'meu-money:grafico-categorias',
+    'barras',
+    // Read after mount, so the first render matches the server's (SSR).
+    { initOnMounted: true, writeDefaults: false },
+);
+
 /** The previous period has the same size: one month is "mês anterior". */
 const comparacao = computed(() =>
     mesesDoPeriodo.value === 1 ? 'mês anterior' : 'período anterior',
@@ -268,6 +288,21 @@ const rotuloDespesas = computed(() =>
                 :class="{ 'lg:grid-cols-2': despesasPorTipo || rateio }"
             >
                 <BlocoRelatorio :titulo="`${rotuloDespesas} por categoria`">
+                    <!-- Bars or donut, kept in the browser (RN-440); the simple mode has only the list. -->
+                    <template
+                        v-if="
+                            !modoSimples &&
+                            despesasPorCategoria.ranking.length > 0
+                        "
+                        #acao
+                    >
+                        <AlternarOpcoes
+                            :valor="graficoCategorias"
+                            :opcoes="graficos"
+                            rotulo="Gráfico"
+                            @mudar="(valor) => (graficoCategorias = valor)"
+                        />
+                    </template>
                     <p
                         v-if="despesasPorCategoria.ranking.length === 0"
                         class="text-sm text-muted-foreground"
@@ -279,6 +314,7 @@ const rotuloDespesas = computed(() =>
                         v-else
                         :despesas="despesasPorCategoria"
                         :simples="modoSimples"
+                        :grafico="modoSimples ? 'barras' : graficoCategorias"
                         :comparacao="comparacao"
                     />
                 </BlocoRelatorio>
@@ -320,8 +356,10 @@ const rotuloDespesas = computed(() =>
             >
                 <!-- A card's line is the paid amount, which has no view (RN-438). -->
                 <template v-if="!ehCartao" #acao>
-                    <AlternarVisao
-                        :visao="visao"
+                    <AlternarOpcoes
+                        :valor="visao"
+                        :opcoes="visoes"
+                        rotulo="Mostrar valores"
                         @mudar="(valor) => navegar({ visao: valor })"
                     />
                 </template>
@@ -360,12 +398,14 @@ const rotuloDespesas = computed(() =>
                     }, calculado só com os lançamentos já feitos. O que ainda não foi lançado não entra.`"
                 >
                     <template #acao>
-                        <AlternarVisao
-                            :visao="visao"
+                        <AlternarOpcoes
+                            :valor="visao"
+                            :opcoes="visoes"
+                            rotulo="Mostrar valores"
                             @mudar="(valor) => navegar({ visao: valor })"
                         />
                     </template>
-                    <!-- TEST ONLY (not in the spec): the Evolução chart over the forecast months. -->
+                    <!-- The Evolução chart over the forecast months (RN-439). -->
                     <GraficoEvolucao
                         v-if="!modoSimples"
                         :meses="previsao.meses"

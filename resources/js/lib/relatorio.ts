@@ -9,3 +9,18 @@ const formatadorPercentual = new Intl.NumberFormat('pt-BR', {
 export function formatarPercentual(valor: number | null): string {
     return valor === null ? '—' : `${formatadorPercentual.format(valor)}%`;
 }
+
+/**
+ * Fixed category colors of the donut, the same in every palette (DEC-071, RNF-008, RN-440); the last
+ * one is "Outras".
+ */
+export const coresCategorias = [
+    'var(--chart-1)',
+    'var(--chart-2)',
+    'var(--chart-3)',
+    'var(--chart-4)',
+    'var(--chart-5)',
+    'var(--chart-6)',
+];
+
+export const corOutras = 'var(--chart-outras)';
