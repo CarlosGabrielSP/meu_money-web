@@ -3,6 +3,7 @@
 use App\Http\Controllers\AReceberController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\CarteiraController;
+use App\Http\Controllers\CarteiraImagemController;
 use App\Http\Controllers\CarteiraMembroController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ContatoController;
@@ -44,6 +45,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('recebidas', [RecebidaController::class, 'index'])->name('recebidas.index');
 
     Route::resource('carteiras', CarteiraController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::get('carteiras/{carteira}/imagem', CarteiraImagemController::class)->name('carteiras.imagem');
     Route::post('carteiras/{carteira}/padrao', [CarteiraController::class, 'definirPadrao'])->name('carteiras.padrao');
     Route::post('carteiras/{carteira}/membros', [CarteiraMembroController::class, 'store'])->name('carteiras.membros.store');
     Route::post('membros/{membro}/aceitar', [CarteiraMembroController::class, 'aceitar'])->name('membros.aceitar');

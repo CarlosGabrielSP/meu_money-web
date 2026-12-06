@@ -98,3 +98,21 @@ export function classeSkin(skin: string | null | undefined): string[] {
         ? [`skin-${skin}`]
         : [];
 }
+
+/** How the background image sits on the card (RN-399); keys match App\Enums\ModoImagemCarteira. */
+export type ModoImagem = 'veu' | 'cor';
+
+/** Classes and style of a card with a background image, which takes the place of the skin (RN-399). */
+export function fundoComImagem(
+    imagem: string | null | undefined,
+    modo: ModoImagem,
+): { classes: string[]; estilo: Record<string, string> } {
+    if (!imagem) {
+        return { classes: [], estilo: {} };
+    }
+
+    return {
+        classes: ['com-imagem', `imagem-${modo}`],
+        estilo: { '--imagem-card': `url("${imagem}")` },
+    };
+}

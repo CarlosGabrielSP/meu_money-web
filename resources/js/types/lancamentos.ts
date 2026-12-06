@@ -14,6 +14,9 @@ export type CarteiraResumo = {
     autorDoEspelho?: string | null;
     /** Card skin of the shown wallet, only for its owner (RN-398). */
     skin?: string | null;
+    /** Card background image of the shown wallet, only for its owner, and how it sits (RN-399). */
+    imagem?: string | null;
+    imagemModo?: 'veu' | 'cor';
 };
 
 /** A wallet or card delegated to the user, with its owner (RN-383). */

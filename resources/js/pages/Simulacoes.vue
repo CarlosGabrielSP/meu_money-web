@@ -22,6 +22,9 @@ const props = defineProps<{
     carteiraId: number | null;
     /** Card skin of the simulated wallet, only for its owner (RN-398). */
     skin: string | null;
+    /** Card background image of the simulated wallet, only for its owner, and how it sits (RN-399). */
+    imagem: string | null;
+    imagemModo: 'veu' | 'cor' | null;
     mes: string;
     carteiras: { id: number; nome: string; tipo: string; cor: string }[];
     cartao: { nome: string; autorDoEspelho: string | null } | null;
@@ -205,6 +208,8 @@ function removerOperacao(id: number): void {
                     :autor-do-espelho="cartao.autorDoEspelho"
                     :cor="corDaCarteira"
                     :skin="skin"
+                    :imagem="imagem"
+                    :modo-imagem="imagemModo ?? 'veu'"
                     :fatura="faturaSimulada"
                     :hoje="hoje"
                     :simples="modoSimples"
@@ -226,6 +231,8 @@ function removerOperacao(id: number): void {
                     v-model="visaoSaldos"
                     :cor="corDaCarteira"
                     :skin="skin"
+                    :imagem="imagem"
+                    :modo-imagem="imagemModo ?? 'veu'"
                     :saldos="saldosSimulados"
                     :simples="modoSimples"
                     :mes="mes"

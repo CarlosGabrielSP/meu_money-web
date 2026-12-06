@@ -730,6 +730,47 @@
 }
 
 /*
+ * Card background image (RN-399, DEC-127): the image sits on a layer under the content and takes
+ * the place of the skin. "veu": the photo in its colors under a black veil of 65%, which keeps the
+ * white text at AA even over a white photo. "cor": the photo in gray multiplied over the wallet
+ * gradient; multiply only darkens, so the text keeps at least the contrast of the plain card.
+ * Hidden when the system asks for more contrast.
+ */
+.fundo-carteira.com-imagem {
+    position: relative;
+    isolation: isolate;
+}
+
+.fundo-carteira.com-imagem::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-position: center;
+    background-size: cover;
+}
+
+.fundo-carteira.imagem-veu::before {
+    background-image:
+        linear-gradient(rgb(0 0 0 / 0.65), rgb(0 0 0 / 0.65)),
+        var(--imagem-card);
+}
+
+.fundo-carteira.imagem-cor::before {
+    background-image: var(--imagem-card);
+    filter: grayscale(1);
+    mix-blend-mode: multiply;
+}
+
+@media (prefers-contrast: more) {
+    .fundo-carteira.com-imagem::before {
+        display: none;
+    }
+}
+
+/*
  * Wallet chip that is not the shown wallet (RN-397 item 6): light tint of the wallet color with
  * dark text; the shown one keeps the gradient of .fundo-carteira.
  */

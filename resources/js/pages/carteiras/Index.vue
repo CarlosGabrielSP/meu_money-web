@@ -59,6 +59,8 @@ type Carteira = {
     cor: string;
     icone: string;
     skin: string;
+    imagem: string | null;
+    imagemModo: 'veu' | 'cor';
     temConteudo: boolean;
     temCotas: boolean;
     membros: Membro[];
@@ -732,6 +734,8 @@ function tornarPadrao(carteira: Carteira): void {
                     :icone="editando.icone"
                     :skins="skins"
                     :skin="editando.skin"
+                    :imagem="editando.imagem"
+                    :imagem-modo="editando.imagemModo"
                     :tipo="editando.tipo"
                     :cartao="editando.cartao"
                     :carteiras-comuns="carteirasComuns"

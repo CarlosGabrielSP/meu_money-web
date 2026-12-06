@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CorCarteira;
 use App\Enums\IconeCarteira;
+use App\Enums\ModoImagemCarteira;
 use App\Enums\SkinCarteira;
 use App\Enums\TipoCarteira;
 use Carbon\CarbonImmutable;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
@@ -24,11 +27,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CorCarteira $cor
  * @property IconeCarteira $icone
  * @property SkinCarteira $skin
+ * @property string|null $imagem_caminho
+ * @property ModoImagemCarteira $imagem_modo
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Cartao|null $cartao
  */
-#[Fillable(['nome', 'tipo', 'padrao', 'cor', 'icone', 'skin'])]
+#[Fillable(['nome', 'tipo', 'padrao', 'cor', 'icone', 'skin', 'imagem_modo'])]
 class Carteira extends Model
 {
     /** @use HasFactory<CarteiraFactory> */
@@ -43,7 +48,24 @@ class Carteira extends Model
      */
     protected $attributes = [
         'tipo' => 'comum',
+        'skin' => 'simples',
+        'imagem_modo' => 'veu',
     ];
+
+    /**
+     * A deleted wallet takes its card background image along, once the deletion is committed
+     * (RN-399 item 8, CA-225.7). This also covers the mirrors deleted with an author's card.
+     */
+    protected static function booted(): void
+    {
+        static::deleted(function (Carteira $carteira): void {
+            $caminho = $carteira->imagem_caminho;
+
+            if ($caminho !== null) {
+                DB::afterCommit(fn () => Storage::disk('local')->delete($caminho));
+            }
+        });
+    }
 
     /**
      * @return array<string, string>
@@ -56,7 +78,21 @@ class Carteira extends Model
             'cor' => CorCarteira::class,
             'icone' => IconeCarteira::class,
             'skin' => SkinCarteira::class,
+            'imagem_modo' => ModoImagemCarteira::class,
         ];
+    }
+
+    /**
+     * Address of the card background image, which changes with the update time so a new image is
+     * never served from the browser cache; null without an image (RN-399).
+     */
+    public function urlDaImagem(): ?string
+    {
+        if ($this->imagem_caminho === null) {
+            return null;
+        }
+
+        return route('carteiras.imagem', ['carteira' => $this->id, 'v' => $this->updated_at?->getTimestamp()]);
     }
 
     /**

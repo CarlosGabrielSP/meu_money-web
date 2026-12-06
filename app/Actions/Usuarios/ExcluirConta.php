@@ -56,6 +56,7 @@ class ExcluirConta
         });
 
         Storage::disk('local')->deleteDirectory("anexos/{$user->id}");
+        Storage::disk('local')->deleteDirectory("fundos/{$user->id}");
     }
 
     /**

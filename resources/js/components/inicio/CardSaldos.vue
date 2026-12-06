@@ -4,7 +4,9 @@ import { computed, ref, useTemplateRef } from 'vue';
 import {
     classeSkin,
     classesFundoCarteira,
+    fundoComImagem,
 } from '@/components/carteiras/aparencia';
+import type { ModoImagem } from '@/components/carteiras/aparencia';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
 import SeletorMesCard from '@/components/inicio/SeletorMesCard.vue';
 import { calculosDosSaldos } from '@/lib/calculos';
@@ -28,6 +30,9 @@ const props = defineProps<{
     cor?: string | null;
     /** Card skin over the wallet color; never for a delegated wallet (RN-398). */
     skin?: string | null;
+    /** Background image in place of the skin; never for a delegated wallet (RN-399). */
+    imagem?: string | null;
+    modoImagem?: ModoImagem;
 }>();
 
 const emit = defineEmits<{
@@ -94,8 +99,18 @@ function largura(valor: number): string {
         class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm md:p-6 dark:border dark:border-saldo-borda"
         :class="[
             ...classesFundoCarteira(props.cor),
-            ...(props.cor ? classeSkin(props.skin) : []),
+            ...(props.cor && props.imagem
+                ? fundoComImagem(props.imagem, props.modoImagem ?? 'veu')
+                      .classes
+                : props.cor
+                  ? classeSkin(props.skin)
+                  : []),
         ]"
+        :style="
+            props.cor
+                ? fundoComImagem(props.imagem, props.modoImagem ?? 'veu').estilo
+                : undefined
+        "
         aria-label="Saldos"
         data-tutorial="saldos"
     >

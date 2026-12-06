@@ -5,12 +5,14 @@ namespace App\Http\Requests\Carteiras;
 use App\Enums\CompetenciaFatura;
 use App\Enums\CorCarteira;
 use App\Enums\IconeCarteira;
+use App\Enums\ModoImagemCarteira;
 use App\Enums\SkinCarteira;
 use App\Enums\TipoCarteira;
 use App\Models\Cartao;
 use App\Models\Carteira;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 class SalvarCarteiraRequest extends FormRequest
@@ -49,6 +51,7 @@ class SalvarCarteiraRequest extends FormRequest
                 'cor' => ['nullable', Rule::enum(CorCarteira::class)],
                 'icone' => ['nullable', Rule::enum(IconeCarteira::class)],
                 'skin' => ['nullable', Rule::enum(SkinCarteira::class)],
+                ...$this->regrasDaImagem(),
                 'tipo' => ['exclude'],
                 'dia_vencimento' => ['prohibited'],
                 'dias_fechamento' => ['prohibited'],
@@ -68,6 +71,7 @@ class SalvarCarteiraRequest extends FormRequest
             'cor' => ['nullable', Rule::enum(CorCarteira::class)],
             'icone' => ['nullable', Rule::enum(IconeCarteira::class)],
             'skin' => ['nullable', Rule::enum(SkinCarteira::class)],
+            ...$this->regrasDaImagem(),
             'tipo' => $this->carteiraAtual() === null ? ['nullable', Rule::enum(TipoCarteira::class)] : ['exclude'],
             'dia_vencimento' => [...$cartao, 'required', 'integer', 'between:1,31'],
             'dias_fechamento' => [...$cartao, 'nullable', 'integer', 'between:1,25'],
@@ -88,7 +92,7 @@ class SalvarCarteiraRequest extends FormRequest
      * `credit-card` for a card and `simples` for the skin (RN-009, RN-191, RN-398, CA-021.1), and
      * keeps the current value on update (CA-022.1, CA-224.6).
      *
-     * @return array{nome: string, tipo: TipoCarteira, cor: CorCarteira|string, icone: IconeCarteira|string, skin: SkinCarteira|string}
+     * @return array{nome: string, tipo: TipoCarteira, cor: CorCarteira|string, icone: IconeCarteira|string, skin: SkinCarteira|string, imagem_modo: ModoImagemCarteira|string}
      */
     public function dados(): array
     {
@@ -102,6 +106,40 @@ class SalvarCarteiraRequest extends FormRequest
             'icone' => $this->validated('icone') ?? $atual->icone
                 ?? ($tipo === TipoCarteira::Cartao ? IconeCarteira::CreditCard : IconeCarteira::Wallet),
             'skin' => $this->validated('skin') ?? $atual->skin ?? SkinCarteira::Simples,
+            'imagem_modo' => $this->validated('imagem_modo') ?? $atual->imagem_modo ?? ModoImagemCarteira::Veu,
+        ];
+    }
+
+    /**
+     * New card background image, if one was sent (RN-399).
+     */
+    public function imagem(): ?UploadedFile
+    {
+        $imagem = $this->file('imagem');
+
+        return $imagem instanceof UploadedFile ? $imagem : null;
+    }
+
+    /**
+     * The owner asked to remove the image without sending a new one (RN-399, CA-225.3).
+     */
+    public function removerImagem(): bool
+    {
+        return $this->imagem() === null && $this->boolean('remover_imagem');
+    }
+
+    /**
+     * Card background image: JPG, PNG or WebP by content, up to 5 MB, and how it sits on the card
+     * (RN-399, RNF-033).
+     *
+     * @return array<string, array<mixed>>
+     */
+    private function regrasDaImagem(): array
+    {
+        return [
+            'imagem' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'remover_imagem' => ['nullable', 'boolean'],
+            'imagem_modo' => ['nullable', Rule::enum(ModoImagemCarteira::class)],
         ];
     }
 
@@ -152,6 +190,8 @@ class SalvarCarteiraRequest extends FormRequest
         return [
             'icone' => 'ícone',
             'skin' => 'fundo do card',
+            'imagem' => 'imagem de fundo',
+            'imagem_modo' => 'jeito de aplicar a imagem',
             'dia_vencimento' => 'dia do vencimento',
             'dias_fechamento' => 'dias de fechamento',
             'competencia' => 'nome da fatura',
@@ -165,6 +205,8 @@ class SalvarCarteiraRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'imagem.mimes' => 'A imagem deve ser JPG, PNG ou WebP.',
+            'imagem.max' => 'A imagem deve ter até 5 MB.',
             'dia_vencimento.between' => 'O dia do vencimento vai de 1 a 31.',
             'dias_fechamento.between' => 'O fechamento vai de 1 a 25 dias antes do vencimento.',
             'carteira_vinculada_id.exists' => 'Escolha uma carteira comum sua para pagar a fatura.',

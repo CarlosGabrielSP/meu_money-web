@@ -24,7 +24,7 @@ class SalvarCartao
      * Create a card: a wallet of type `cartao`, never the default, plus its row in `cartoes`
      * (RN-190, RN-191, DEC-084).
      *
-     * @param  array{nome: string, cor: mixed, icone: mixed, skin: mixed, tipo: mixed}  $carteira
+     * @param  array{nome: string, cor: mixed, icone: mixed, skin: mixed, imagem_modo: mixed, tipo: mixed}  $carteira
      * @param  array{dia_vencimento: int, dias_fechamento: int, competencia: CompetenciaFatura, carteira_vinculada_id: int|null}  $dados
      */
     public function criar(User $user, array $carteira, array $dados): Carteira

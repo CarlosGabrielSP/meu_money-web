@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Carteiras\DefinirCarteiraPadrao;
 use App\Actions\Carteiras\ExcluirCarteira;
+use App\Actions\Carteiras\GuardarImagemDeFundo;
 use App\Actions\Cartoes\SalvarCartao;
 use App\Enums\CorCarteira;
 use App\Enums\IconeCarteira;
@@ -45,7 +46,7 @@ class CarteiraController extends Controller
                 ->orderBy('nome')
                 ->withCount(['cotas', 'parcelamentos', 'grupos'])
                 ->with(['cartao.carteiraVinculada:id,nome', 'cartao.cartaoOrigem.user:id,name', 'espelhos.carteira.user:id,name', 'membros.user:id,name'])
-                ->get(['id', 'nome', 'tipo', 'padrao', 'cor', 'icone', 'skin'])
+                ->get(['id', 'nome', 'tipo', 'padrao', 'cor', 'icone', 'skin', 'imagem_caminho', 'imagem_modo', 'updated_at'])
                 ->map(fn (Carteira $carteira): array => [
                     'id' => $carteira->id,
                     'nome' => $carteira->nome,
@@ -54,6 +55,8 @@ class CarteiraController extends Controller
                     'cor' => $carteira->cor->value,
                     'icone' => $carteira->icone->value,
                     'skin' => $carteira->skin->value,
+                    'imagem' => $carteira->urlDaImagem(),
+                    'imagemModo' => $carteira->imagem_modo->value,
                     'temConteudo' => $carteira->cotas_count + $carteira->parcelamentos_count + $carteira->grupos_count > 0,
                     'temCotas' => $carteira->cotas_count > 0,
                     'espelho' => $carteira->isEspelho(),
@@ -142,14 +145,17 @@ class CarteiraController extends Controller
     /**
      * Create a wallet or a card, never as default (RF-021, RF-160).
      */
-    public function store(SalvarCarteiraRequest $request, SalvarCartao $salvarCartao): RedirectResponse
+    public function store(SalvarCarteiraRequest $request, SalvarCartao $salvarCartao, GuardarImagemDeFundo $guardarImagem): RedirectResponse
     {
         $cartao = $request->cartao();
+        $imagem = $request->imagem() === null ? null : $guardarImagem->preparar($request->imagem());
 
-        if ($cartao === null) {
-            $request->user()->carteiras()->create([...$request->dados(), 'padrao' => false]);
-        } else {
-            $salvarCartao->criar($request->user(), $request->dados(), $cartao);
+        $nova = $cartao === null
+            ? $request->user()->carteiras()->create([...$request->dados(), 'padrao' => false])
+            : $salvarCartao->criar($request->user(), $request->dados(), $cartao);
+
+        if ($imagem !== null) {
+            $guardarImagem->gravar($nova, $imagem);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $cartao === null ? 'Carteira criada.' : 'Cartão criado.']);
@@ -158,11 +164,12 @@ class CarteiraController extends Controller
     }
 
     /**
-     * Rename or change color and icon (RF-022), and the card data of a card (RF-161). The type never
-     * changes (RN-190).
+     * Rename or change color and icon (RF-022), the card skin and background image (RF-224,
+     * RF-225), and the card data of a card (RF-161). The type never changes (RN-190).
      */
-    public function update(SalvarCarteiraRequest $request, Carteira $carteira, SalvarCartao $salvarCartao): RedirectResponse
+    public function update(SalvarCarteiraRequest $request, Carteira $carteira, SalvarCartao $salvarCartao, GuardarImagemDeFundo $guardarImagem): RedirectResponse
     {
+        $imagem = $request->imagem() === null ? null : $guardarImagem->preparar($request->imagem());
         $dados = $request->dados();
         unset($dados['tipo']);
         $carteira->update($dados);
@@ -170,6 +177,12 @@ class CarteiraController extends Controller
 
         if ($cartao !== null) {
             $salvarCartao->atualizar($carteira, $cartao);
+        }
+
+        if ($imagem !== null) {
+            $guardarImagem->gravar($carteira, $imagem);
+        } elseif ($request->removerImagem()) {
+            $guardarImagem->remover($carteira);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Carteira atualizada.']);
