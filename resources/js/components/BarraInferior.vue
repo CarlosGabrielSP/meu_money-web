@@ -122,16 +122,18 @@ function classeDoIcone(item: string): string {
             <button
                 v-if="indice === 1"
                 type="button"
-                class="flex items-center justify-center"
+                class="flex items-start justify-center"
                 aria-label="Adicionar lançamento"
                 data-test="adicionar-lancamento-mobile"
                 data-tutorial="adicionar"
                 @click="adicionar"
             >
+                <!-- 56 px, a quarter of it (14 px) above the bar edge, counting its 1 px border; the ring in the page color
+                     separates it from the bar. -->
                 <span
-                    class="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow simples:size-12"
+                    class="-mt-[15px] flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background transition-transform active:scale-95 motion-reduce:transition-none"
                 >
-                    <Plus class="size-6" />
+                    <Plus class="size-7" />
                 </span>
             </button>
             <Link
