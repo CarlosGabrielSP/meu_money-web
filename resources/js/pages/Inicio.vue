@@ -60,7 +60,6 @@ import type {
     SerieDaParcela,
     Subsecoes,
     TipoLancamento,
-    VisaoSaldos,
 } from '@/types';
 
 type Filtros = {
@@ -427,8 +426,6 @@ watch(
  * The main card turns into the compact strip while it is off the screen (RN-170).
  */
 const card = useTemplateRef<HTMLElement>('card');
-/** "Do mês" is the default view in both modes (RN-391). */
-const visaoSaldos = ref<VisaoSaldos>('mes');
 const cardVisivel = ref(true);
 
 useIntersectionObserver(card, ([entrada]) => {
@@ -502,7 +499,6 @@ onMounted(() => {
 
     <div class="flex flex-col">
         <FaixaSaldos
-            v-model="visaoSaldos"
             :visivel="!cardVisivel"
             :cor="carteira.cor"
             :carteira="
@@ -600,7 +596,6 @@ onMounted(() => {
                         />
                         <CardSaldos
                             v-else-if="saldos"
-                            v-model="visaoSaldos"
                             :cor="carteira.cor"
                             :skin="carteira.skin"
                             :imagem="carteira.imagem"

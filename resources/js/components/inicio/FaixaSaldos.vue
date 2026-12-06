@@ -2,7 +2,7 @@
 import { classesFundoCarteira } from '@/components/carteiras/aparencia';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import { formatarMoeda } from '@/lib/dinheiro';
-import type { SaldosInicio, VisaoSaldos } from '@/types';
+import type { SaldosInicio } from '@/types';
 
 defineProps<{
     visivel: boolean;
@@ -15,8 +15,6 @@ defineProps<{
     /** Wallet color: the card takes it as a gradient (RN-397). */
     cor?: string | null;
 }>();
-
-const visao = defineModel<VisaoSaldos>({ required: true });
 </script>
 
 <template>
@@ -50,36 +48,18 @@ const visao = defineModel<VisaoSaldos>({ required: true });
                         formatarMoeda(aPagar ?? 0)
                     }}</strong>
                 </span>
+                <!-- Realized balance first, as on the card; the final one after it. -->
                 <template v-else>
-                    <select
-                        v-model="visao"
-                        aria-label="Visão dos saldos"
-                        class="min-h-8 max-w-full rounded-md border border-saldo-foreground/40 bg-saldo px-1 text-xs text-saldo-foreground"
-                    >
-                        <option value="mes">Do mês</option>
-                        <option value="acumulado">Saldo</option>
-                    </select>
-                    <strong
-                        v-if="visao === 'mes'"
-                        class="ml-auto font-semibold tabular-nums"
-                    >
-                        {{ formatarMoeda(saldos.mes.estimado) }}
-                    </strong>
-                    <!-- Final balance in both modes; the full one adds the realized (RN-348). -->
-                    <span v-else class="ml-auto shrink-0 tabular-nums">
-                        <span class="text-saldo-foreground/75">Final </span>
-                        <strong class="font-semibold">{{
-                            formatarMoeda(saldos.acumulado.estimado)
-                        }}</strong>
-                    </span>
-                    <span
-                        v-if="!simples && visao === 'acumulado'"
-                        class="shrink-0 tabular-nums"
-                    >
+                    <span class="ml-auto shrink-0 tabular-nums">
                         <span class="text-saldo-foreground/75">Realizado </span>
                         <strong class="font-semibold">{{
                             formatarMoeda(saldos.acumulado.atual)
                         }}</strong>
+                    </span>
+                    <span
+                        class="shrink-0 text-xs text-saldo-foreground/75 tabular-nums"
+                    >
+                        Final {{ formatarMoeda(saldos.acumulado.estimado) }}
                     </span>
                 </template>
             </div>

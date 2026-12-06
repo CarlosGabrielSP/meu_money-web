@@ -26,7 +26,7 @@ export const passosModoCompleto: PassoTutorial[] = [
     { alvos: ['mes'], texto: textoMes },
     {
         alvos: ['saldos'],
-        texto: 'Em "Do mês", veja as receitas, as despesas e o resultado do mês. Em "Saldo", o Saldo final, à esquerda, é o que você terá no fim do mês com tudo o que lançou; o Saldo realizado, à direita, é o que já entrou e saiu.',
+        texto: 'O Saldo realizado, em destaque, é o que já entrou e saiu. Abaixo, o Saldo final é o que você terá no fim do mês com tudo o que lançou. Em "Mais detalhes" ficam o que falta receber e pagar e o resultado do mês.',
     },
     {
         alvos: ['adicionar'],
@@ -61,7 +61,7 @@ export const passosModoCompleto: PassoTutorial[] = [
 export const passosModoSimples: PassoTutorial[] = [
     {
         alvos: ['saldos'],
-        texto: 'Em "Do mês", veja as receitas e as despesas do mês. Em "Saldo", veja o que você terá no fim do mês e o que já foi realizado.',
+        texto: 'Em destaque, o que já entrou e saiu. Abaixo, o que você terá no fim do mês. Em "Mais detalhes", as receitas e as despesas do mês.',
     },
     {
         alvos: ['mes'],

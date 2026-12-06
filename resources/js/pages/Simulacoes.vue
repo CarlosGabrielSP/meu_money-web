@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { useModoSimples } from '@/composables/useModoSimples';
 import { centavosDe, formatarMoeda, mascararValor } from '@/lib/dinheiro';
 import { simulacoes } from '@/routes';
-import type { FaturaDoMes, SaldosInicio, VisaoSaldos } from '@/types';
+import type { FaturaDoMes, SaldosInicio } from '@/types';
 
 /** Positive is a simulated income ("Somar"), negative a simulated expense ("Subtrair") (RN-350). */
 type Operacao = { id: number; valor: number };
@@ -37,8 +37,6 @@ const modoSimples = useModoSimples();
 const valor = ref('');
 const operacoes = ref<Operacao[]>([]);
 const carregando = ref(false);
-/** "Do mês" is the default view in both modes (RN-391). */
-const visaoSaldos = ref<VisaoSaldos>('mes');
 let proximaOperacao = 1;
 
 const valorEmCentavos = computed(() => centavosDe(valor.value));
@@ -222,7 +220,6 @@ function removerOperacao(id: number): void {
                 />
                 <CardSaldos
                     v-else-if="saldosSimulados"
-                    v-model="visaoSaldos"
                     :cor="corDaCarteira"
                     :skin="skin"
                     :imagem="imagem"
