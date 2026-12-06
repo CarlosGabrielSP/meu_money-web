@@ -130,11 +130,14 @@ function classeDoIcone(item: string): string {
             >
                 <!-- 56 px, a quarter of it (14 px) above the bar edge, counting its 1 px border
                      (RN-414 item 8). The ring in the page color separates it from the bar. Its
-                     shadow falls down onto the bar; in dark mode it glows in the button color. -->
+                     shadow falls down onto the bar; in dark mode it glows in the button color. A light spot
+                     up left and a darker rim make it read as a sphere. -->
                 <span
-                    class="-mt-[15px] flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_12px_-3px_rgb(0_0_0/0.4)] ring-4 ring-background transition-transform active:scale-95 motion-reduce:transition-none dark:shadow-[0_4px_12px_0_color-mix(in_oklab,var(--primary)_90%,transparent),0_10px_30px_6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
+                    class="-mt-[15px] flex size-14 items-center justify-center rounded-full bg-primary bg-[radial-gradient(circle_at_35%_28%,rgb(255_255_255/0.55),rgb(255_255_255/0)_45%),radial-gradient(circle_at_50%_45%,transparent_55%,rgb(0_0_0/0.3)_100%)] text-primary-foreground shadow-[0_6px_12px_-3px_rgb(0_0_0/0.4)] ring-4 inset-shadow-[0_-5px_10px_rgb(0_0_0/0.25)] ring-background transition-transform active:scale-95 motion-reduce:transition-none dark:shadow-[0_4px_12px_0_color-mix(in_oklab,var(--primary)_90%,transparent),0_10px_30px_6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
                 >
-                    <Plus class="size-7" />
+                    <Plus
+                        class="size-7 drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)]"
+                    />
                 </span>
             </button>
             <Link
