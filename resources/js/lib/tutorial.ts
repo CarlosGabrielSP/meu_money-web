@@ -75,13 +75,19 @@ export const passosModoSimples: PassoTutorial[] = [
         alvos: ['executado', 'lista-vazia'],
         texto: 'Toque em "Pago" ou "Recebido" quando a conta for paga ou o dinheiro entrar.',
     },
+    // Desktop: the side menu shows Recebidas and Configurações, one step each.
     {
-        alvos: ['recebidas', 'mais'],
-        texto: 'Em Recebidas ficam as despesas que outras pessoas dividiram com você. No celular, ela fica em "Mais".',
+        alvos: ['recebidas'],
+        texto: 'Em Recebidas ficam as despesas que outras pessoas dividiram com você.',
     },
     {
-        alvos: ['configuracoes', 'mais'],
+        alvos: ['configuracoes'],
         texto: 'Em Configurações do Usuário você desliga o modo simples, escolhe os lançamentos rápidos e revê este tutorial.',
+    },
+    // Phone: both are behind "Mais", so one step points there (RN-414 item 6).
+    {
+        alvos: ['mais'],
+        texto: 'Em "Mais" ficam Recebidas (despesas que dividiram com você) e Configurações do Usuário (desligar o modo simples, lançamentos rápidos e rever este tutorial).',
     },
 ];
 
