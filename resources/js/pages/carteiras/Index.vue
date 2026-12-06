@@ -399,6 +399,7 @@ function tornarPadrao(carteira: Carteira): void {
                             @click="responderConvite(convite, false)"
                         >
                             <Spinner
+                                aria-hidden="true"
                                 v-if="
                                     emAndamento ===
                                     `convite-${convite.id}-recusar`
@@ -412,6 +413,7 @@ function tornarPadrao(carteira: Carteira): void {
                             @click="responderConvite(convite, true)"
                         >
                             <Spinner
+                                aria-hidden="true"
                                 v-if="
                                     emAndamento ===
                                     `convite-${convite.id}-aceitar`
@@ -483,6 +485,7 @@ function tornarPadrao(carteira: Carteira): void {
                         @click="tornarPadrao(carteira)"
                     >
                         <Spinner
+                            aria-hidden="true"
                             v-if="emAndamento === `padrao-${carteira.id}`"
                         />
                         Tornar padrão
@@ -991,7 +994,7 @@ function tornarPadrao(carteira: Carteira): void {
                         </span>
                     </label>
                 </fieldset>
-                <InputError :message="errors.carteira" />
+                <InputError :message="errors.modo ?? errors.carteira" />
 
                 <!-- Main button first and "Cancelar" after it, also on phones (RN-410). -->
                 <DialogFooter class="flex-row flex-wrap justify-end">

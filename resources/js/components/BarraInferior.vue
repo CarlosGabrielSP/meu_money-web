@@ -102,11 +102,12 @@ function classeDoItem(item: string): string {
 
 /**
  * Mark of each item: a rounded square of the same size for all items, around the icon and the
- * label; the current one gets the soft primary fill (DEC-096).
+ * label, up to 60 px wide and narrower when the cell is (simple mode, 18 px root, small phones); the
+ * current one gets the soft primary fill (RN-414 item 11).
  */
 function classeDaMarca(item: string): string[] {
     return [
-        'relative flex h-12 w-15 flex-col items-center justify-center gap-0.5 rounded-xl transition-colors',
+        'relative flex h-12 w-full max-w-15 flex-col items-center justify-center gap-0.5 rounded-xl transition-colors',
         item === atual.value ? 'bg-primary/15' : '',
     ];
 }
@@ -139,7 +140,7 @@ function classeDaMarca(item: string): string[] {
                      shadow falls down onto the bar; in dark mode it glows in the button color. A light spot
                      up left and a darker rim make it read as a sphere. -->
                 <span
-                    class="-mt-[15px] flex size-14 items-center justify-center rounded-full bg-primary bg-[radial-gradient(circle_at_35%_28%,rgb(255_255_255/0.5),rgb(255_255_255/0)_50%),radial-gradient(circle_at_50%_45%,transparent_65%,rgb(0_0_0/0.25)_100%)] text-primary-foreground shadow-[0_6px_12px_-3px_rgb(0_0_0/0.4)] ring-4 inset-shadow-[0_-3px_6px_rgb(0_0_0/0.12)] ring-background transition-transform active:scale-95 motion-reduce:transition-none dark:shadow-[0_4px_12px_0_color-mix(in_oklab,var(--primary)_90%,transparent),0_10px_30px_6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
+                    class="-mt-[calc(0.875rem+1px)] flex size-14 items-center justify-center rounded-full bg-primary bg-[radial-gradient(circle_at_35%_28%,rgb(255_255_255/0.5),rgb(255_255_255/0)_50%),radial-gradient(circle_at_50%_45%,transparent_65%,rgb(0_0_0/0.25)_100%)] text-primary-foreground shadow-[0_6px_12px_-3px_rgb(0_0_0/0.4)] ring-4 inset-shadow-[0_-3px_6px_rgb(0_0_0/0.12)] ring-background transition-transform active:scale-95 motion-reduce:transition-none dark:shadow-[0_4px_12px_0_color-mix(in_oklab,var(--primary)_90%,transparent),0_10px_30px_6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
                 >
                     <Plus
                         class="size-7 drop-shadow-[0_1px_1px_rgb(0_0_0/0.2)]"

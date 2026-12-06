@@ -112,7 +112,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
         :class="[
             fundo.classes,
             {
-                '*:not-first:opacity-50 *:not-first:transition-opacity *:not-first:delay-150 *:not-first:duration-[180ms] motion-reduce:*:not-first:transition-none':
+                '*:not-first:opacity-50 *:not-first:transition-opacity *:not-first:delay-150 *:not-first:duration-[180ms] motion-reduce:*:not-first:duration-0':
                     carregando,
             },
         ]"

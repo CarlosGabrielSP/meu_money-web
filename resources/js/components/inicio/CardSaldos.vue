@@ -172,7 +172,7 @@ function largura(valor: number): string {
         <!-- Each view keeps its own height; the box animates the height and the views cross-fade
              in 180 ms, like the "Repetir" expansion, and respect reduced motion. -->
         <div
-            class="relative overflow-clip duration-[180ms] ease-out [overflow-clip-margin:0.25rem] motion-reduce:transition-none"
+            class="relative overflow-clip duration-[180ms] ease-out [overflow-clip-margin:0.25rem] motion-reduce:duration-0"
             :class="
                 carregando
                     ? 'opacity-50 transition-[height,opacity] [transition-delay:0ms,150ms]'
@@ -446,7 +446,7 @@ function largura(valor: number): string {
         <DetalhesDoCard
             v-if="visao === 'mes' && temPendentesAnteriores"
             :class="{
-                'opacity-50 transition-opacity delay-150 duration-[180ms] motion-reduce:transition-none':
+                'opacity-50 transition-opacity delay-150 duration-[180ms] motion-reduce:duration-0':
                     carregando,
             }"
         >
