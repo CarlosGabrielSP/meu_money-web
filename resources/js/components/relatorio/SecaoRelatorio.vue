@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { useId } from 'vue';
+
+defineProps<{
+    titulo: string;
+    /** The time the section speaks of: the period, "a partir de hoje" or "agora". */
+    alcance: string;
+}>();
+
+const id = useId();
+</script>
+
+<template>
+    <!-- One time scope of the report: the period chosen, the coming months or the balances now. -->
+    <section class="grid gap-3" :aria-labelledby="id">
+        <header class="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 :id="id" class="font-display text-xl font-semibold">
+                {{ titulo }}
+            </h2>
+            <p class="text-sm text-muted-foreground">{{ alcance }}</p>
+        </header>
+        <slot />
+    </section>
+</template>

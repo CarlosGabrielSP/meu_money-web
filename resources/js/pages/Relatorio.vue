@@ -4,17 +4,21 @@ import { computed } from 'vue';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import CampoSelecao from '@/components/CampoSelecao.vue';
 import CarteiraIcone from '@/components/carteiras/CarteiraIcone.vue';
+import AlternarVisao from '@/components/relatorio/AlternarVisao.vue';
 import BlocoRelatorio from '@/components/relatorio/BlocoRelatorio.vue';
 import CompromissosSeries from '@/components/relatorio/CompromissosSeries.vue';
 import DespesasPorCategoria from '@/components/relatorio/DespesasPorCategoria.vue';
 import DespesasPorTipo from '@/components/relatorio/DespesasPorTipo.vue';
+import DestaquesRelatorio from '@/components/relatorio/DestaquesRelatorio.vue';
 import GraficoEvolucao from '@/components/relatorio/GraficoEvolucao.vue';
 import PrevisaoMeses from '@/components/relatorio/PrevisaoMeses.vue';
 import RateioPeriodo from '@/components/relatorio/RateioPeriodo.vue';
 import ResumoRelatorio from '@/components/relatorio/ResumoRelatorio.vue';
 import SaldosCarteiras from '@/components/relatorio/SaldosCarteiras.vue';
+import SecaoRelatorio from '@/components/relatorio/SecaoRelatorio.vue';
 import { useModoSimples } from '@/composables/useModoSimples';
 import { mesPorExtenso } from '@/lib/datas';
+import { gerarDestaques } from '@/lib/destaquesRelatorio';
 import { relatorio } from '@/routes';
 import type {
     CarteiraResumo,
@@ -58,12 +62,12 @@ defineOptions({
 
 const modoSimples = useModoSimples();
 
-const periodos: { valor: PeriodoRelatorio; rotulo: string }[] = [
-    { valor: 'mes', rotulo: 'Este mês' },
-    { valor: '3m', rotulo: 'Últimos 3 meses' },
-    { valor: '6m', rotulo: 'Últimos 6 meses' },
-    { valor: '12m', rotulo: 'Últimos 12 meses' },
-    { valor: 'ano', rotulo: 'Este ano' },
+const periodos: { valor: PeriodoRelatorio; rotulo: string; nome: string }[] = [
+    { valor: 'mes', rotulo: 'Mês', nome: 'Este mês' },
+    { valor: '3m', rotulo: '3 meses', nome: 'Últimos 3 meses' },
+    { valor: '6m', rotulo: '6 meses', nome: 'Últimos 6 meses' },
+    { valor: '12m', rotulo: '12 meses', nome: 'Últimos 12 meses' },
+    { valor: 'ano', rotulo: 'Ano', nome: 'Este ano' },
 ];
 
 /**
@@ -82,6 +86,16 @@ const rotuloPeriodo = computed(() => {
     );
 
     return `${comeco} a ${mesPorExtenso(fim)}`;
+});
+
+/** Number of months between the first and the last month of the period. */
+const mesesDoPeriodo = computed(() => {
+    const [anoInicio, mesInicio] = props.intervalo.inicio
+        .split('-')
+        .map(Number);
+    const [anoFim, mesFim] = props.intervalo.fim.split('-').map(Number);
+
+    return (anoFim - anoInicio) * 12 + (mesFim - mesInicio) + 1;
 });
 
 function navegar(mudancas: {
@@ -106,99 +120,108 @@ function navegar(mudancas: {
     );
 }
 
-const visoes: { valor: VisaoRelatorio; rotulo: string }[] = [
-    { valor: 'mes', rotulo: 'Resultado do mês' },
-    { valor: 'acumulado', rotulo: 'Saldo acumulado' },
-];
-
-/** The cards come after the common wallets (nota 07). */
-const carteirasDoSeletor = computed(() =>
+/** The cards come after the common wallets, under their own heading (nota 07). */
+const opcoesDeCarteira = computed(() =>
     props.carteiras
-        ? [...props.carteiras, ...(props.cartoes ?? [])]
-        : [props.carteira],
+        ? [
+              ...props.carteiras.map((opcao) => ({
+                  valor: opcao.id,
+                  rotulo: opcao.nome,
+                  grupo: 'Carteiras',
+              })),
+              ...(props.cartoes ?? []).map((opcao) => ({
+                  valor: opcao.id,
+                  rotulo: opcao.nome,
+                  grupo: 'Cartões',
+              })),
+          ]
+        : [{ valor: props.carteira.id, rotulo: props.carteira.nome }],
 );
 const ehCartao = computed(() => props.carteira.tipo === 'cartao');
+
+const saldoAtual = computed(
+    () => props.carteiras?.find((item) => item.id === props.carteira.id)?.atual,
+);
+
+const destaques = computed(() =>
+    gerarDestaques({
+        resumo: props.resumo,
+        despesasPorCategoria: props.despesasPorCategoria,
+        previsao: props.previsao,
+        meses: mesesDoPeriodo.value,
+        ehCartao: ehCartao.value,
+        saldoAtual: saldoAtual.value,
+        compromissos: props.compromissos,
+    }),
+);
+
+/** A line chart needs a few months to show a trend; one month is already the summary. */
+const mostrarEvolucao = computed(
+    () => props.evolucao !== undefined && props.evolucao.length >= 3,
+);
+
+const rotuloDespesas = computed(() =>
+    ehCartao.value ? 'Compras' : 'Despesas',
+);
 </script>
 
 <template>
     <Head title="Relatório" />
 
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:gap-6">
-        <header
-            class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 md:grid-cols-[auto_minmax(0,1fr)_auto]"
-        >
-            <h1 class="font-display text-2xl font-semibold tracking-tight">
-                Relatório
-            </h1>
-            <BotaoPrivacidade class="col-start-2 row-start-1 md:col-start-3" />
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:gap-8">
+        <!-- Filters first: which wallet and which period. Everything below follows them. -->
+        <header class="grid gap-3">
+            <div class="flex items-center justify-between gap-4">
+                <h1 class="font-display text-2xl font-semibold tracking-tight">
+                    Relatório
+                </h1>
+                <BotaoPrivacidade />
+            </div>
             <div
-                class="col-span-2 flex min-w-0 flex-wrap items-center gap-2 md:col-span-1 md:col-start-2 md:row-start-1 md:justify-end"
+                class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
             >
-                <!-- The simple mode has only the period selector (RN-188). -->
-                <span
-                    v-if="modoSimples"
-                    class="flex min-w-0 items-center gap-2 text-lg font-medium"
-                >
+                <div class="flex min-w-0 items-center gap-2">
                     <CarteiraIcone
                         :cor="carteira.cor"
                         :icone="carteira.icone"
                     />
-                    <span class="truncate">{{ carteira.nome }}</span>
-                </span>
-                <div v-else class="flex min-w-0 items-center gap-2">
-                    <CarteiraIcone
-                        :cor="carteira.cor"
-                        :icone="carteira.icone"
-                    />
+                    <!-- The simple mode has only the period selector (RN-188). -->
+                    <span
+                        v-if="modoSimples"
+                        class="truncate text-lg font-medium"
+                        >{{ carteira.nome }}</span
+                    >
                     <CampoSelecao
+                        v-else
                         :model-value="carteira.id"
-                        :opcoes="
-                            carteirasDoSeletor.map((opcao) => ({
-                                valor: opcao.id,
-                                rotulo: opcao.nome,
-                            }))
-                        "
+                        :opcoes="opcoesDeCarteira"
                         rotulo="Carteira"
-                        class="font-medium"
+                        class="min-h-11 font-medium sm:w-56"
                         @update:model-value="
                             (id) => id !== null && navegar({ carteira: id })
                         "
                     />
                 </div>
-                <CampoSelecao
-                    :model-value="periodo"
-                    :opcoes="
-                        periodos.map((opcao) => ({
-                            valor: opcao.valor,
-                            rotulo: opcao.rotulo,
-                        }))
-                    "
-                    rotulo="Período"
-                    class="w-auto font-medium simples:text-lg"
-                    @update:model-value="
-                        (valor) => valor !== null && navegar({ periodo: valor })
-                    "
-                />
-                <!-- Month result or accumulated balance in the evolution and the forecast (RN-252). -->
                 <div
                     role="group"
-                    aria-label="Visão"
-                    class="inline-flex rounded-md border p-0.5"
+                    aria-label="Período"
+                    class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0"
                 >
                     <button
-                        v-for="opcao in visoes"
+                        v-for="opcao in periodos"
                         :key="opcao.valor"
                         type="button"
-                        class="rounded px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none simples:min-h-12 simples:text-base"
+                        class="min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none simples:text-base"
                         :class="
-                            visao === opcao.valor
-                                ? 'bg-primary text-primary-foreground'
-                                : 'text-muted-foreground hover:bg-accent'
+                            periodo === opcao.valor
+                                ? 'border-primary bg-primary text-primary-foreground'
+                                : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground'
                         "
-                        :aria-pressed="visao === opcao.valor"
+                        :aria-pressed="periodo === opcao.valor"
+                        :aria-label="opcao.nome"
                         @click="
-                            visao !== opcao.valor &&
-                            navegar({ visao: opcao.valor })
+                            periodo !== opcao.valor &&
+                            navegar({ periodo: opcao.valor })
                         "
                     >
                         {{ opcao.rotulo }}
@@ -214,85 +237,142 @@ const ehCartao = computed(() => props.carteira.tipo === 'cartao');
             :sem-taxa="ehCartao"
         />
 
-        <div class="grid gap-4 md:grid-cols-2 md:gap-6">
-            <BlocoRelatorio v-if="evolucao" titulo="Evolução mensal">
+        <SecaoRelatorio
+            v-if="destaques.length > 0"
+            titulo="Destaques"
+            alcance="O que olhar primeiro"
+        >
+            <DestaquesRelatorio :destaques="destaques" />
+        </SecaoRelatorio>
+
+        <SecaoRelatorio
+            titulo="Para onde foi o dinheiro"
+            :alcance="`Em ${rotuloPeriodo}`"
+        >
+            <div class="grid gap-4 lg:grid-cols-2">
+                <BlocoRelatorio :titulo="`${rotuloDespesas} por categoria`">
+                    <p
+                        v-if="despesasPorCategoria.ranking.length === 0"
+                        class="text-sm text-muted-foreground"
+                    >
+                        Nenhuma despesa em {{ rotuloPeriodo }}.
+                    </p>
+                    <DespesasPorCategoria
+                        v-else
+                        :despesas="despesasPorCategoria"
+                        :simples="modoSimples"
+                    />
+                </BlocoRelatorio>
+
+                <div class="grid content-start gap-4">
+                    <BlocoRelatorio
+                        v-if="despesasPorTipo"
+                        titulo="Fixas ou do dia a dia"
+                        descricao="Parceladas e recorrentes se repetem; à vista são do dia a dia"
+                    >
+                        <DespesasPorTipo :tipos="despesasPorTipo" />
+                    </BlocoRelatorio>
+                    <BlocoRelatorio
+                        v-if="rateio"
+                        titulo="Divisões com contatos"
+                    >
+                        <RateioPeriodo :rateio="rateio" />
+                    </BlocoRelatorio>
+                </div>
+            </div>
+        </SecaoRelatorio>
+
+        <SecaoRelatorio
+            v-if="mostrarEvolucao && evolucao"
+            titulo="Mês a mês"
+            :alcance="`Em ${rotuloPeriodo}`"
+        >
+            <BlocoRelatorio
+                titulo="Evolução"
+                :descricao="`Barras: receitas e ${rotuloDespesas.toLowerCase()}. Linha: ${
+                    visao === 'mes'
+                        ? 'resultado do mês'
+                        : ehCartao
+                          ? 'dívida do cartão no fim do mês'
+                          : 'saldo no fim do mês'
+                }.`"
+            >
+                <template #acao>
+                    <AlternarVisao
+                        :visao="visao"
+                        @mudar="(valor) => navegar({ visao: valor })"
+                    />
+                </template>
                 <GraficoEvolucao
                     :meses="evolucao"
-                    :rotulo-despesas="ehCartao ? 'Compras' : 'Despesas'"
+                    :rotulo-despesas="rotuloDespesas"
                     :visao="visao"
                     :rotulo-linha="
                         visao === 'mes'
                             ? 'Resultado do mês'
                             : ehCartao
                               ? 'Dívida do cartão no fim do mês'
-                              : 'Saldo acumulado no fim do mês'
+                              : 'Saldo no fim do mês'
                     "
                 />
             </BlocoRelatorio>
+        </SecaoRelatorio>
 
-            <BlocoRelatorio titulo="Despesas por categoria">
-                <p
-                    v-if="despesasPorCategoria.ranking.length === 0"
-                    class="text-sm text-muted-foreground"
-                >
-                    Nenhuma despesa em {{ rotuloPeriodo }}.
-                </p>
-                <DespesasPorCategoria
-                    v-else
-                    :despesas="despesasPorCategoria"
-                    :simples="modoSimples"
-                />
-            </BlocoRelatorio>
-
-            <BlocoRelatorio v-if="despesasPorTipo" titulo="Despesas por tipo">
-                <DespesasPorTipo :tipos="despesasPorTipo" />
-            </BlocoRelatorio>
-
-            <BlocoRelatorio
-                titulo="Previsão"
-                :descricao="
-                    visao === 'mes'
-                        ? 'Resultado de cada mês, só com os lançamentos já feitos'
-                        : ehCartao
-                          ? 'Dívida do cartão no fim de cada mês, só com as compras já feitas'
-                          : 'Saldo no fim de cada mês, só com os lançamentos já feitos'
-                "
-            >
-                <PrevisaoMeses
-                    :previsao="previsao"
-                    :simples="modoSimples"
-                    :neutro="ehCartao"
-                    :visao="visao"
-                />
-            </BlocoRelatorio>
-
-            <BlocoRelatorio
-                v-if="compromissos"
-                titulo="Compromissos"
-                descricao="Despesas parceladas e recorrentes desta carteira"
-            >
-                <CompromissosSeries :compromissos="compromissos" />
-            </BlocoRelatorio>
-
-            <div
-                v-if="carteiras && rateio"
-                class="grid content-start gap-4 md:gap-6"
-            >
+        <SecaoRelatorio
+            titulo="Próximos meses"
+            alcance="A partir de hoje, só com o que já está lançado"
+        >
+            <div class="grid gap-4 lg:grid-cols-2">
                 <BlocoRelatorio
-                    titulo="Saldo por carteira"
-                    descricao="Saldo final e realizado de cada carteira"
+                    titulo="Previsão"
+                    :descricao="
+                        visao === 'mes'
+                            ? 'Resultado de cada mês'
+                            : ehCartao
+                              ? 'Dívida do cartão no fim de cada mês'
+                              : 'Saldo no fim de cada mês'
+                    "
                 >
-                    <SaldosCarteiras
-                        :carteiras="carteiras"
-                        :cartoes="cartoes ?? []"
-                        :atual="carteira.id"
-                        @escolher="(id) => navegar({ carteira: id })"
+                    <template #acao>
+                        <AlternarVisao
+                            :visao="visao"
+                            @mudar="(valor) => navegar({ visao: valor })"
+                        />
+                    </template>
+                    <PrevisaoMeses
+                        :previsao="previsao"
+                        :simples="modoSimples"
+                        :neutro="ehCartao"
+                        :visao="visao"
                     />
                 </BlocoRelatorio>
-                <BlocoRelatorio titulo="Rateio">
-                    <RateioPeriodo :rateio="rateio" />
+
+                <BlocoRelatorio
+                    v-if="compromissos"
+                    titulo="Compromissos"
+                    descricao="Parcelas e despesas recorrentes ainda por vir"
+                >
+                    <CompromissosSeries :compromissos="compromissos" />
                 </BlocoRelatorio>
             </div>
-        </div>
+        </SecaoRelatorio>
+
+        <SecaoRelatorio
+            v-if="carteiras"
+            titulo="Suas carteiras"
+            alcance="Saldos de hoje até o fim do mês"
+        >
+            <BlocoRelatorio
+                titulo="Saldo por carteira"
+                descricao="Toque em uma carteira para ver o relatório dela"
+            >
+                <SaldosCarteiras
+                    :carteiras="carteiras"
+                    :cartoes="cartoes ?? []"
+                    :atual="carteira.id"
+                    @escolher="(id) => navegar({ carteira: id })"
+                />
+            </BlocoRelatorio>
+        </SecaoRelatorio>
     </div>
 </template>
