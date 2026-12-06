@@ -536,7 +536,6 @@
  */
 .cor-carteira-slate {
     --cc-100: var(--color-slate-100);
-    --cc-200: var(--color-slate-200);
     --cc-300: var(--color-slate-300);
     --cc-800: var(--color-slate-800);
     --cc-900: var(--color-slate-900);
@@ -544,7 +543,6 @@
 }
 .cor-carteira-red {
     --cc-100: var(--color-red-100);
-    --cc-200: var(--color-red-200);
     --cc-300: var(--color-red-300);
     --cc-800: var(--color-red-800);
     --cc-900: var(--color-red-900);
@@ -552,7 +550,6 @@
 }
 .cor-carteira-orange {
     --cc-100: var(--color-orange-100);
-    --cc-200: var(--color-orange-200);
     --cc-300: var(--color-orange-300);
     --cc-800: var(--color-orange-800);
     --cc-900: var(--color-orange-900);
@@ -560,7 +557,6 @@
 }
 .cor-carteira-amber {
     --cc-100: var(--color-amber-100);
-    --cc-200: var(--color-amber-200);
     --cc-300: var(--color-amber-300);
     --cc-800: var(--color-amber-800);
     --cc-900: var(--color-amber-900);
@@ -568,7 +564,6 @@
 }
 .cor-carteira-green {
     --cc-100: var(--color-green-100);
-    --cc-200: var(--color-green-200);
     --cc-300: var(--color-green-300);
     --cc-800: var(--color-green-800);
     --cc-900: var(--color-green-900);
@@ -576,7 +571,6 @@
 }
 .cor-carteira-emerald {
     --cc-100: var(--color-emerald-100);
-    --cc-200: var(--color-emerald-200);
     --cc-300: var(--color-emerald-300);
     --cc-800: var(--color-emerald-800);
     --cc-900: var(--color-emerald-900);
@@ -584,7 +578,6 @@
 }
 .cor-carteira-teal {
     --cc-100: var(--color-teal-100);
-    --cc-200: var(--color-teal-200);
     --cc-300: var(--color-teal-300);
     --cc-800: var(--color-teal-800);
     --cc-900: var(--color-teal-900);
@@ -592,7 +585,6 @@
 }
 .cor-carteira-cyan {
     --cc-100: var(--color-cyan-100);
-    --cc-200: var(--color-cyan-200);
     --cc-300: var(--color-cyan-300);
     --cc-800: var(--color-cyan-800);
     --cc-900: var(--color-cyan-900);
@@ -600,7 +592,6 @@
 }
 .cor-carteira-blue {
     --cc-100: var(--color-blue-100);
-    --cc-200: var(--color-blue-200);
     --cc-300: var(--color-blue-300);
     --cc-800: var(--color-blue-800);
     --cc-900: var(--color-blue-900);
@@ -608,7 +599,6 @@
 }
 .cor-carteira-indigo {
     --cc-100: var(--color-indigo-100);
-    --cc-200: var(--color-indigo-200);
     --cc-300: var(--color-indigo-300);
     --cc-800: var(--color-indigo-800);
     --cc-900: var(--color-indigo-900);
@@ -616,7 +606,6 @@
 }
 .cor-carteira-violet {
     --cc-100: var(--color-violet-100);
-    --cc-200: var(--color-violet-200);
     --cc-300: var(--color-violet-300);
     --cc-800: var(--color-violet-800);
     --cc-900: var(--color-violet-900);
@@ -624,7 +613,6 @@
 }
 .cor-carteira-pink {
     --cc-100: var(--color-pink-100);
-    --cc-200: var(--color-pink-200);
     --cc-300: var(--color-pink-300);
     --cc-800: var(--color-pink-800);
     --cc-900: var(--color-pink-900);
@@ -655,39 +643,46 @@
 }
 
 /*
- * Card skins (RN-398, DEC-126): a pattern drawn in black on a layer under the content. Light
- * theme: black at low opacity, so the white text only gains contrast (RN-397 item 3). Dark theme:
- * black would vanish on tone 950, so the layer is inverted to white at a lower opacity and fades
- * out toward the light corner (tone 800), where white would lower the contrast. Hidden when the
- * system asks for more contrast.
+ * Layer under the content of a card with a skin (RN-398) or a background image (RN-399); hidden when
+ * the system asks for more contrast.
  */
-.fundo-carteira[class*='skin-'] {
+.fundo-carteira:is(.com-skin, .com-imagem) {
     position: relative;
     isolation: isolate;
 }
 
-.fundo-carteira[class*='skin-']::before {
+.fundo-carteira:is(.com-skin, .com-imagem)::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
     border-radius: inherit;
     pointer-events: none;
+}
+
+@media (prefers-contrast: more) {
+    .fundo-carteira:is(.com-skin, .com-imagem)::before {
+        display: none;
+    }
+}
+
+/*
+ * Card skins (RN-398, DEC-126): a pattern drawn in black on a layer under the content. Light
+ * theme: black at low opacity, so the white text only gains contrast (RN-397 item 3). Dark theme:
+ * black would vanish on tone 950, so the layer is inverted to white at a lower opacity and fades
+ * out toward the light corner (tone 800), where white would lower the contrast. Hidden when the
+ * system asks for more contrast (layer above).
+ */
+.fundo-carteira.com-skin::before {
     background-image: var(--skin-camada);
     background-size: var(--skin-tamanho, auto);
     opacity: var(--skin-opacidade);
 }
 
-.dark .fundo-carteira[class*='skin-']::before {
+.dark .fundo-carteira.com-skin::before {
     filter: invert(1);
     opacity: calc(var(--skin-opacidade) * 0.45);
     mask-image: linear-gradient(to top right, #000 25%, transparent 75%);
-}
-
-@media (prefers-contrast: more) {
-    .fundo-carteira[class*='skin-']::before {
-        display: none;
-    }
 }
 
 .skin-faixas {
@@ -734,20 +729,9 @@
  * the place of the skin. "veu": the photo in its colors under a black veil of 65%, which keeps the
  * white text at AA even over a white photo. "cor": the photo in gray multiplied over the wallet
  * gradient; multiply only darkens, so the text keeps at least the contrast of the plain card.
- * Hidden when the system asks for more contrast.
+ * Hidden when the system asks for more contrast (layer above).
  */
-.fundo-carteira.com-imagem {
-    position: relative;
-    isolation: isolate;
-}
-
 .fundo-carteira.com-imagem::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
     background-position: center;
     background-size: cover;
 }
@@ -762,12 +746,6 @@
     background-image: var(--imagem-card);
     filter: grayscale(1);
     mix-blend-mode: multiply;
-}
-
-@media (prefers-contrast: more) {
-    .fundo-carteira.com-imagem::before {
-        display: none;
-    }
 }
 
 /*

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ModoImagem } from '@/components/carteiras/aparencia';
 import { Head, router } from '@inertiajs/vue3';
 import { Minus, Plus, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
@@ -24,7 +25,7 @@ const props = defineProps<{
     skin: string | null;
     /** Card background image of the simulated wallet, only for its owner, and how it sits (RN-399). */
     imagem: string | null;
-    imagemModo: 'veu' | 'cor' | null;
+    imagemModo: ModoImagem | null;
     mes: string;
     carteiras: { id: number; nome: string; tipo: string; cor: string }[];
     cartao: { nome: string; autorDoEspelho: string | null } | null;
@@ -209,7 +210,7 @@ function removerOperacao(id: number): void {
                     :cor="corDaCarteira"
                     :skin="skin"
                     :imagem="imagem"
-                    :modo-imagem="imagemModo ?? 'veu'"
+                    :modo-imagem="imagemModo"
                     :fatura="faturaSimulada"
                     :hoje="hoje"
                     :simples="modoSimples"
@@ -232,7 +233,7 @@ function removerOperacao(id: number): void {
                     :cor="corDaCarteira"
                     :skin="skin"
                     :imagem="imagem"
-                    :modo-imagem="imagemModo ?? 'veu'"
+                    :modo-imagem="imagemModo"
                     :saldos="saldosSimulados"
                     :simples="modoSimples"
                     :mes="mes"

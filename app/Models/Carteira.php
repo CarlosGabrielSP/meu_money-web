@@ -96,6 +96,21 @@ class Carteira extends Model
     }
 
     /**
+     * Skin and background image of the card, only for the owner; a member sees the plain card in the
+     * wallet color (RN-398, RN-399).
+     *
+     * @return array{skin: string|null, imagem: string|null, imagemModo: string|null}
+     */
+    public function aparenciaDoCard(bool $doDono): array
+    {
+        return [
+            'skin' => $doDono ? $this->skin->value : null,
+            'imagem' => $doDono ? $this->urlDaImagem() : null,
+            'imagemModo' => $doDono ? $this->imagem_modo->value : null,
+        ];
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo

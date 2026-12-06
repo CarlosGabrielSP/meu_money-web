@@ -6,13 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-    classeSkin,
-    classesFundoCarteira,
-    fundoComImagem,
     coresCarteira,
+    fundoDoCard,
     iconesCarteira,
     nomesSkin,
 } from './aparencia';
+import type { ModoImagem } from './aparencia';
 
 export type CompetenciaFatura = 'fechamento' | 'vencimento';
 
@@ -36,7 +35,7 @@ const props = withDefaults(
         skin?: string;
         /** Address of the current card background image, and how it sits (RN-399). */
         imagem?: string | null;
-        imagemModo?: 'veu' | 'cor';
+        imagemModo?: ModoImagem;
         /** Type of a wallet being edited; null when creating (RN-190). */
         tipo?: 'comum' | 'cartao' | null;
         cartao?: DadosCartao | null;
@@ -71,7 +70,7 @@ const skinEscolhida = ref(props.skin);
 const campoImagem = useTemplateRef<HTMLInputElement>('campoImagem');
 const imagemNova = ref<string | null>(null);
 const removerImagemAtual = ref(false);
-const modoImagemEscolhido = ref<'veu' | 'cor'>(props.imagemModo);
+const modoImagemEscolhido = ref<ModoImagem>(props.imagemModo);
 const imagemNaPrevia = computed(
     () => imagemNova.value ?? (removerImagemAtual.value ? null : props.imagem),
 );
@@ -79,6 +78,24 @@ const modosImagem = [
     { modo: 'veu', rotulo: 'Véu escuro' },
     { modo: 'cor', rotulo: 'Na cor da carteira' },
 ] as const;
+
+/** Previews of the skins and of the two ways the image sits, in the chosen color (RN-398, RN-399). */
+const previasSkin = computed(() =>
+    props.skins.map((skin) => ({
+        skin,
+        classes: fundoDoCard({ cor: corEscolhida.value, skin }).classes,
+    })),
+);
+const previasImagem = computed(() =>
+    modosImagem.map((opcao) => ({
+        ...opcao,
+        fundo: fundoDoCard({
+            cor: corEscolhida.value,
+            imagem: imagemNaPrevia.value,
+            modo: opcao.modo,
+        }),
+    })),
+);
 
 function liberarImagemNova(): void {
     if (imagemNova.value) {
@@ -225,122 +242,120 @@ watch(tipoEscolhido, (tipo) => {
         </fieldset>
         <input v-else type="hidden" name="icone" :value="iconeEscolhido" />
 
-        <!-- Card skin over the wallet color, with a preview of each one (RN-398). -->
-        <fieldset v-if="!(simples && ehCartao)" class="grid gap-2">
-            <legend class="mb-2 text-sm font-medium">Fundo do card</legend>
-            <div class="grid grid-cols-3 gap-2">
-                <label
-                    v-for="opcao in skins"
-                    :key="opcao"
-                    class="cursor-pointer"
-                >
-                    <input
-                        v-model="skinEscolhida"
-                        type="radio"
-                        name="skin"
-                        :value="opcao"
-                        class="peer sr-only"
-                    />
-                    <span
-                        class="flex h-16 items-end rounded-xl p-2 text-xs font-medium text-white ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring"
-                        :class="[
-                            ...classesFundoCarteira(corEscolhida),
-                            ...classeSkin(opcao),
-                        ]"
+        <!-- A card in the simple mode shows neither the skin nor the image, like color and icon. -->
+        <template v-if="!(simples && ehCartao)">
+            <!-- Card skin over the wallet color, with a preview of each one (RN-398). -->
+            <fieldset class="grid gap-2">
+                <legend class="mb-2 text-sm font-medium">Fundo do card</legend>
+                <div class="grid grid-cols-3 gap-2">
+                    <label
+                        v-for="previa in previasSkin"
+                        :key="previa.skin"
+                        class="cursor-pointer"
                     >
-                        {{ nomesSkin[opcao] ?? opcao }}
-                    </span>
-                </label>
-            </div>
-            <InputError :message="errors.skin" />
-        </fieldset>
+                        <input
+                            v-model="skinEscolhida"
+                            type="radio"
+                            name="skin"
+                            :value="previa.skin"
+                            class="peer sr-only"
+                        />
+                        <span
+                            class="flex h-16 items-end rounded-xl p-2 text-xs font-medium text-white ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring"
+                            :class="previa.classes"
+                        >
+                            {{ nomesSkin[previa.skin] ?? previa.skin }}
+                        </span>
+                    </label>
+                </div>
+                <InputError :message="errors.skin" />
+            </fieldset>
 
-        <!-- Background image in place of the skin, previewed in both ways it can sit (RN-399). -->
-        <fieldset v-if="!(simples && ehCartao)" class="grid gap-2">
-            <legend class="mb-2 text-sm font-medium">Imagem de fundo</legend>
-            <input
-                ref="campoImagem"
-                type="file"
-                name="imagem"
-                accept="image/jpeg,image/png,image/webp"
-                class="sr-only"
-                tabindex="-1"
-                aria-hidden="true"
-                @change="escolherImagem"
-            />
-            <Button
-                type="button"
-                variant="outline"
-                class="justify-self-start"
-                @click="campoImagem?.click()"
-            >
-                Escolher imagem
-            </Button>
-            <div v-if="imagemNaPrevia" class="grid gap-2 sm:grid-cols-2">
-                <label
-                    v-for="opcao in modosImagem"
-                    :key="opcao.modo"
-                    class="grid cursor-pointer gap-1"
+            <!-- Background image in place of the skin, previewed in both ways it can sit (RN-399). -->
+            <fieldset class="grid gap-2">
+                <legend class="mb-2 text-sm font-medium">
+                    Imagem de fundo
+                </legend>
+                <input
+                    ref="campoImagem"
+                    type="file"
+                    name="imagem"
+                    accept="image/jpeg,image/png,image/webp"
+                    class="sr-only"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    @change="escolherImagem"
+                />
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="justify-self-start"
+                    @click="campoImagem?.click()"
                 >
-                    <input
-                        v-model="modoImagemEscolhido"
-                        type="radio"
-                        name="imagem_modo"
-                        :value="opcao.modo"
-                        class="peer sr-only"
-                    />
-                    <span class="text-xs text-muted-foreground">{{
-                        opcao.rotulo
-                    }}</span>
-                    <span
-                        class="grid h-28 content-between rounded-xl p-3 text-white ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring"
-                        :class="[
-                            ...classesFundoCarteira(corEscolhida),
-                            ...fundoComImagem(imagemNaPrevia, opcao.modo)
-                                .classes,
-                        ]"
-                        :style="
-                            fundoComImagem(imagemNaPrevia, opcao.modo).estilo
-                        "
+                    Escolher imagem
+                </Button>
+                <div v-if="imagemNaPrevia" class="grid gap-2 sm:grid-cols-2">
+                    <label
+                        v-for="opcao in previasImagem"
+                        :key="opcao.modo"
+                        class="grid cursor-pointer gap-1"
                     >
-                        <span class="text-xs text-white/75">Saldo final</span>
-                        <span class="text-2xl font-semibold tabular-nums"
-                            >R$ 1.250,00</span
+                        <input
+                            v-model="modoImagemEscolhido"
+                            type="radio"
+                            name="imagem_modo"
+                            :value="opcao.modo"
+                            class="peer sr-only"
+                        />
+                        <span class="text-xs text-muted-foreground">{{
+                            opcao.rotulo
+                        }}</span>
+                        <span
+                            class="grid h-28 content-between rounded-xl p-3 text-white ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring"
+                            :class="opcao.fundo.classes"
+                            :style="opcao.fundo.estilo"
                         >
-                        <span class="text-xs text-red-200 tabular-nums"
-                            >− R$ 120,00 a pagar</span
-                        >
-                    </span>
-                </label>
-            </div>
-            <input
-                v-if="!imagemNaPrevia"
-                type="hidden"
-                name="imagem_modo"
-                :value="modoImagemEscolhido"
-            />
-            <input
-                v-if="removerImagemAtual"
-                type="hidden"
-                name="remover_imagem"
-                value="1"
-            />
-            <Button
-                v-if="imagemNaPrevia"
-                type="button"
-                variant="outline"
-                class="justify-self-start"
-                @click="removerImagem"
-            >
-                Remover imagem
-            </Button>
-            <p class="text-sm text-muted-foreground">
-                JPG, PNG ou WebP, até 5 MB. Com imagem, o fundo do card fica
-                guardado e volta ao remover a imagem.
-            </p>
-            <InputError :message="errors.imagem" />
-            <InputError :message="errors.imagem_modo" />
-        </fieldset>
+                            <span class="text-xs text-white/75"
+                                >Saldo final</span
+                            >
+                            <span class="text-2xl font-semibold tabular-nums"
+                                >R$ 1.250,00</span
+                            >
+                            <span class="text-xs text-red-200 tabular-nums"
+                                >− R$ 120,00 a pagar</span
+                            >
+                        </span>
+                    </label>
+                </div>
+                <input
+                    v-if="!imagemNaPrevia"
+                    type="hidden"
+                    name="imagem_modo"
+                    :value="modoImagemEscolhido"
+                />
+                <input
+                    v-if="removerImagemAtual"
+                    type="hidden"
+                    name="remover_imagem"
+                    value="1"
+                />
+                <Button
+                    v-if="imagemNaPrevia"
+                    type="button"
+                    variant="outline"
+                    class="justify-self-start"
+                    @click="removerImagem"
+                >
+                    Remover imagem
+                </Button>
+                <p class="text-sm text-muted-foreground">
+                    JPG, PNG ou WebP, até 5 MB. Com imagem, o fundo do card fica
+                    guardado e volta ao remover a imagem.
+                </p>
+                <InputError :message="errors.imagem" />
+                <InputError :message="errors.imagem_modo" />
+            </fieldset>
+        </template>
 
         <!-- A mirror shows the author's dates as text and is always paid by a common wallet (RF-182, nota 07). -->
         <div v-if="ehCartao && autorDoEspelho !== null" class="grid gap-1">

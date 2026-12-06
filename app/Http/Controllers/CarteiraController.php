@@ -54,9 +54,7 @@ class CarteiraController extends Controller
                     'padrao' => $carteira->padrao,
                     'cor' => $carteira->cor->value,
                     'icone' => $carteira->icone->value,
-                    'skin' => $carteira->skin->value,
-                    'imagem' => $carteira->urlDaImagem(),
-                    'imagemModo' => $carteira->imagem_modo->value,
+                    ...$carteira->aparenciaDoCard(true),
                     'temConteudo' => $carteira->cotas_count + $carteira->parcelamentos_count + $carteira->grupos_count > 0,
                     'temCotas' => $carteira->cotas_count > 0,
                     'espelho' => $carteira->isEspelho(),
@@ -154,9 +152,7 @@ class CarteiraController extends Controller
             ? $request->user()->carteiras()->create([...$request->dados(), 'padrao' => false])
             : $salvarCartao->criar($request->user(), $request->dados(), $cartao);
 
-        if ($imagem !== null) {
-            $guardarImagem->gravar($nova, $imagem);
-        }
+        $guardarImagem->aplicar($nova, $imagem);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $cartao === null ? 'Carteira criada.' : 'Cartão criado.']);
 
@@ -179,11 +175,7 @@ class CarteiraController extends Controller
             $salvarCartao->atualizar($carteira, $cartao);
         }
 
-        if ($imagem !== null) {
-            $guardarImagem->gravar($carteira, $imagem);
-        } elseif ($request->removerImagem()) {
-            $guardarImagem->remover($carteira);
-        }
+        $guardarImagem->aplicar($carteira, $imagem, remover: $request->removerImagem());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Carteira atualizada.']);
 

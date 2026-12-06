@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { useResizeObserver } from '@vueuse/core';
 import { computed, ref, useTemplateRef } from 'vue';
-import {
-    classeSkin,
-    classesFundoCarteira,
-    fundoComImagem,
-} from '@/components/carteiras/aparencia';
+import { fundoDoCard } from '@/components/carteiras/aparencia';
 import type { ModoImagem } from '@/components/carteiras/aparencia';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
 import SeletorMesCard from '@/components/inicio/SeletorMesCard.vue';
@@ -32,8 +28,18 @@ const props = defineProps<{
     skin?: string | null;
     /** Background image in place of the skin; never for a delegated wallet (RN-399). */
     imagem?: string | null;
-    modoImagem?: ModoImagem;
+    modoImagem?: ModoImagem | null;
 }>();
+
+/** Wallet color, skin or background image of the card (RN-397 to RN-399). */
+const fundo = computed(() =>
+    fundoDoCard({
+        cor: props.cor,
+        skin: props.skin,
+        imagem: props.imagem,
+        modo: props.modoImagem,
+    }),
+);
 
 const emit = defineEmits<{
     /** A month chosen in the simple mode picker (RN-390). */
@@ -97,20 +103,8 @@ function largura(valor: number): string {
          given (RN-397), else the side menu color (DEC-070). Both modes show the same balances (RN-348); the simple one has no track (RN-175). -->
     <section
         class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm md:p-6 dark:border dark:border-saldo-borda"
-        :class="[
-            ...classesFundoCarteira(props.cor),
-            ...(props.cor && props.imagem
-                ? fundoComImagem(props.imagem, props.modoImagem ?? 'veu')
-                      .classes
-                : props.cor
-                  ? classeSkin(props.skin)
-                  : []),
-        ]"
-        :style="
-            props.cor
-                ? fundoComImagem(props.imagem, props.modoImagem ?? 'veu').estilo
-                : undefined
-        "
+        :class="fundo.classes"
+        :style="fundo.estilo"
         aria-label="Saldos"
         data-tutorial="saldos"
     >

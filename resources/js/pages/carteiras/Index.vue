@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ModoImagem } from '@/components/carteiras/aparencia';
 import CampoSelecao from '@/components/CampoSelecao.vue';
 import { Form, Head, Link, router } from '@inertiajs/vue3';
 import { ChevronDown } from '@lucide/vue';
@@ -60,7 +61,7 @@ type Carteira = {
     icone: string;
     skin: string;
     imagem: string | null;
-    imagemModo: 'veu' | 'cor';
+    imagemModo: ModoImagem;
     temConteudo: boolean;
     temCotas: boolean;
     membros: Membro[];

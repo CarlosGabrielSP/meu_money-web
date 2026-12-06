@@ -1,3 +1,5 @@
+import type { ModoImagem } from '@/components/carteiras/aparencia';
+
 export type TipoLancamento = 'receita' | 'despesa';
 
 export type TipoCarteira = 'comum' | 'cartao';
@@ -16,7 +18,7 @@ export type CarteiraResumo = {
     skin?: string | null;
     /** Card background image of the shown wallet, only for its owner, and how it sits (RN-399). */
     imagem?: string | null;
-    imagemModo?: 'veu' | 'cor';
+    imagemModo?: ModoImagem | null;
 };
 
 /** A wallet or card delegated to the user, with its owner (RN-383). */

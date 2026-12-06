@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed } from "vue";
 import {
     classesChipClaro,
     classesFundoCarteira,
-    iconesCarteira,
-} from '@/components/carteiras/aparencia';
-import CarteiraIcone from '@/components/carteiras/CarteiraIcone.vue';
-import { formatarMoeda } from '@/lib/dinheiro';
-import type { CarteiraDelegadaResumo, CarteiraResumo } from '@/types';
+} from "@/components/carteiras/aparencia";
+import CarteiraIcone from "@/components/carteiras/CarteiraIcone.vue";
+import { formatarMoeda } from "@/lib/dinheiro";
+import type { CarteiraDelegadaResumo, CarteiraResumo } from "@/types";
 
 const props = defineProps<{
     carteiras: CarteiraResumo[];
@@ -51,18 +50,11 @@ const emit = defineEmits<{
             :aria-current="carteira.id === atual ? 'true' : undefined"
             @click="carteira.id !== atual && emit('escolher', carteira.id)"
         >
-            <span
-                v-if="carteira.id === atual"
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20"
-            >
-                <component
-                    :is="
-                        iconesCarteira[carteira.icone] ?? iconesCarteira.wallet
-                    "
-                    class="size-5"
-                />
-            </span>
-            <CarteiraIcone v-else :cor="carteira.cor" :icone="carteira.icone" />
+            <CarteiraIcone
+                :cor="carteira.cor"
+                :icone="carteira.icone"
+                :translucido="carteira.id === atual"
+            />
             <span class="grid min-w-0">
                 <span
                     class="truncate text-sm"

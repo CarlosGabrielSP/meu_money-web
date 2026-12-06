@@ -25,31 +25,44 @@ class GuardarImagemDeFundo
      * Turn the upload into the WebP to store, before anything is saved, so an unreadable image
      * leaves the wallet untouched. The image is shrunk first and then turned upright by the camera
      * orientation, which keeps the memory low. WebP takes only true color, and optimized PNGs often
-     * come with a palette, so the image is converted first. A 12 MP phone photo takes about 60 MB once decoded,
-     * so the memory limit goes up to 256 MB if lower; above 50 MP the image is refused unopened.
+     * come with a palette, so the image is converted first. A 12 MP phone photo takes about 60 MB
+     * once decoded, so the memory limit goes up to 256 MB if lower; above 50 MP the image is refused
+     * unopened.
      *
      * @throws ValidationException
      */
     public function preparar(UploadedFile $arquivo): string
     {
-        if ($this->bytes((string) ini_get('memory_limit')) < 256 * 1024 * 1024) {
+        $limite = (string) ini_get('memory_limit');
+
+        if ($limite !== '-1' && ini_parse_quantity($limite) < 256 * 1024 * 1024) {
             ini_set('memory_limit', '256M');
         }
 
-        $tamanho = @getimagesize($arquivo->getRealPath());
+        $caminho = $arquivo->getRealPath();
+        $tamanho = @getimagesize($caminho);
 
-        if ($tamanho !== false && $tamanho[0] * $tamanho[1] > self::PIXELS_MAXIMOS) {
+        if ($tamanho === false) {
+            throw $this->ilegivel();
+        }
+
+        if ($tamanho[0] * $tamanho[1] > self::PIXELS_MAXIMOS) {
             throw ValidationException::withMessages(['imagem' => 'A imagem é grande demais. Use uma imagem de até 50 megapixels.']);
         }
 
-        $imagem = @imagecreatefromstring((string) file_get_contents($arquivo->getRealPath()));
+        $imagem = match ($tamanho[2]) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($caminho),
+            IMAGETYPE_PNG => @imagecreatefrompng($caminho),
+            IMAGETYPE_WEBP => @imagecreatefromwebp($caminho),
+            default => false,
+        };
 
         if (! $imagem instanceof GdImage) {
             throw $this->ilegivel();
         }
 
         imagepalettetotruecolor($imagem);
-        $orientacao = $this->orientacao($arquivo);
+        $orientacao = $tamanho[2] === IMAGETYPE_JPEG ? $this->orientacao($caminho) : 1;
         $deitada = in_array($orientacao, [5, 6, 7, 8], true);
         $imagem = $this->endireitar($this->reduzir($imagem, $deitada), $orientacao);
 
@@ -65,10 +78,22 @@ class GuardarImagemDeFundo
     }
 
     /**
+     * After the wallet is saved: store the prepared image, or remove the current one when asked.
+     */
+    public function aplicar(Carteira $carteira, ?string $preparada, bool $remover = false): void
+    {
+        if ($preparada !== null) {
+            $this->gravar($carteira, $preparada);
+        } elseif ($remover) {
+            $this->remover($carteira);
+        }
+    }
+
+    /**
      * Save the prepared image as `fundos/<user>/<wallet>.webp`, replacing any previous one. The
      * update time moves with it, which changes the card URL.
      */
-    public function gravar(Carteira $carteira, string $conteudo): void
+    private function gravar(Carteira $carteira, string $conteudo): void
     {
         $caminho = "fundos/{$carteira->user_id}/{$carteira->id}.webp";
         Storage::disk('local')->put($caminho, $conteudo);
@@ -80,7 +105,7 @@ class GuardarImagemDeFundo
      * Remove the image; the skin chosen before stays (RN-399 item 5). The column is cleared first,
      * so the wallet never points to a missing file.
      */
-    public function remover(Carteira $carteira): void
+    private function remover(Carteira $carteira): void
     {
         $caminho = $carteira->imagem_caminho;
 
@@ -98,15 +123,11 @@ class GuardarImagemDeFundo
     }
 
     /**
-     * EXIF orientation of a JPEG photo, 1 (upright) for anything else.
+     * EXIF orientation of a JPEG photo, 1 (upright) when it has none.
      */
-    private function orientacao(UploadedFile $arquivo): int
+    private function orientacao(string $caminho): int
     {
-        if ($arquivo->getMimeType() !== 'image/jpeg' || ! function_exists('exif_read_data')) {
-            return 1;
-        }
-
-        $exif = @exif_read_data($arquivo->getRealPath());
+        $exif = function_exists('exif_read_data') ? @exif_read_data($caminho) : false;
 
         return is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
     }
@@ -167,21 +188,5 @@ class GuardarImagemDeFundo
             default:
                 return $imagem;
         }
-    }
-
-    private function bytes(string $limite): int
-    {
-        if ($limite === '-1') {
-            return PHP_INT_MAX;
-        }
-
-        $numero = (int) $limite;
-
-        return match (strtolower(substr($limite, -1))) {
-            'g' => $numero * 1024 ** 3,
-            'm' => $numero * 1024 ** 2,
-            'k' => $numero * 1024,
-            default => $numero,
-        };
     }
 }

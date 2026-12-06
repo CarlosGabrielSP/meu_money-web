@@ -5,6 +5,8 @@ import { coresCarteira, iconesCarteira } from './aparencia';
 const props = defineProps<{
     cor: string;
     icone: string;
+    /** White translucent circle, for an icon over the wallet gradient (RN-397). */
+    translucido?: boolean;
 }>();
 
 const icone = computed(
@@ -16,7 +18,9 @@ const icone = computed(
     <span
         :class="[
             'inline-flex size-9 shrink-0 items-center justify-center rounded-full text-white',
-            coresCarteira[cor] ?? coresCarteira.blue,
+            translucido
+                ? 'bg-white/20'
+                : (coresCarteira[cor] ?? coresCarteira.blue),
         ]"
     >
         <component :is="icone" class="size-5" />

@@ -62,24 +62,19 @@ export const coresCarteira: Record<string, string> = {
     pink: 'bg-pink-500',
 };
 
+/** Class that sets the wallet tones used by app.css; an unknown color falls back to blue. */
+function classeCor(cor: string): string {
+    return `cor-carteira-${cor in coresCarteira ? cor : 'blue'}`;
+}
+
 /** Classes of a card in the wallet color, as a gradient (RN-397); defined in app.css. */
 export function classesFundoCarteira(cor: string | null | undefined): string[] {
-    if (!cor) {
-        return [];
-    }
-
-    return [
-        'fundo-carteira',
-        `cor-carteira-${cor in coresCarteira ? cor : 'blue'}`,
-    ];
+    return cor ? ['fundo-carteira', classeCor(cor)] : [];
 }
 
 /** Classes of a wallet chip that is not the shown wallet: light tint (RN-397); defined in app.css. */
 export function classesChipClaro(cor: string): string[] {
-    return [
-        'chip-claro',
-        `cor-carteira-${cor in coresCarteira ? cor : 'blue'}`,
-    ];
+    return ['chip-claro', classeCor(cor)];
 }
 
 /** Card skin names (RN-398); keys match App\Enums\SkinCarteira and the CSS classes skin-*. */
@@ -95,7 +90,7 @@ export const nomesSkin: Record<string, string> = {
 /** Class of a card skin; the plain one has none (RN-398). */
 export function classeSkin(skin: string | null | undefined): string[] {
     return skin && skin !== 'simples' && skin in nomesSkin
-        ? [`skin-${skin}`]
+        ? ['com-skin', `skin-${skin}`]
         : [];
 }
 
@@ -114,5 +109,30 @@ export function fundoComImagem(
     return {
         classes: ['com-imagem', `imagem-${modo}`],
         estilo: { '--imagem-card': `url("${imagem}")` },
+    };
+}
+
+/**
+ * Classes and style of a card: the wallet color as a gradient (RN-397), with the background image
+ * when there is one (RN-399), else the skin (RN-398). Without a color, the card keeps the palette.
+ */
+export function fundoDoCard(aparencia: {
+    cor?: string | null;
+    skin?: string | null;
+    imagem?: string | null;
+    modo?: ModoImagem | null;
+}): { classes: string[]; estilo: Record<string, string> } {
+    if (!aparencia.cor) {
+        return { classes: [], estilo: {} };
+    }
+
+    const imagem = fundoComImagem(aparencia.imagem, aparencia.modo ?? 'veu');
+
+    return {
+        classes: [
+            ...classesFundoCarteira(aparencia.cor),
+            ...(aparencia.imagem ? imagem.classes : classeSkin(aparencia.skin)),
+        ],
+        estilo: imagem.estilo,
     };
 }

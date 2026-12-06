@@ -103,9 +103,7 @@ class InicioController extends Controller
             'carteira' => [
                 ...$this->carteira($carteira),
                 'autorDoEspelho' => $noCartao ? Carteira::autorDoEspelho($carteira->id) : null,
-                'skin' => $delegada ? null : $carteira->skin->value,
-                'imagem' => $delegada ? null : $carteira->urlDaImagem(),
-                'imagemModo' => $carteira->imagem_modo->value,
+                ...$carteira->aparenciaDoCard(! $delegada),
             ],
             // Shown to the member under the owner's name, never the other members (RN-280).
             'delegacao' => $delegada ? ['donoId' => $dono->id, 'donoNome' => $dono->name] : null,

@@ -57,7 +57,6 @@ class SimulacaoController extends Controller
                 ?? $carteiras->first();
         }
 
-        $doDono = $carteira !== null && $carteira->user_id === $user->id;
         $hoje = CarbonImmutable::today();
         $noCartao = $carteira?->isCartao() ?? false;
         $mes = match (true) {
@@ -71,9 +70,7 @@ class SimulacaoController extends Controller
 
         return Inertia::render('Simulacoes', [
             'carteiraId' => $carteira?->id,
-            'skin' => $doDono ? $carteira->skin->value : null,
-            'imagem' => $doDono ? $carteira->urlDaImagem() : null,
-            'imagemModo' => $carteira?->imagem_modo->value,
+            ...($carteira?->aparenciaDoCard($carteira->user_id === $user->id) ?? ['skin' => null, 'imagem' => null, 'imagemModo' => null]),
             'mes' => $mes->format('Y-m'),
             'carteiras' => $carteiras->map(fn (Carteira $opcao): array => [
                 'id' => $opcao->id,

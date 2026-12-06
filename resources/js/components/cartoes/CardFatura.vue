@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { Pencil } from '@lucide/vue';
 import { computed, ref } from 'vue';
-import {
-    classeSkin,
-    classesFundoCarteira,
-    fundoComImagem,
-} from '@/components/carteiras/aparencia';
+import { fundoDoCard } from '@/components/carteiras/aparencia';
 import type { ModoImagem } from '@/components/carteiras/aparencia';
 import DatasFaturaDialog from '@/components/cartoes/DatasFaturaDialog.vue';
 import PagarFaturaPainel from '@/components/cartoes/PagarFaturaPainel.vue';
@@ -41,8 +37,18 @@ const props = defineProps<{
     skin?: string | null;
     /** Background image in place of the skin; never for a delegated wallet (RN-399). */
     imagem?: string | null;
-    modoImagem?: ModoImagem;
+    modoImagem?: ModoImagem | null;
 }>();
+
+/** Wallet color, skin or background image of the card (RN-397 to RN-399). */
+const fundo = computed(() =>
+    fundoDoCard({
+        cor: props.cor,
+        skin: props.skin,
+        imagem: props.imagem,
+        modo: props.modoImagem,
+    }),
+);
 
 const emit = defineEmits<{
     /** A month chosen in the simple mode picker (RN-390). */
@@ -93,20 +99,8 @@ const credito = computed(() => props.fatura.aPagar < 0);
          income are the invoice totals, with the contacts' parts (RN-239, CA-183.1). -->
     <section
         class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm md:p-6 dark:border dark:border-saldo-borda"
-        :class="[
-            ...classesFundoCarteira(props.cor),
-            ...(props.cor && props.imagem
-                ? fundoComImagem(props.imagem, props.modoImagem ?? 'veu')
-                      .classes
-                : props.cor
-                  ? classeSkin(props.skin)
-                  : []),
-        ]"
-        :style="
-            props.cor
-                ? fundoComImagem(props.imagem, props.modoImagem ?? 'veu').estilo
-                : undefined
-        "
+        :class="fundo.classes"
+        :style="fundo.estilo"
         aria-label="Fatura"
         data-tutorial="saldos"
     >
