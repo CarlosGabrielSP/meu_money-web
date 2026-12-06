@@ -13,7 +13,14 @@ const props = defineProps<{
     ehCartao: boolean;
 }>();
 
-type Linha = { id: string; rotulo: string; detalhe?: string; valor: number };
+type Linha = {
+    id: string;
+    rotulo: string;
+    /** Name in the sentence, when the lowercase label does not read well (RN-451 item 1). */
+    naFrase?: string;
+    detalhe?: string;
+    valor: number;
+};
 
 function vezes(quantidade: number): string {
     const nome = props.ehCartao ? 'compra' : 'despesa';
@@ -47,7 +54,12 @@ const linhas = computed<Linha[]>(() =>
                 rotulo: 'Recorrentes',
                 valor: props.origem.recorrentes,
             },
-            { id: 'avista', rotulo: 'À vista', valor: props.origem.avista },
+            {
+                id: 'avista',
+                rotulo: 'À vista',
+                naFrase: 'gastos à vista',
+                valor: props.origem.avista,
+            },
         ] satisfies Linha[]
     )
         .filter((linha) => linha.valor !== 0)
@@ -66,7 +78,7 @@ const frase = computed(() => {
         return null;
     }
 
-    return `${variacao.value > 0 ? 'A alta' : 'A queda'} veio principalmente de ${principal.rotulo.toLowerCase()} (${sinal(principal.valor)}).`;
+    return `${variacao.value > 0 ? 'A alta' : 'A queda'} veio principalmente de ${principal.naFrase ?? principal.rotulo.toLowerCase()} (${sinal(principal.valor)}).`;
 });
 
 function sinal(valor: number): string {
