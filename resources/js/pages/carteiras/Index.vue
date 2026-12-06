@@ -99,6 +99,30 @@ const modoExclusao = ref<'mover' | 'excluir' | null>('mover');
 const destinoId = ref<number | null>(null);
 const modoSimples = useModoSimples();
 
+/**
+ * Action in flight (e.g. "padrao-3", "convite-7"): its button shows a spinner and every action
+ * button waits, so a double tap never sends the same request twice.
+ */
+const emAndamento = ref<string | null>(null);
+
+function acompanhar(
+    chave: string,
+    aoIniciar?: () => void,
+): {
+    preserveScroll: true;
+    onStart: () => void;
+    onFinish: () => void;
+} {
+    return {
+        preserveScroll: true,
+        onStart: () => {
+            emAndamento.value = chave;
+            aoIniciar?.();
+        },
+        onFinish: () => (emAndamento.value = null),
+    };
+}
+
 const carteirasComuns = computed(() =>
     props.carteiras.filter((carteira) => carteira.tipo === 'comum'),
 );
@@ -219,11 +243,10 @@ function convidarDeNovo(carteira: Carteira, membro: Membro): void {
         CarteiraMembroController.store(carteira.id).url,
         { user_id: membro.userId },
         {
-            ...acompanhar(`membro-${membro.id}`),
-            onStart: () => {
-                emAndamento.value = `membro-${membro.id}`;
-                erroDeNovoConvite.value = null;
-            },
+            ...acompanhar(
+                `membro-${membro.id}`,
+                () => (erroDeNovoConvite.value = null),
+            ),
             onError: (errors) =>
                 (erroDeNovoConvite.value = errors.user_id ?? null),
         },
@@ -309,24 +332,6 @@ function podeTornarPadrao(carteira: Carteira): boolean {
 
 function podeGerenciarMembros(carteira: Carteira): boolean {
     return !carteira.espelho && !modoSimples.value;
-}
-
-/**
- * Action in flight (e.g. "padrao-3", "convite-7"): its button shows a spinner and every action
- * button waits, so a double tap never sends the same request twice.
- */
-const emAndamento = ref<string | null>(null);
-
-function acompanhar(chave: string): {
-    preserveScroll: true;
-    onStart: () => void;
-    onFinish: () => void;
-} {
-    return {
-        preserveScroll: true,
-        onStart: () => (emAndamento.value = chave),
-        onFinish: () => (emAndamento.value = null),
-    };
 }
 
 function tornarPadrao(carteira: Carteira): void {
@@ -680,7 +685,10 @@ function tornarPadrao(carteira: Carteira): void {
                         :disabled="emAndamento !== null"
                         @click="cancelarConvite(membro)"
                     >
-                        <Spinner v-if="emAndamento === `membro-${membro.id}`" />
+                        <Spinner
+                            aria-hidden="true"
+                            v-if="emAndamento === `membro-${membro.id}`"
+                        />
                         Cancelar
                     </Button>
                     <Button
@@ -690,7 +698,10 @@ function tornarPadrao(carteira: Carteira): void {
                         :disabled="emAndamento !== null"
                         @click="convidarDeNovo(gerenciando, membro)"
                     >
-                        <Spinner v-if="emAndamento === `membro-${membro.id}`" />
+                        <Spinner
+                            aria-hidden="true"
+                            v-if="emAndamento === `membro-${membro.id}`"
+                        />
                         Convidar de novo
                     </Button>
                 </li>
@@ -713,7 +724,7 @@ function tornarPadrao(carteira: Carteira): void {
                 v-else-if="contatosParaConvidar.length"
                 v-bind="CarteiraMembroController.store.form(gerenciando.id)"
                 class="grid gap-2"
-                :options="{ preserveScroll: true }"
+                :options="acompanhar('convidar')"
                 @success="convidadoId = null"
                 v-slot="{ errors, processing }"
             >
@@ -732,7 +743,13 @@ function tornarPadrao(carteira: Carteira): void {
                             }))
                         "
                     />
-                    <Button :disabled="processing || convidadoId === null">
+                    <Button
+                        :disabled="
+                            processing ||
+                            convidadoId === null ||
+                            emAndamento !== null
+                        "
+                    >
                         Convidar
                     </Button>
                 </div>
@@ -759,7 +776,10 @@ function tornarPadrao(carteira: Carteira): void {
                     :disabled="emAndamento !== null"
                     @click="confirmar"
                 >
-                    <Spinner v-if="emAndamento === 'confirmar'" />
+                    <Spinner
+                        aria-hidden="true"
+                        v-if="emAndamento === 'confirmar'"
+                    />
                     {{
                         confirmando.titulo.startsWith('Sair')
                             ? 'Sair'
@@ -794,7 +814,8 @@ function tornarPadrao(carteira: Carteira): void {
                 <!-- Main button first and "Cancelar" after it, also on phones (RN-410). -->
                 <DialogFooter class="flex-row flex-wrap justify-end">
                     <Button :disabled="processing">
-                        <Spinner v-if="processing" /> Criar carteira
+                        <Spinner aria-hidden="true" v-if="processing" /> Criar
+                        carteira
                     </Button>
                     <Button
                         type="button"
@@ -845,7 +866,7 @@ function tornarPadrao(carteira: Carteira): void {
                 <!-- Main button first and "Cancelar" after it, also on phones (RN-410). -->
                 <DialogFooter class="flex-row flex-wrap justify-end">
                     <Button :disabled="processing">
-                        <Spinner v-if="processing" /> Salvar
+                        <Spinner aria-hidden="true" v-if="processing" /> Salvar
                     </Button>
                     <Button
                         type="button"
@@ -903,18 +924,17 @@ function tornarPadrao(carteira: Carteira): void {
                 <!-- Each choice is a whole tappable row. Without a wallet able to receive the
                      entries, "Mover" is off and nothing starts selected: deleting the entries is
                      never chosen for the user. -->
-                <div
-                    v-if="excluindo.temConteudo"
-                    role="radiogroup"
-                    aria-label="O que fazer com os lançamentos"
-                    class="grid gap-2"
-                >
+                <fieldset v-if="excluindo.temConteudo" class="grid gap-2">
+                    <legend class="sr-only">
+                        O que fazer com os lançamentos
+                    </legend>
                     <label
                         class="flex cursor-pointer gap-3 rounded-xl border p-3 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-60"
                     >
                         <input
                             v-model="modoExclusao"
                             type="radio"
+                            name="escolha_modo"
                             value="mover"
                             class="mt-1 accent-primary"
                             :disabled="destinosPossiveis.length === 0"
@@ -956,6 +976,7 @@ function tornarPadrao(carteira: Carteira): void {
                         <input
                             v-model="modoExclusao"
                             type="radio"
+                            name="escolha_modo"
                             value="excluir"
                             class="mt-1 accent-destructive"
                         />
@@ -968,7 +989,7 @@ function tornarPadrao(carteira: Carteira): void {
                             </span>
                         </span>
                     </label>
-                </div>
+                </fieldset>
                 <InputError :message="errors.carteira" />
 
                 <!-- Main button first and "Cancelar" after it, also on phones (RN-410). -->
@@ -981,7 +1002,8 @@ function tornarPadrao(carteira: Carteira): void {
                             (modoExclusao === 'mover' && destinoId === null)
                         "
                     >
-                        <Spinner v-if="processing" /> Excluir carteira
+                        <Spinner aria-hidden="true" v-if="processing" /> Excluir
+                        carteira
                     </Button>
                     <Button
                         type="button"

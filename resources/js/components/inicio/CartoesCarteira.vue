@@ -34,8 +34,9 @@ const linha = useTemplateRef<HTMLElement>('linha');
 const { arrivedState, measure } = useScroll(linha);
 // A rotation or a resized window changes what fits without any scroll event.
 useResizeObserver(linha, () => measure());
-// A wallet added, removed or renamed changes the row content without changing the row size.
-watch(chips, () => measure(), { flush: 'post' });
+// A wallet added, removed or renamed, or a new balance, changes the row content without changing
+// the row size.
+watch([chips, () => props.saldos], () => measure(), { flush: 'post' });
 const mascara = computed(() => {
     const esquerda = arrivedState.left ? '#000' : 'transparent';
     const direita = arrivedState.right ? '#000' : 'transparent';
