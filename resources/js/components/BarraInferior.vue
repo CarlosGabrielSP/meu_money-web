@@ -107,8 +107,8 @@ function classeDoIcone(item: string): string {
 </script>
 
 <template>
-    <!-- Same bar in both modes: Início, Carteiras, (+), Relatório and Mais. Simulador and Recebidas
-         are in the menu behind "Mais". Five items leave room for 12 px labels. -->
+    <!-- Same bar in both modes: Início, Carteiras, (+), Relatório and Mais (RN-414). Simulador and
+         Recebidas are in the menu behind "Mais". Five items leave room for 12 px labels. -->
     <nav
         class="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid grid-cols-5 rounded-2xl border border-white/40 bg-card/60 shadow-lg ring-1 shadow-black/10 ring-black/5 backdrop-blur-xl backdrop-saturate-150 md:hidden dark:border-white/10 dark:bg-card/55 dark:ring-white/5"
         aria-label="Navegação principal"
@@ -128,9 +128,9 @@ function classeDoIcone(item: string): string {
                 data-tutorial="adicionar"
                 @click="adicionar"
             >
-                <!-- 56 px, a quarter of it (14 px) above the bar edge, counting its 1 px border; the ring in the page color
-                     separates it from the bar. Its shadow falls down onto the bar; in dark mode it
-                     glows in the button color. -->
+                <!-- 56 px, a quarter of it (14 px) above the bar edge, counting its 1 px border
+                     (RN-414 item 8). The ring in the page color separates it from the bar. Its
+                     shadow falls down onto the bar; in dark mode it glows in the button color. -->
                 <span
                     class="-mt-[15px] flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_12px_-3px_rgb(0_0_0/0.4)] ring-4 ring-background transition-transform active:scale-95 motion-reduce:transition-none dark:shadow-[0_4px_12px_0_color-mix(in_oklab,var(--primary)_90%,transparent),0_10px_30px_6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
                 >

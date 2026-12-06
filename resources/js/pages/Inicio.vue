@@ -908,7 +908,7 @@ onMounted(() => {
 
         <div
             v-if="selecionando && !modoSimples"
-            class="sticky bottom-24 z-10 mx-4 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border bg-background p-3 shadow-lg md:bottom-4"
+            class="sticky bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5.5rem)] z-10 mx-4 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border bg-background p-3 shadow-lg md:bottom-4"
             role="toolbar"
             aria-label="Ações da seleção"
         >
