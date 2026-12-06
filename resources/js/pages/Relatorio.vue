@@ -63,7 +63,7 @@ const props = defineProps<{
     /** Cards apart from the common wallets, with their debt (RN-227). */
     cartoes?: SaldoCarteira[];
     rateio?: RateioRelatorio;
-    /** Insights from the invoice report (draft, demo). */
+    /** Ideas from the invoice report (RN-450 to RN-456). */
     origemDaVariacao?: Origem;
     parcelasDoProximoMes?: ParcelasDoProximoMes;
     maioresLancamentos?: Maiores;
@@ -217,10 +217,11 @@ const itensParaOlhar = computed(() =>
         saldoAtual: saldoAtual.value,
         compromissos: props.compromissos,
         parcelasDoProximoMes: props.parcelasDoProximoMes,
+        simples: modoSimples.value,
     }),
 );
 
-/** The bridge needs a previous period with expenses and some change (draft). */
+/** The bridge needs a previous period with expenses and some change (RN-451 item 5). */
 const mostrarOrigem = computed(
     () =>
         props.origemDaVariacao !== undefined &&
@@ -424,6 +425,7 @@ const rotuloDespesas = computed(() =>
                         <OrigemDaVariacao
                             :origem="origemDaVariacao"
                             :comparacao="comparacao"
+                            :eh-cartao="ehCartao"
                             :rotulo-atual="
                                 mesesDoPeriodo === 1
                                     ? 'Este mês'

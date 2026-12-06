@@ -12,7 +12,7 @@ defineProps<{
 </script>
 
 <template>
-    <!-- The largest expenses of the period and how much of the total they sum (draft, demo). -->
+    <!-- The largest expenses of the period and how much of the total they sum (RN-456). -->
     <div class="grid gap-2">
         <p class="text-sm text-pretty text-muted-foreground">
             Somam {{ formatarMoeda(maiores.soma) }},

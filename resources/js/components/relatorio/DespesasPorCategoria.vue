@@ -163,7 +163,7 @@ function largura(valor: number): string {
                             <span aria-hidden="true">vs. {{ comparacao }}</span>
                         </span>
                     </span>
-                    <!-- How many shares and their average, the small frequent expenses (draft). -->
+                    <!-- How many shares and their average, in the full mode (RN-453). -->
                     <span
                         v-if="!simples && categoria.lancamentos > 0"
                         class="text-xs text-muted-foreground tabular-nums"

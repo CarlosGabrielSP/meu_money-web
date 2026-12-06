@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 class ParcelasDoProximoMes
 {
     /**
-     * Installments of the user's shares around the end of the period (draft, demo): how much the
+     * Installments of the user's shares around the end of the period (RN-450, RN-452): how much the
      * month right after the period already has in installments, and the series whose last
      * installment falls in the last month of the period, which leave the next month. One grouped
      * query; card purchases count on the due date of their invoice (RN-199, RN-209).

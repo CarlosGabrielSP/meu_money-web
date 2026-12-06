@@ -9,12 +9,16 @@ const props = defineProps<{
     comparacao: string;
     /** "Este mês" or "Este período". */
     rotuloAtual: string;
+    /** "N compras" on a card, "N despesas" in a common wallet (RN-451 item 3). */
+    ehCartao: boolean;
 }>();
 
 type Linha = { id: string; rotulo: string; detalhe?: string; valor: number };
 
 function vezes(quantidade: number): string {
-    return quantidade === 1 ? '1 compra' : `${quantidade} compras`;
+    const nome = props.ehCartao ? 'compra' : 'despesa';
+
+    return `${quantidade} ${quantidade === 1 ? nome : `${nome}s`}`;
 }
 
 /** The parts of the change, the largest first; parts of zero are left out. */
@@ -72,7 +76,7 @@ function sinal(valor: number): string {
 
 <template>
     <!-- Bridge from the previous period to this one: what ended, what started, what changed
-         (draft, demo). -->
+         (RN-451). -->
     <div class="grid gap-3">
         <p v-if="frase" class="text-pretty">{{ frase }}</p>
         <dl class="grid gap-2 text-sm">

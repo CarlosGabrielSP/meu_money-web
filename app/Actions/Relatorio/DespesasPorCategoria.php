@@ -18,7 +18,7 @@ class DespesasPorCategoria
      * Estimated expenses of the user's shares in the wallet by category in the period: the ranking of
      * every category with its share of the total and its change against the previous period, and the
      * donut with the largest ones plus "Outras" (RN-182). Each category also carries its count of
-     * shares and its installments (draft, demo). One grouped query for both periods. Card
+     * shares and its installments (RN-453, RN-455). One grouped query for both periods. Card
      * purchases count on the due date of their invoice (RN-199, RN-209).
      *
      * @return array{ranking: list<array{id: int, nome: string, icone: string, valor: int, percentual: float|null, variacao: float|null, lancamentos: int, parcelado: int, comprasParceladas: int}>, rosca: list<array{nome: string, valor: int, outras: bool}>}

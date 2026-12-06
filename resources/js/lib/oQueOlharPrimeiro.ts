@@ -30,8 +30,10 @@ export type DadosParaOlhar = {
     /** Realized balance of the wallet now (full mode only). */
     saldoAtual?: number;
     compromissos?: CompromissosRelatorio;
-    /** Installments around the end of the period (full mode only, draft). */
+    /** Installments around the end of the period (full mode only, RN-450, RN-452). */
     parcelasDoProximoMes?: ParcelasDoProximoMes;
+    /** The items of RN-450 to RN-456 are only in the full mode. */
+    simples: boolean;
 };
 
 /** Savings rate considered healthy (50/30/20 budget: 20% or more saved). */
@@ -41,9 +43,9 @@ const TAXA_MINIMA = 10;
 const ALTA_RELEVANTE = 20;
 /** Categories below this share of the expenses are too small to point out. */
 const PESO_MINIMO = 5;
-/** A category with this many shares a month is a frequent small expense (draft). */
+/** A category with this many shares a month is a frequent expense (RN-454). */
 const FREQUENTE_POR_MES = 10;
-/** A category this much in installments, in this many purchases, is everyday spending split (draft). */
+/** A category this much in installments, in this many series, is everyday spending split (RN-455). */
 const PARCELADO_RELEVANTE = 50;
 const COMPRAS_PARCELADAS_MINIMAS = 3;
 
@@ -195,7 +197,14 @@ function plural(quantidade: number, singular: string, varios: string): string {
     return `${quantidade} ${quantidade === 1 ? singular : varios}`;
 }
 
-/** The month after the period already starts with installments of past purchases (draft). */
+/** "despesa(s) parcelada(s)" in a common wallet, "compra(s) parcelada(s)" on a card (RN-450). */
+function parceladas(quantidade: number, ehCartao: boolean): string {
+    const nome = ehCartao ? 'compra' : 'despesa';
+
+    return plural(quantidade, `${nome} parcelada`, `${nome}s parceladas`);
+}
+
+/** The month after the period already starts with installments (RN-450). */
 function comprometido(dados: DadosParaOlhar): ItemParaOlhar | null {
     const parcelas = dados.parcelasDoProximoMes;
 
@@ -209,11 +218,11 @@ function comprometido(dados: DadosParaOlhar): ItemParaOlhar | null {
         id: 'comprometido',
         tom: 'neutro',
         titulo: `${mes.charAt(0).toUpperCase()}${mes.slice(1)} já começa com ${formatarMoeda(parcelas.comprometido.valor)} em parcelas`,
-        texto: `${plural(parcelas.comprometido.quantidade, 'compra parcelada', 'compras parceladas')} já ${parcelas.comprometido.quantidade === 1 ? 'cobra' : 'cobram'} esse mês, antes de qualquer gasto novo.`,
+        texto: `${parceladas(parcelas.comprometido.quantidade, dados.ehCartao)} já ${parcelas.comprometido.quantidade === 1 ? 'cobra' : 'cobram'} esse mês, antes de qualquer gasto novo.`,
     };
 }
 
-/** Installment series that end in the last month of the period, the good news (draft). */
+/** Installment series that end in the last month of the period, the good news (RN-452). */
 function terminam(dados: DadosParaOlhar): ItemParaOlhar | null {
     const parcelas = dados.parcelasDoProximoMes;
 
@@ -226,13 +235,17 @@ function terminam(dados: DadosParaOlhar): ItemParaOlhar | null {
     return {
         id: 'terminam',
         tom: 'bom',
-        titulo: `${plural(parcelas.terminam.quantidade, 'parcelamento termina', 'parcelamentos terminam')} em ${ultimo}`,
+        titulo: `${parceladas(parcelas.terminam.quantidade, dados.ehCartao)} ${parcelas.terminam.quantidade === 1 ? 'termina' : 'terminam'} em ${ultimo}`,
         texto: `${formatarMoeda(parcelas.terminam.valor)} a menos por mês a partir de ${mesPorExtenso(parcelas.mes, false)}.`,
     };
 }
 
-/** The category with many small shares, the expense the donut hides (draft). */
+/** The category with many shares, the expense the donut hides (RN-454). */
 function frequente(dados: DadosParaOlhar): ItemParaOlhar | null {
+    if (dados.simples) {
+        return null;
+    }
+
     const categoria = [...dados.despesasPorCategoria.ranking]
         .filter((item) => item.lancamentos >= FREQUENTE_POR_MES * dados.meses)
         .sort((a, b) => b.lancamentos - a.lancamentos)[0];
@@ -251,8 +264,12 @@ function frequente(dados: DadosParaOlhar): ItemParaOlhar | null {
     };
 }
 
-/** A category mostly paid in installments over several purchases (draft). */
+/** A category mostly paid in installments over several series (RN-455). */
 function diaADiaParcelado(dados: DadosParaOlhar): ItemParaOlhar | null {
+    if (dados.simples) {
+        return null;
+    }
+
     const categoria = dados.despesasPorCategoria.ranking
         .map((item) => ({
             ...item,
@@ -275,7 +292,7 @@ function diaADiaParcelado(dados: DadosParaOlhar): ItemParaOlhar | null {
         id: 'parcelado',
         tom: 'atencao',
         titulo: `${formatarPercentual(categoria.pesoParcelado)} de ${categoria.nome} em parcelas`,
-        texto: `${categoria.comprasParceladas} compras parceladas. Parcelar gasto do dia a dia junta parcelas de vários meses na mesma conta.`,
+        texto: `${parceladas(categoria.comprasParceladas, dados.ehCartao)}. Parcelar gasto do dia a dia junta parcelas de vários meses na mesma conta.`,
     };
 }
 

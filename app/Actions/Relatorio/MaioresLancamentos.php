@@ -10,13 +10,13 @@ use Carbon\CarbonImmutable;
 class MaioresLancamentos
 {
     /**
-     * How many of the largest expenses the report lists (draft, demo).
+     * How many of the largest expenses the report lists (RN-456).
      */
     public const int QUANTIDADE = 5;
 
     /**
      * The user's largest expense shares in the wallet in the period, with the share of the
-     * expenses they sum (draft, demo). Card purchases count on the due date of their invoice.
+     * expenses they sum (RN-456). Card purchases count on the due date of their invoice.
      *
      * @return array{itens: list<array{id: int, descricao: string, data: string, categoria: string, parcela: string|null, valor: int}>, soma: int, percentual: float|null}
      */

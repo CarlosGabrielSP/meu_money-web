@@ -12,7 +12,7 @@ class OrigemDaVariacao
     /**
      * Where the change of the user's expenses against the previous period came from: installment
      * series that ended, new installment series, installments that go on, recurring and one-off
-     * expenses (draft, demo). One grouped query for both periods; card purchases count on the due
+     * expenses (RN-451). One grouped query for both periods; card purchases count on the due
      * date of their invoice (RN-199, RN-209).
      *
      * @return array{anterior: int, atual: int, terminaram: array{valor: int, quantidade: int}, novas: array{valor: int, quantidade: int}, continuam: int, recorrentes: int, avista: int}

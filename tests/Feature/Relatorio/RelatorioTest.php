@@ -480,7 +480,10 @@ it('CA-149.1 sends only the summary, the expenses by category and the forecast i
         ->missing('despesasPorTipo')
         ->missing('compromissos')
         ->missing('carteiras')
-        ->missing('rateio'));
+        ->missing('rateio')
+        ->missing('origemDaVariacao')
+        ->missing('parcelasDoProximoMes')
+        ->missing('maioresLancamentos'));
 });
 
 it('CA-149.2 ignores the wallet of the URL in the simple mode', function () {
@@ -500,3 +503,77 @@ it('CA-193.1 CA-193.2 sends the view of the URL, the accumulated balance by defa
     'invalid' => ['outra', 'acumulado'],
     'month' => ['mes', 'mes'],
 ]);
+
+it('RN-450 RN-452 sums the installments of the next month and the series that end in the last month', function () {
+    serieNoRelatorio('TV', 3, Periodicidade::Mensal, [['2026-10-10', 15000, true], ['2026-11-10', 15000, false], ['2026-12-10', 15000, false]]);
+    serieNoRelatorio('Fone', 2, Periodicidade::Mensal, [['2026-10-20', 8000, true], ['2026-11-20', 8000, false]]);
+    serieNoRelatorio('Sofá', 4, Periodicidade::Mensal, [['2026-12-05', 30000, false], ['2027-01-05', 30000, false]]);
+    serieNoRelatorio('Notebook', 10, Periodicidade::Mensal, [['2027-01-15', 35000, false]]);
+    serieNoRelatorio('Aluguel', null, Periodicidade::Mensal, [['2026-11-01', 150000, false], ['2026-12-01', 150000, false]]);
+
+    relatorioDeX(['periodo' => 'mes'])->assertInertia(fn (Assert $page) => $page
+        ->where('parcelasDoProximoMes', [
+            'mes' => '2026-12',
+            'comprometido' => ['valor' => 45000, 'quantidade' => 2],
+            'terminam' => ['valor' => 8000, 'quantidade' => 1],
+        ]));
+});
+
+it('RN-451 splits the change against the previous period by where it came from', function () {
+    cotaNoRelatorio('2026-10-05', 'despesa', 10000);
+    cotaNoRelatorio('2026-11-05', 'despesa', 25000);
+    cotaNoRelatorio('2026-11-06', 'receita', 99900);
+    serieNoRelatorio('Fone', 2, Periodicidade::Mensal, [['2026-09-20', 8000, true], ['2026-10-20', 8000, true]]);
+    serieNoRelatorio('Mercado', 2, Periodicidade::Mensal, [['2026-11-12', 20000, false], ['2026-12-12', 20000, false]]);
+    serieNoRelatorio('TV', 3, Periodicidade::Mensal, [['2026-10-10', 15000, true], ['2026-11-10', 15100, false]]);
+    serieNoRelatorio('Internet', null, Periodicidade::Mensal, [['2026-10-01', 5000, true], ['2026-11-01', 6000, false]]);
+
+    relatorioDeX(['periodo' => 'mes'])->assertInertia(fn (Assert $page) => $page
+        ->where('origemDaVariacao', [
+            'anterior' => 38000,
+            'atual' => 66100,
+            'terminaram' => ['valor' => -8000, 'quantidade' => 1],
+            'novas' => ['valor' => 20000, 'quantidade' => 1],
+            'continuam' => 100,
+            'recorrentes' => 1000,
+            'avista' => 15000,
+        ]));
+});
+
+it('RN-453 RN-455 counts the shares and the installments of each category', function () {
+    cotaNoRelatorio('2026-11-03', 'despesa', 1000);
+    cotaNoRelatorio('2026-10-03', 'despesa', 1000);
+    serieNoRelatorio('Mercado', 3, Periodicidade::Mensal, [['2026-11-04', 6000, false], ['2026-12-04', 6000, false]]);
+    serieNoRelatorio('Atacado', 2, Periodicidade::Mensal, [['2026-11-08', 4000, false]]);
+    serieNoRelatorio('Internet', null, Periodicidade::Mensal, [['2026-11-01', 5000, false]]);
+
+    relatorioDeX(['periodo' => 'mes'])->assertInertia(fn (Assert $page) => $page
+        ->where('despesasPorCategoria.ranking.0.valor', 16000)
+        ->where('despesasPorCategoria.ranking.0.lancamentos', 4)
+        ->where('despesasPorCategoria.ranking.0.parcelado', 10000)
+        ->where('despesasPorCategoria.ranking.0.comprasParceladas', 2));
+});
+
+it('RN-456 lists the 5 largest expenses with their share of the period', function () {
+    cotaNoRelatorio('2026-11-02', 'despesa', 5000, lancamento: ['descricao' => 'Farmácia']);
+    cotaNoRelatorio('2026-11-03', 'despesa', 30000, lancamento: ['descricao' => 'Mercado']);
+    cotaNoRelatorio('2026-11-04', 'despesa', 12000, lancamento: ['descricao' => 'Cinema antigo']);
+    cotaNoRelatorio('2026-11-09', 'despesa', 12000, lancamento: ['descricao' => 'Cinema novo']);
+    cotaNoRelatorio('2026-11-05', 'despesa', 3000, lancamento: ['descricao' => 'Café']);
+    cotaNoRelatorio('2026-11-06', 'receita', 900000, lancamento: ['descricao' => 'Salário']);
+    cotaNoRelatorio('2026-10-06', 'despesa', 800000, lancamento: ['descricao' => 'Mês anterior']);
+    serieNoRelatorio('TV', 10, Periodicidade::Mensal, [['2026-10-10', 15000, true], ['2026-11-10', 15000, false]]);
+
+    relatorioDeX(['periodo' => 'mes'])->assertInertia(fn (Assert $page) => $page
+        ->where('maioresLancamentos.itens', fn ($itens) => collect($itens)
+            ->map(fn ($item) => [$item['descricao'], $item['data'], $item['parcela'], $item['valor']])
+            ->all() === [
+                ['Mercado', '2026-11-03', null, 30000],
+                ['TV', '2026-11-10', '2/10', 15000],
+                ['Cinema novo', '2026-11-09', null, 12000],
+                ['Cinema antigo', '2026-11-04', null, 12000],
+                ['Farmácia', '2026-11-02', null, 5000],
+            ])
+        ->where('maioresLancamentos.soma', 74000)
+        ->where('maioresLancamentos.percentual', 96.1));
+});
