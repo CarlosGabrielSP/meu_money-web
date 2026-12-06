@@ -262,13 +262,18 @@ const rotuloDespesas = computed(() =>
             titulo="Para onde foi o dinheiro"
             :alcance="`Em ${rotuloPeriodo}`"
         >
-            <div class="grid gap-4 lg:grid-cols-2">
+            <!-- Two columns only when the full mode sends the blocks of the side (RN-428 item 7). -->
+            <div
+                class="grid gap-4"
+                :class="{ 'lg:grid-cols-2': despesasPorTipo || rateio }"
+            >
                 <BlocoRelatorio :titulo="`${rotuloDespesas} por categoria`">
                     <p
                         v-if="despesasPorCategoria.ranking.length === 0"
                         class="text-sm text-muted-foreground"
                     >
-                        Nenhuma despesa em {{ rotuloPeriodo }}.
+                        Nenhuma {{ ehCartao ? 'compra' : 'despesa' }} em
+                        {{ rotuloPeriodo }}.
                     </p>
                     <DespesasPorCategoria
                         v-else
@@ -337,7 +342,7 @@ const rotuloDespesas = computed(() =>
             titulo="Próximos meses"
             alcance="A partir de hoje, só com o que já está lançado"
         >
-            <div class="grid gap-4 lg:grid-cols-2">
+            <div class="grid gap-4" :class="{ 'lg:grid-cols-2': compromissos }">
                 <BlocoRelatorio
                     titulo="Previsão"
                     :ajuda="`${
