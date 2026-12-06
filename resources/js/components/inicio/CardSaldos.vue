@@ -60,6 +60,13 @@ const mesDoCard = computed(() => {
     return `${nome.charAt(0).toUpperCase()}${nome.slice(1)}/${props.mes.slice(0, 4)}`;
 });
 
+/** "Dez 2026", for a card too narrow for the full name next to the toggle. */
+const nomeDoMesCurto = computed(() => {
+    const nome = nomeDoMes(props.mes);
+
+    return `${nome.slice(0, 3)} ${props.mes.slice(0, 4)}`;
+});
+
 /** Description and calculation of each value, opened by a click (RN-359, DEC-119). */
 const calculos = computed(() =>
     calculosDosSaldos(props.saldos, props.mes, props.simuladas ?? null),
@@ -118,8 +125,11 @@ function largura(valor: number): string {
     >
         <!-- The month, which opens the month picker (RN-387, RN-390), then the view toggle with
              "Do mês" first, as the default view (RN-391). -->
+        <!-- Month and view toggle always share one line: the toggle is compact on phones, and a
+             card under 21rem (the longest month, "Novembro 2026", no longer fits) shortens the
+             month name to "Nov 2026". Fits down to a 360 px phone. -->
         <div
-            class="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
+            class="@container mb-4 flex items-center justify-between gap-1 sm:gap-2"
         >
             <!-- The month first, on the left; the full mode adds the arrows to the previous and
                  next month (RN-390). -->
@@ -142,18 +152,20 @@ function largura(valor: number): string {
                 data-tutorial="mes"
                 @navegar="emit('navegar', $event)"
             >
-                {{ nomeDoMes(mes) }}
+                <span class="@max-[21rem]:hidden">{{ nomeDoMes(mes) }}</span>
+                <span class="hidden @max-[21rem]:inline">{{
+                    nomeDoMesCurto
+                }}</span>
             </MesDoCard>
-            <!-- On a narrow screen the view toggle goes to the next line, on the right. -->
             <div
                 role="group"
                 aria-label="Visão dos saldos"
-                class="ml-auto inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-black/15 p-1 text-sm"
+                class="ml-auto inline-flex shrink-0 gap-0.5 rounded-lg bg-black/15 p-0.5 text-xs sm:gap-1 sm:p-1 sm:text-sm"
             >
                 <button
                     type="button"
                     :aria-pressed="visao === 'mes'"
-                    class="min-h-11 rounded-md px-4 font-medium transition-colors aria-pressed:bg-saldo-foreground aria-pressed:text-saldo motion-reduce:transition-none sm:min-h-9"
+                    class="min-h-11 rounded-md px-2 font-medium transition-colors aria-pressed:bg-saldo-foreground aria-pressed:text-saldo motion-reduce:transition-none sm:min-h-9 sm:px-4"
                     @click="visao = 'mes'"
                 >
                     Do mês
@@ -161,7 +173,7 @@ function largura(valor: number): string {
                 <button
                     type="button"
                     :aria-pressed="visao === 'acumulado'"
-                    class="min-h-11 rounded-md px-4 font-medium transition-colors aria-pressed:bg-saldo-foreground aria-pressed:text-saldo motion-reduce:transition-none sm:min-h-9"
+                    class="min-h-11 rounded-md px-2 font-medium transition-colors aria-pressed:bg-saldo-foreground aria-pressed:text-saldo motion-reduce:transition-none sm:min-h-9 sm:px-4"
                     @click="visao = 'acumulado'"
                 >
                     Saldo
