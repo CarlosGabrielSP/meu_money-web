@@ -3,7 +3,7 @@ import type { ModoImagem } from '@/components/carteiras/aparencia';
 import CampoSelecao from '@/components/CampoSelecao.vue';
 import { Form, Head, Link, router } from '@inertiajs/vue3';
 import { ChevronDown, Mail, Plus } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import CarteiraController from '@/actions/App/Http/Controllers/CarteiraController';
 import CarteiraMembroController from '@/actions/App/Http/Controllers/CarteiraMembroController';
 import CarteiraCampos from '@/components/carteiras/CarteiraCampos.vue';
@@ -94,6 +94,23 @@ defineOptions({
 const criando = ref(false);
 const editando = ref<Carteira | null>(null);
 const excluindo = ref<Carteira | null>(null);
+
+/**
+ * "?editar=ID" opens the edit dialog of that wallet or card, as the "Editar cartão" link of the
+ * invoice card does; the parameter then leaves the address, so a reload does not reopen it.
+ */
+onMounted(() => {
+    const url = new URL(window.location.href);
+    const id = Number(url.searchParams.get('editar'));
+
+    editando.value =
+        props.carteiras.find((carteira) => carteira.id === id) ?? null;
+
+    if (url.searchParams.has('editar')) {
+        url.searchParams.delete('editar');
+        window.history.replaceState(window.history.state, '', url);
+    }
+});
 const modoExclusao = ref<'mover' | 'excluir' | null>('mover');
 
 const destinoId = ref<number | null>(null);

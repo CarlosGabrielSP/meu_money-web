@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { Pencil } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { fundoDoCard } from '@/components/carteiras/aparencia';
@@ -14,6 +15,7 @@ import { calculosDaFatura } from '@/lib/calculos';
 import type { Simuladas } from '@/lib/calculos';
 import { diaEMes, mesPorExtenso } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
+import { index as carteirasIndex } from '@/routes/carteiras';
 import type { FaturaDoMes } from '@/types';
 
 const props = defineProps<{
@@ -96,6 +98,9 @@ const totalReal = computed(() =>
 const saldoSoDestaFatura = computed(
     () => props.fatura.aPagar - props.fatura.saldoAnterior,
 );
+
+/** The card owner edits it in Carteiras; not a member of a delegated card, nor the Simulador. */
+const podeEditar = computed(() => !props.membro && !props.somenteLeitura);
 
 /** A negative "to pay" is a credit (nota 07). */
 const credito = computed(() => props.fatura.aPagar < 0);
@@ -216,8 +221,14 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 Compras de {{ diaEMes(fatura.inicio) }} a
                 {{ diaEMes(fatura.fechamento) }}
             </p>
+        </template>
+
+        <!-- The cycle figures and what is owed with the earlier invoices fold behind "Mais
+             detalhes"; so does the way to edit the card. -->
+        <DetalhesDoCard>
             <dl
-                class="mt-4 grid grid-cols-2 gap-3 border-t border-saldo-foreground/15 pt-4 text-sm sm:grid-cols-4"
+                v-if="!simples"
+                class="mb-3 grid grid-cols-2 gap-3 border-t border-saldo-foreground/15 pt-3 text-sm sm:grid-cols-4"
             >
                 <div class="grid gap-0.5">
                     <dt class="text-saldo-foreground/75">Saldo anterior</dt>
@@ -232,6 +243,14 @@ const credito = computed(() => props.fatura.aPagar < 0);
                     </dd>
                 </div>
                 <div class="grid gap-0.5">
+                    <dt class="text-saldo-foreground/75">Pagamento</dt>
+                    <dd class="font-medium tabular-nums">
+                        <CalculoDoValor v-bind="calculos.pagamentos" discreto>{{
+                            formatarMoeda(fatura.pagamentos)
+                        }}</CalculoDoValor>
+                    </dd>
+                </div>
+                <div class="grid gap-0.5">
                     <dt class="text-saldo-foreground/75">Compras</dt>
                     <dd class="font-medium text-red-200 tabular-nums">
                         <CalculoDoValor v-bind="calculos.compras" discreto>{{
@@ -240,26 +259,14 @@ const credito = computed(() => props.fatura.aPagar < 0);
                     </dd>
                 </div>
                 <div class="grid gap-0.5">
-                    <dt class="text-saldo-foreground/75">Receitas</dt>
+                    <dt class="text-saldo-foreground/75">Reembolsos</dt>
                     <dd class="font-medium text-emerald-200 tabular-nums">
                         <CalculoDoValor v-bind="calculos.receitas" discreto>{{
                             formatarMoeda(receitas)
                         }}</CalculoDoValor>
                     </dd>
                 </div>
-                <div class="grid gap-0.5">
-                    <dt class="text-saldo-foreground/75">Pagamentos</dt>
-                    <dd class="font-medium tabular-nums">
-                        <CalculoDoValor v-bind="calculos.pagamentos" discreto>{{
-                            formatarMoeda(fatura.pagamentos)
-                        }}</CalculoDoValor>
-                    </dd>
-                </div>
             </dl>
-        </template>
-
-        <!-- What is owed with the earlier invoices folds behind "Mais detalhes". -->
-        <DetalhesDoCard>
             <dl
                 class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 border-t border-saldo-foreground/15 pt-3 text-sm"
             >
@@ -280,6 +287,15 @@ const credito = computed(() => props.fatura.aPagar < 0);
                     }}</CalculoDoValor>
                 </dd>
             </dl>
+            <div v-if="podeEditar" class="mt-2 flex justify-end">
+                <Link
+                    :href="carteirasIndex({ query: { editar: cartaoId } })"
+                    class="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-medium hover:bg-saldo-foreground/10 focus-visible:ring-2 focus-visible:ring-current/60 focus-visible:outline-none"
+                >
+                    <Pencil class="size-4" aria-hidden="true" />
+                    Editar cartão
+                </Link>
+            </div>
         </DetalhesDoCard>
     </section>
 

@@ -25,6 +25,10 @@ const TONS: Record<string, TomDaLinha> = {
     'Receitas recebidas no mês': 'entrada',
     'Receitas simuladas': 'entrada',
     'Suas receitas': 'entrada',
+    Reembolsos: 'entrada',
+    'Reembolsos de contatos': 'entrada',
+    'Reembolsos simulados': 'entrada',
+    'Seus reembolsos': 'entrada',
     'A pagar': 'saida',
     'A pagar anterior': 'saida',
     Compras: 'saida',
@@ -270,13 +274,13 @@ export function calculosDaFatura(
     const receitas = fatura.receitas + fatura.receitasContatos;
     const linhasDoCiclo: LinhaDoCalculo[] = [
         { rotulo: 'Compras', valor: compras },
-        { rotulo: 'Receitas', valor: -receitas },
+        { rotulo: 'Reembolsos', valor: -receitas },
         {
             rotulo: 'Pago por contatos',
             valor: -fatura.quitadoPorContatos,
             opcional: true,
         },
-        { rotulo: 'Pagamentos', valor: -fatura.pagamentos },
+        { rotulo: 'Pagamento', valor: -fatura.pagamentos },
     ];
     const somaDaLista = fatura.pagamentosLista.reduce(
         (soma, pagamento) => soma + pagamento.valor,
@@ -286,7 +290,7 @@ export function calculosDaFatura(
     return {
         total: {
             titulo: 'Total da fatura',
-            descricao: 'Compras menos receitas deste ciclo.',
+            descricao: 'Compras menos reembolsos deste ciclo.',
             linhas: [
                 { rotulo: 'Suas compras', valor: suasCompras },
                 {
@@ -299,14 +303,14 @@ export function calculosDaFatura(
                     valor: comprasSimuladas,
                     opcional: true,
                 },
-                { rotulo: 'Suas receitas', valor: -suasReceitas },
+                { rotulo: 'Seus reembolsos', valor: -suasReceitas },
                 {
-                    rotulo: 'Receitas de contatos',
+                    rotulo: 'Reembolsos de contatos',
                     valor: -fatura.receitasContatos,
                     opcional: true,
                 },
                 {
-                    rotulo: 'Receitas simuladas',
+                    rotulo: 'Reembolsos simulados',
                     valor: -receitasSimuladas,
                     opcional: true,
                 },
@@ -357,17 +361,17 @@ export function calculosDaFatura(
             total: compras,
         },
         receitas: {
-            titulo: 'Receitas',
+            titulo: 'Reembolsos',
             descricao: 'Total do ciclo.',
             linhas: [
-                { rotulo: 'Suas receitas', valor: suasReceitas },
+                { rotulo: 'Seus reembolsos', valor: suasReceitas },
                 {
-                    rotulo: 'Receitas de contatos',
+                    rotulo: 'Reembolsos de contatos',
                     valor: fatura.receitasContatos,
                     opcional: true,
                 },
                 {
-                    rotulo: 'Receitas simuladas',
+                    rotulo: 'Reembolsos simulados',
                     valor: receitasSimuladas,
                     opcional: true,
                 },
@@ -375,7 +379,7 @@ export function calculosDaFatura(
             total: receitas,
         },
         pagamentos: {
-            titulo: 'Pagamentos',
+            titulo: 'Pagamento',
             descricao: 'Pagamentos desta fatura.',
             // One line per payment when the list adds up to the total; otherwise the total alone.
             linhas:
