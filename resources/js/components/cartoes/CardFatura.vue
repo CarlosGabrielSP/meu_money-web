@@ -117,6 +117,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 v-if="simples"
                 :disabled="mesDesabilitado"
                 :mes="fatura.competencia"
+                alinhar="start"
                 class="-ml-2 text-sm"
                 data-tutorial="mes"
                 @navegar="emit('navegar', $event)"
