@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import { useLocalStorage } from '@vueuse/core';
-import { computed } from 'vue';
+import { useIntersectionObserver, useLocalStorage } from '@vueuse/core';
+import { computed, ref, useTemplateRef } from 'vue';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import CarteiraIcone from '@/components/carteiras/CarteiraIcone.vue';
 import Heading from '@/components/Heading.vue';
@@ -64,6 +64,13 @@ defineOptions({
 });
 
 const modoSimples = useModoSimples();
+
+/** The filters are stuck once the spot right above them leaves the screen (RN-443). */
+const sentinela = useTemplateRef<HTMLElement>('sentinela');
+const filtrosPresos = ref(false);
+useIntersectionObserver(sentinela, ([entrada]) => {
+    filtrosPresos.value = entrada !== undefined && !entrada.isIntersecting;
+});
 
 const periodos: { valor: PeriodoRelatorio; rotulo: string; nome: string }[] = [
     { valor: 'mes', rotulo: 'Mês', nome: 'Este mês' },
@@ -223,8 +230,13 @@ const rotuloDespesas = computed(() =>
             <BotaoPrivacidade />
         </div>
 
-        <!-- Filters first: which wallet and which period. Everything below follows them. -->
-        <div class="grid gap-3">
+        <!-- Filters first: which wallet and which period. Everything below follows them. They stay
+             at the top while the page scrolls, with a shadow once stuck (RN-443). -->
+        <div ref="sentinela" aria-hidden="true" class="-mb-6 h-0" />
+        <div
+            class="sticky top-0 z-20 -mx-4 grid gap-3 bg-background/95 px-4 py-2 backdrop-blur transition-shadow motion-reduce:transition-none"
+            :class="{ 'shadow-md': filtrosPresos }"
+        >
             <!-- The same rail as on Início (RN-171, RN-427). The simple mode has only the period
                  selector (RN-188). -->
             <CartoesCarteira
