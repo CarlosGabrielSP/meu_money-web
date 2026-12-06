@@ -36,6 +36,11 @@ export type DespesasCategoria = {
         valor: number;
         percentual: number | null;
         variacao: number | null;
+        /** Shares of the category in the period (draft, demo). */
+        lancamentos: number;
+        /** Part of the value in installments, and how many installment series (draft, demo). */
+        parcelado: number;
+        comprasParceladas: number;
     }[];
     rosca: { nome: string; valor: number; outras: boolean }[];
 };
@@ -105,4 +110,38 @@ export type TotaisRateio = {
 export type RateioRelatorio = {
     dividiu: TotaisRateio;
     recebeu: TotaisRateio;
+};
+
+/** Where the change of the expenses against the previous period came from (draft, demo). */
+export type OrigemDaVariacao = {
+    anterior: number;
+    atual: number;
+    terminaram: { valor: number; quantidade: number };
+    novas: { valor: number; quantidade: number };
+    continuam: number;
+    recorrentes: number;
+    avista: number;
+};
+
+/** Installments around the end of the period (draft, demo). */
+export type ParcelasDoProximoMes = {
+    /** Month right after the period, "2027-01". */
+    mes: string;
+    comprometido: { valor: number; quantidade: number };
+    /** Series whose last installment is in the last month of the period. */
+    terminam: { valor: number; quantidade: number };
+};
+
+/** Largest expenses of the period (draft, demo). */
+export type MaioresLancamentos = {
+    itens: {
+        id: number;
+        descricao: string;
+        data: string;
+        categoria: string;
+        parcela: string | null;
+        valor: number;
+    }[];
+    soma: number;
+    percentual: number | null;
 };

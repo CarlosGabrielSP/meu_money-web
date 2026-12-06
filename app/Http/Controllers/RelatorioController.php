@@ -6,6 +6,9 @@ use App\Actions\Relatorio\Compromissos;
 use App\Actions\Relatorio\DespesasPorCategoria;
 use App\Actions\Relatorio\DespesasPorTipo;
 use App\Actions\Relatorio\EvolucaoMensal;
+use App\Actions\Relatorio\MaioresLancamentos;
+use App\Actions\Relatorio\OrigemDaVariacao;
+use App\Actions\Relatorio\ParcelasDoProximoMes;
 use App\Actions\Relatorio\Previsao;
 use App\Actions\Relatorio\RateioDoPeriodo;
 use App\Actions\Relatorio\ResumoDoPeriodo;
@@ -33,6 +36,9 @@ class RelatorioController extends Controller
         Compromissos $compromissos,
         SaldoPorCarteira $saldoPorCarteira,
         RateioDoPeriodo $rateio,
+        OrigemDaVariacao $origemDaVariacao,
+        ParcelasDoProximoMes $parcelasDoProximoMes,
+        MaioresLancamentos $maioresLancamentos,
     ): Response {
         /** @var User $user */
         $user = $request->user();
@@ -72,6 +78,9 @@ class RelatorioController extends Controller
                 'despesasPorTipo' => $despesasPorTipo->handle($user, $carteira, $inicio, $fim),
                 'compromissos' => $compromissos->handle($user, $carteira, $hoje),
                 'rateio' => $rateio->handle($user, $carteira, $inicio, $fim),
+                'origemDaVariacao' => $origemDaVariacao->handle($user, $carteira, $inicioAnterior, $inicio, $fim),
+                'parcelasDoProximoMes' => $parcelasDoProximoMes->handle($user, $carteira, $fim),
+                'maioresLancamentos' => $maioresLancamentos->handle($user, $carteira, $inicio, $fim),
             ]),
         ]);
     }

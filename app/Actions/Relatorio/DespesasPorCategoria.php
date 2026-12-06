@@ -17,16 +17,18 @@ class DespesasPorCategoria
     /**
      * Estimated expenses of the user's shares in the wallet by category in the period: the ranking of
      * every category with its share of the total and its change against the previous period, and the
-     * donut with the largest ones plus "Outras" (RN-182). One grouped query for both periods. Card
+     * donut with the largest ones plus "Outras" (RN-182). Each category also carries its count of
+     * shares and its installments (draft, demo). One grouped query for both periods. Card
      * purchases count on the due date of their invoice (RN-199, RN-209).
      *
-     * @return array{ranking: list<array{id: int, nome: string, icone: string, valor: int, percentual: float|null, variacao: float|null}>, rosca: list<array{nome: string, valor: int, outras: bool}>}
+     * @return array{ranking: list<array{id: int, nome: string, icone: string, valor: int, percentual: float|null, variacao: float|null, lancamentos: int, parcelado: int, comprasParceladas: int}>, rosca: list<array{nome: string, valor: int, outras: bool}>}
      */
     public function handle(User $user, Carteira $carteira, CarbonImmutable $inicioAnterior, CarbonImmutable $inicio, CarbonImmutable $fim): array
     {
         $linhas = Cota::query()
             ->naCarteiraPorVencimento($carteira)
             ->join('categorias', 'categorias.id', '=', 'cotas.categoria_id')
+            ->leftJoin('parcelamentos', 'parcelamentos.id', '=', 'lancamentos.parcelamento_id')
             ->where('cotas.user_id', $user->id)
             ->where('lancamentos.tipo', 'despesa')
             ->whereRaw(Cota::DATA_EFETIVA.' >= ?', [$inicioAnterior->toDateString()])
@@ -35,6 +37,9 @@ class DespesasPorCategoria
             ->selectRaw('categorias.id, categorias.nome, categorias.icone')
             ->selectRaw('coalesce(sum(case when '.Cota::DATA_EFETIVA.' >= ? then cotas.valor else 0 end), 0) as valor', [$inicio->toDateString()])
             ->selectRaw('coalesce(sum(case when '.Cota::DATA_EFETIVA.' < ? then cotas.valor else 0 end), 0) as anterior', [$inicio->toDateString()])
+            ->selectRaw('count(case when '.Cota::DATA_EFETIVA.' >= ? then 1 end) as lancamentos', [$inicio->toDateString()])
+            ->selectRaw('coalesce(sum(case when '.Cota::DATA_EFETIVA.' >= ? and parcelamentos.total_parcelas is not null then cotas.valor else 0 end), 0) as parcelado', [$inicio->toDateString()])
+            ->selectRaw('count(distinct case when '.Cota::DATA_EFETIVA.' >= ? and parcelamentos.total_parcelas is not null then parcelamentos.id end) as compras_parceladas', [$inicio->toDateString()])
             ->havingRaw('sum(case when '.Cota::DATA_EFETIVA.' >= ? then cotas.valor else 0 end) > 0', [$inicio->toDateString()])
             ->orderByDesc('valor')
             ->orderBy('categorias.nome')
@@ -50,6 +55,9 @@ class DespesasPorCategoria
             'valor' => (int) $linha->valor,
             'percentual' => Porcentagem::de((int) $linha->valor, $total),
             'variacao' => Porcentagem::variacao((int) $linha->valor, (int) $linha->anterior),
+            'lancamentos' => (int) $linha->lancamentos,
+            'parcelado' => (int) $linha->parcelado,
+            'comprasParceladas' => (int) $linha->compras_parceladas,
         ])->all());
 
         return ['ranking' => $ranking, 'rosca' => $this->rosca($ranking)];

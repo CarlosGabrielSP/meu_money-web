@@ -17,6 +17,8 @@ import DespesasPorCategoria from '@/components/relatorio/DespesasPorCategoria.vu
 import type { GraficoCategorias } from '@/components/relatorio/DespesasPorCategoria.vue';
 import DespesasPorTipo from '@/components/relatorio/DespesasPorTipo.vue';
 import OQueOlharPrimeiro from '@/components/relatorio/OQueOlharPrimeiro.vue';
+import MaioresLancamentos from '@/components/relatorio/MaioresLancamentos.vue';
+import OrigemDaVariacao from '@/components/relatorio/OrigemDaVariacao.vue';
 import GraficoEvolucao from '@/components/relatorio/GraficoEvolucao.vue';
 import PrevisaoMeses from '@/components/relatorio/PrevisaoMeses.vue';
 import RateioPeriodo from '@/components/relatorio/RateioPeriodo.vue';
@@ -31,7 +33,10 @@ import type {
     CompromissosRelatorio,
     DespesaTipo,
     DespesasCategoria,
+    MaioresLancamentos as Maiores,
     MesEvolucao,
+    OrigemDaVariacao as Origem,
+    ParcelasDoProximoMes,
     PeriodoRelatorio,
     PrevisaoRelatorio,
     VisaoRelatorio,
@@ -58,6 +63,10 @@ const props = defineProps<{
     /** Cards apart from the common wallets, with their debt (RN-227). */
     cartoes?: SaldoCarteira[];
     rateio?: RateioRelatorio;
+    /** Insights from the invoice report (draft, demo). */
+    origemDaVariacao?: Origem;
+    parcelasDoProximoMes?: ParcelasDoProximoMes;
+    maioresLancamentos?: Maiores;
 }>();
 
 defineOptions({
@@ -207,7 +216,16 @@ const itensParaOlhar = computed(() =>
         ehCartao: ehCartao.value,
         saldoAtual: saldoAtual.value,
         compromissos: props.compromissos,
+        parcelasDoProximoMes: props.parcelasDoProximoMes,
     }),
+);
+
+/** The bridge needs a previous period with expenses and some change (draft). */
+const mostrarOrigem = computed(
+    () =>
+        props.origemDaVariacao !== undefined &&
+        props.origemDaVariacao.anterior > 0 &&
+        props.origemDaVariacao.atual !== props.origemDaVariacao.anterior,
 );
 
 /** A line chart needs a few months to show a trend; one month is already the summary. */
@@ -347,7 +365,10 @@ const rotuloDespesas = computed(() =>
             <!-- Two columns only when the full mode sends the blocks of the side (RN-428 item 7). -->
             <div
                 class="grid items-start gap-4"
-                :class="{ 'lg:grid-cols-2': despesasPorTipo || mostrarRateio }"
+                :class="{
+                    'lg:grid-cols-2':
+                        despesasPorTipo || mostrarRateio || mostrarOrigem,
+                }"
             >
                 <BlocoRelatorio :titulo="`${rotuloDespesas} por categoria`">
                     <!-- Bars or donut, kept in the browser (RN-440); the simple mode has only the list. -->
@@ -394,6 +415,33 @@ const rotuloDespesas = computed(() =>
                         titulo="Divisões com contatos"
                     >
                         <RateioPeriodo :rateio="rateio" />
+                    </BlocoRelatorio>
+                    <BlocoRelatorio
+                        v-if="origemDaVariacao && mostrarOrigem"
+                        titulo="De onde veio a variação"
+                        :ajuda="`Do ${comparacao} para este: parcelas que terminaram e que começaram, recorrentes e gastos à vista.`"
+                    >
+                        <OrigemDaVariacao
+                            :origem="origemDaVariacao"
+                            :comparacao="comparacao"
+                            :rotulo-atual="
+                                mesesDoPeriodo === 1
+                                    ? 'Este mês'
+                                    : 'Este período'
+                            "
+                        />
+                    </BlocoRelatorio>
+                    <BlocoRelatorio
+                        v-if="
+                            maioresLancamentos &&
+                            maioresLancamentos.itens.length > 0
+                        "
+                        :titulo="`Maiores ${rotuloDespesas.toLowerCase()}`"
+                    >
+                        <MaioresLancamentos
+                            :maiores="maioresLancamentos"
+                            :rotulo-despesas="rotuloDespesas.toLowerCase()"
+                        />
                     </BlocoRelatorio>
                 </div>
             </div>

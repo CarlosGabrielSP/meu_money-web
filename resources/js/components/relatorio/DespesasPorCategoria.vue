@@ -163,6 +163,26 @@ function largura(valor: number): string {
                             <span aria-hidden="true">vs. {{ comparacao }}</span>
                         </span>
                     </span>
+                    <!-- How many shares and their average, the small frequent expenses (draft). -->
+                    <span
+                        v-if="!simples && categoria.lancamentos > 0"
+                        class="text-xs text-muted-foreground tabular-nums"
+                    >
+                        {{ categoria.lancamentos }}
+                        {{
+                            categoria.lancamentos === 1
+                                ? 'lançamento'
+                                : 'lançamentos'
+                        }}
+                        · média de
+                        {{
+                            formatarMoeda(
+                                Math.round(
+                                    categoria.valor / categoria.lancamentos,
+                                ),
+                            )
+                        }}
+                    </span>
                 </span>
             </li>
         </ol>

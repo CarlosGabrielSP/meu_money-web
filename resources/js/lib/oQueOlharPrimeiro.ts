@@ -1,9 +1,10 @@
-import { mesPorExtenso } from '@/lib/datas';
+import { deslocarMes, mesPorExtenso } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
 import { formatarPercentual } from '@/lib/relatorio';
 import type {
     CompromissosRelatorio,
     DespesasCategoria,
+    ParcelasDoProximoMes,
     PrevisaoRelatorio,
     ResumoRelatorio,
 } from '@/types';
@@ -29,6 +30,8 @@ export type DadosParaOlhar = {
     /** Realized balance of the wallet now (full mode only). */
     saldoAtual?: number;
     compromissos?: CompromissosRelatorio;
+    /** Installments around the end of the period (full mode only, draft). */
+    parcelasDoProximoMes?: ParcelasDoProximoMes;
 };
 
 /** Savings rate considered healthy (50/30/20 budget: 20% or more saved). */
@@ -38,6 +41,11 @@ const TAXA_MINIMA = 10;
 const ALTA_RELEVANTE = 20;
 /** Categories below this share of the expenses are too small to point out. */
 const PESO_MINIMO = 5;
+/** A category with this many shares a month is a frequent small expense (draft). */
+const FREQUENTE_POR_MES = 10;
+/** A category this much in installments, in this many purchases, is everyday spending split (draft). */
+const PARCELADO_RELEVANTE = 50;
+const COMPRAS_PARCELADAS_MINIMAS = 3;
 
 const ordemDoTom: Record<TomDoItem, number> = {
     atencao: 0,
@@ -183,6 +191,94 @@ function recorrentes(dados: DadosParaOlhar): ItemParaOlhar | null {
     };
 }
 
+function plural(quantidade: number, singular: string, varios: string): string {
+    return `${quantidade} ${quantidade === 1 ? singular : varios}`;
+}
+
+/** The month after the period already starts with installments of past purchases (draft). */
+function comprometido(dados: DadosParaOlhar): ItemParaOlhar | null {
+    const parcelas = dados.parcelasDoProximoMes;
+
+    if (parcelas === undefined || parcelas.comprometido.valor <= 0) {
+        return null;
+    }
+
+    const mes = mesPorExtenso(parcelas.mes, false);
+
+    return {
+        id: 'comprometido',
+        tom: 'neutro',
+        titulo: `${mes.charAt(0).toUpperCase()}${mes.slice(1)} já começa com ${formatarMoeda(parcelas.comprometido.valor)} em parcelas`,
+        texto: `${plural(parcelas.comprometido.quantidade, 'compra parcelada', 'compras parceladas')} já ${parcelas.comprometido.quantidade === 1 ? 'cobra' : 'cobram'} esse mês, antes de qualquer gasto novo.`,
+    };
+}
+
+/** Installment series that end in the last month of the period, the good news (draft). */
+function terminam(dados: DadosParaOlhar): ItemParaOlhar | null {
+    const parcelas = dados.parcelasDoProximoMes;
+
+    if (parcelas === undefined || parcelas.terminam.valor <= 0) {
+        return null;
+    }
+
+    const ultimo = mesPorExtenso(deslocarMes(parcelas.mes, -1), false);
+
+    return {
+        id: 'terminam',
+        tom: 'bom',
+        titulo: `${plural(parcelas.terminam.quantidade, 'parcelamento termina', 'parcelamentos terminam')} em ${ultimo}`,
+        texto: `${formatarMoeda(parcelas.terminam.valor)} a menos por mês a partir de ${mesPorExtenso(parcelas.mes, false)}.`,
+    };
+}
+
+/** The category with many small shares, the expense the donut hides (draft). */
+function frequente(dados: DadosParaOlhar): ItemParaOlhar | null {
+    const categoria = [...dados.despesasPorCategoria.ranking]
+        .filter((item) => item.lancamentos >= FREQUENTE_POR_MES * dados.meses)
+        .sort((a, b) => b.lancamentos - a.lancamentos)[0];
+
+    if (categoria === undefined) {
+        return null;
+    }
+
+    const porMes = Math.round(categoria.lancamentos / dados.meses);
+
+    return {
+        id: 'frequente',
+        tom: 'neutro',
+        titulo: `${categoria.nome}: ${categoria.lancamentos} lançamentos`,
+        texto: `Média de ${formatarMoeda(Math.round(categoria.valor / categoria.lancamentos))} cada${dados.meses > 1 ? `, cerca de ${porMes} por mês` : ''}. Gastos pequenos e frequentes somaram ${formatarMoeda(categoria.valor)}.`,
+    };
+}
+
+/** A category mostly paid in installments over several purchases (draft). */
+function diaADiaParcelado(dados: DadosParaOlhar): ItemParaOlhar | null {
+    const categoria = dados.despesasPorCategoria.ranking
+        .map((item) => ({
+            ...item,
+            pesoParcelado:
+                item.valor > 0 ? (item.parcelado / item.valor) * 100 : 0,
+        }))
+        .filter(
+            (item) =>
+                item.comprasParceladas >= COMPRAS_PARCELADAS_MINIMAS &&
+                item.pesoParcelado >= PARCELADO_RELEVANTE &&
+                (item.percentual ?? 0) >= PESO_MINIMO,
+        )
+        .sort((a, b) => b.parcelado - a.parcelado)[0];
+
+    if (categoria === undefined) {
+        return null;
+    }
+
+    return {
+        id: 'parcelado',
+        tom: 'atencao',
+        titulo: `${formatarPercentual(categoria.pesoParcelado)} de ${categoria.nome} em parcelas`,
+        texto: `${categoria.comprasParceladas} compras parceladas. Parcelar gasto do dia a dia junta parcelas de vários meses na mesma conta.`,
+    };
+}
+
 /**
  * Plain-language highlights of the report, things to look at first.
  */
@@ -193,6 +289,10 @@ export function oQueOlharPrimeiro(dados: DadosParaOlhar): ItemParaOlhar[] {
         previsao(dados),
         reserva(dados),
         recorrentes(dados),
+        comprometido(dados),
+        terminam(dados),
+        frequente(dados),
+        diaADiaParcelado(dados),
     ]
         .filter((item): item is ItemParaOlhar => item !== null)
         .sort((a, b) => ordemDoTom[a.tom] - ordemDoTom[b.tom]);
