@@ -25,6 +25,8 @@ class RelatorioController extends Controller
      * Report of one wallet in one period (RF-140 to RF-148). The simple mode gets only the summary,
      * the expenses by category and the forecast, for the last used or the default wallet (RN-188).
      * Cards are listed apart from the common wallets, with their debt (RN-227).
+     * The installments of the next month stop at the month after this one, since "Ano" ends in the
+     * future (RN-450 item 5).
      */
     public function __invoke(
         RelatorioRequest $request,
@@ -79,7 +81,7 @@ class RelatorioController extends Controller
                 'compromissos' => $compromissos->handle($user, $carteira, $hoje),
                 'rateio' => $rateio->handle($user, $carteira, $inicio, $fim),
                 'origemDaVariacao' => $origemDaVariacao->handle($user, $carteira, $inicioAnterior, $inicio, $fim),
-                'parcelasDoProximoMes' => $parcelasDoProximoMes->handle($user, $carteira, $fim),
+                'parcelasDoProximoMes' => $parcelasDoProximoMes->handle($user, $carteira, $fim->min($hoje->startOfMonth()->addMonthNoOverflow())),
                 'maioresLancamentos' => $maioresLancamentos->handle($user, $carteira, $inicio, $fim),
             ]),
         ]);

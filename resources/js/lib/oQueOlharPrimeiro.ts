@@ -260,7 +260,7 @@ function frequente(dados: DadosParaOlhar): ItemParaOlhar | null {
         id: 'frequente',
         tom: 'neutro',
         titulo: `${categoria.nome}: ${categoria.lancamentos} lançamentos`,
-        texto: `Média de ${formatarMoeda(Math.round(categoria.valor / categoria.lancamentos))} cada${dados.meses > 1 ? `, cerca de ${porMes} por mês` : ''}. Gastos pequenos e frequentes somaram ${formatarMoeda(categoria.valor)}.`,
+        texto: `Média de ${formatarMoeda(Math.round(categoria.valor / categoria.lancamentos))} cada${dados.meses > 1 ? `, cerca de ${porMes} por mês` : ''}. Gastos frequentes somaram ${formatarMoeda(categoria.valor)}.`,
     };
 }
 

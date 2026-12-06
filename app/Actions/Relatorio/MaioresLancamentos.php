@@ -16,7 +16,7 @@ class MaioresLancamentos
 
     /**
      * The user's largest expense shares in the wallet in the period, with the share of the
-     * expenses they sum (RN-456). Card purchases count on the due date of their invoice.
+     * expenses they sum (RN-456): largest first, then the latest date, then the latest entry. Card purchases count on the due date of their invoice.
      *
      * @return array{itens: list<array{id: int, descricao: string, data: string, categoria: string, parcela: string|null, valor: int}>, soma: int, percentual: float|null}
      */
@@ -36,6 +36,7 @@ class MaioresLancamentos
             ->leftJoin('parcelamentos', 'parcelamentos.id', '=', 'lancamentos.parcelamento_id')
             ->orderByDesc('cotas.valor')
             ->orderByDesc('lancamentos.data')
+            ->orderByDesc('lancamentos.id')
             ->limit(self::QUANTIDADE)
             ->selectRaw('lancamentos.id, lancamentos.descricao, lancamentos.data, lancamentos.numero_parcela, parcelamentos.total_parcelas, categorias.nome as categoria, cotas.valor')
             ->toBase()

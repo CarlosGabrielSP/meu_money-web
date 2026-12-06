@@ -577,3 +577,41 @@ it('RN-456 lists the 5 largest expenses with their share of the period', functio
         ->where('maioresLancamentos.soma', 74000)
         ->where('maioresLancamentos.percentual', 96.1));
 });
+
+it('RN-451 keeps a series that skips a period among the installments that go on', function () {
+    serieNoRelatorio('Seguro', 6, Periodicidade::Bimestral, [['2026-09-10', 9000, true], ['2026-11-10', 9000, false], ['2027-01-10', 9000, false]]);
+    serieNoRelatorio('Revista', 6, Periodicidade::Bimestral, [['2026-10-10', 4000, true], ['2026-12-10', 4000, false]]);
+
+    relatorioDeX(['periodo' => 'mes'])->assertInertia(fn (Assert $page) => $page
+        ->where('origemDaVariacao.novas', ['valor' => 0, 'quantidade' => 0])
+        ->where('origemDaVariacao.terminaram', ['valor' => 0, 'quantidade' => 0])
+        ->where('origemDaVariacao.continuam', 5000));
+});
+
+it('RN-452 counts only monthly series among the ones that end', function () {
+    serieNoRelatorio('IPVA', 3, Periodicidade::Anual, [['2025-11-10', 12000, true], ['2026-11-10', 12000, false]]);
+
+    relatorioDeX(['periodo' => 'mes'])->assertInertia(fn (Assert $page) => $page
+        ->where('parcelasDoProximoMes.terminam', ['valor' => 0, 'quantidade' => 0]));
+});
+
+it('RN-450 uses the month after this one in the current year', function () {
+    serieNoRelatorio('TV', 3, Periodicidade::Mensal, [['2026-11-10', 15000, false], ['2026-12-10', 15000, false]]);
+    serieNoRelatorio('Sofá', 2, Periodicidade::Mensal, [['2027-01-05', 30000, false]]);
+
+    relatorioDeX(['periodo' => 'ano'])->assertInertia(fn (Assert $page) => $page
+        ->where('parcelasDoProximoMes', [
+            'mes' => '2026-12',
+            'comprometido' => ['valor' => 15000, 'quantidade' => 1],
+            'terminam' => ['valor' => 0, 'quantidade' => 0],
+        ]));
+});
+
+it('RN-456 breaks a tie of value and date with the latest entry', function () {
+    cotaNoRelatorio('2026-11-04', 'despesa', 12000, lancamento: ['descricao' => 'Primeiro']);
+    cotaNoRelatorio('2026-11-04', 'despesa', 12000, lancamento: ['descricao' => 'Segundo']);
+
+    relatorioDeX(['periodo' => 'mes'])->assertInertia(fn (Assert $page) => $page
+        ->where('maioresLancamentos.itens.0.descricao', 'Segundo')
+        ->where('maioresLancamentos.itens.1.descricao', 'Primeiro'));
+});
