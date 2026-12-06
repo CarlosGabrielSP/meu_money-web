@@ -267,7 +267,7 @@ it('CA-135.5 sends the icon of the share category in plain and grouped items', f
             ->where('lancamentos.despesa.grupos.0.itens.0.categoriaIcone', 'shopping-cart'));
 });
 
-it('ranks the user’s five most frequent one-off categories across wallets and months', function () {
+it('ranks the user’s four most frequent one-off categories across wallets and months', function () {
     $categorias = Categoria::factory()->for($this->user)->count(6)->create(['tipo' => TipoCategoria::Ambos]);
     $serie = Parcelamento::factory()->for($this->user)->create();
     $outroUsuario = User::factory()->create();
@@ -291,8 +291,8 @@ it('ranks the user’s five most frequent one-off categories across wallets and 
 
     $this->actingAs($this->user)->get(route('home', ['carteira' => $this->principal->id]))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('atalhosLancamento', 5)
-            ->where('atalhosLancamento', fn ($atalhos) => collect($atalhos)->pluck('id')->all() === array_values($categorias->slice(1)->modelKeys()))
+            ->has('atalhosLancamento', 4)
+            ->where('atalhosLancamento', fn ($atalhos) => collect($atalhos)->pluck('id')->all() === array_values($categorias->slice(1, 4)->modelKeys()))
             ->where('atalhosLancamento.0.nome', $categorias[1]->nome)
             ->where('atalhosLancamento.0.tipo', 'receita'));
 });

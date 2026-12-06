@@ -34,8 +34,8 @@ defineOptions({
     },
 });
 
-/** Up to 8 pinned quick entries (RN-360). */
-const LIMITE = 8;
+/** Up to 4 pinned quick entries, the ones Início shows (RN-360). */
+const LIMITE = 4;
 
 const form = useForm({
     atalhos: props.atalhos.map((atalho) => ({
@@ -50,6 +50,9 @@ const porId = computed(
 );
 
 const cheio = computed(() => form.atalhos.length >= LIMITE);
+
+/** Pins stored beyond the 4th (old limit of 8): they do not show on Início until removed. */
+const excedentes = computed(() => Math.max(0, form.atalhos.length - LIMITE));
 
 /** Categories not pinned yet, to add. */
 const disponiveis = computed(() => {
@@ -79,7 +82,7 @@ function salvar(): void {
 }
 
 /**
- * An empty list goes back to the 5 most used categories (RN-360). The screen list clears only
+ * An empty list goes back to the 4 most used categories (RN-360). The screen list clears only
  * after the server saves, so a failed request keeps it.
  */
 function voltarAoAutomatico(): void {
@@ -126,16 +129,29 @@ function classeTipo(tipo: TipoLancamento): string {
         <Heading
             variant="small"
             title="Fixadas"
-            :description="`Até ${LIMITE} categorias, na ordem em que aparecem no Início. Sem nenhuma, o Início mostra as 5 mais usadas; com menos de 5, completa com as mais usadas.`"
+            :description="`Até ${LIMITE} categorias, na ordem em que aparecem no Início. Sem nenhuma, o Início mostra as ${LIMITE} mais usadas; com menos de ${LIMITE}, completa com as mais usadas.`"
         />
 
         <p
             v-if="form.atalhos.length === 0"
             class="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground"
         >
-            Nenhuma categoria fixada. O Início mostra as 5 mais usadas.
+            Nenhuma categoria fixada. O Início mostra as {{ LIMITE }} mais
+            usadas.
         </p>
-        <ol v-else class="divide-y rounded-2xl border bg-card">
+        <p
+            v-if="excedentes > 0"
+            class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
+            role="status"
+        >
+            Só as {{ LIMITE }} primeiras aparecem no Início. Remova
+            {{ excedentes === 1 ? '1 categoria' : `${excedentes} categorias` }}
+            para salvar.
+        </p>
+        <ol
+            v-if="form.atalhos.length"
+            class="divide-y rounded-2xl border bg-card"
+        >
             <li
                 v-for="(atalho, indice) in form.atalhos"
                 :key="atalho.categoria_id"
@@ -157,6 +173,11 @@ function classeTipo(tipo: TipoLancamento): string {
                     <span class="text-xs" :class="classeTipo(atalho.tipo)">{{
                         rotuloTipo(atalho.tipo)
                     }}</span>
+                    <span
+                        v-if="indice >= LIMITE"
+                        class="text-xs text-muted-foreground"
+                        >Não aparece no Início</span
+                    >
                 </span>
                 <Button
                     type="button"
@@ -192,7 +213,9 @@ function classeTipo(tipo: TipoLancamento): string {
         <InputError :message="erros" />
 
         <div class="flex flex-wrap gap-2">
-            <Button type="submit" :disabled="form.processing">Salvar</Button>
+            <Button type="submit" :disabled="form.processing || excedentes > 0"
+                >Salvar</Button
+            >
             <Button
                 type="button"
                 variant="outline"

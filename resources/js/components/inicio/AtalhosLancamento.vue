@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
 import { Pencil } from '@lucide/vue';
+import type { Component } from 'vue';
 import { ref, useId } from 'vue';
 import LancamentoController from '@/actions/App/Http/Controllers/LancamentoController';
+import { iconesCategoria } from '@/components/categorias/icones';
 import IconeAtalho from '@/components/inicio/IconeAtalho.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -20,7 +22,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { dataCompleta } from '@/lib/datas';
 import { mascararValor } from '@/lib/dinheiro';
 import { edit as editarAtalhos } from '@/routes/lancamentos-rapidos';
-import type { AtalhoLancamento } from '@/types';
+import type { AtalhoLancamento, TipoLancamento } from '@/types';
 
 const props = defineProps<{
     atalhos: AtalhoLancamento[];
@@ -39,6 +41,18 @@ const form = useForm({
     valor: '',
     descricao: '',
 });
+
+/** Icon of the category, the generic tag when unknown. */
+function iconeDe(icone: string): Component {
+    return iconesCategoria[icone] ?? iconesCategoria.tag;
+}
+
+/** Square tinted by the type; a tap darkens it, since phones have no hover. */
+function classesDoQuadrado(tipo: TipoLancamento): string {
+    return tipo === 'receita'
+        ? 'border-emerald-600/25 bg-emerald-600/8 hover:bg-emerald-600/12 active:bg-emerald-600/18 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:hover:bg-emerald-400/15 dark:active:bg-emerald-400/20'
+        : 'border-red-600/25 bg-red-600/8 hover:bg-red-600/12 active:bg-red-600/18 dark:border-red-400/25 dark:bg-red-400/10 dark:hover:bg-red-400/15 dark:active:bg-red-400/20';
+}
 
 function abrir(atalho: AtalhoLancamento, evento: MouseEvent): void {
     botaoOrigem = evento.currentTarget as HTMLButtonElement;
@@ -111,35 +125,43 @@ function salvar(): void {
             </Link>
         </div>
 
-        <!-- Up to 5 in one row; 6 to 8 in two rows of 4 on mobile and one row on desktop (RN-360). -->
-        <ul
-            class="grid gap-2"
-            :class="
-                atalhos.length > 5
-                    ? 'grid-cols-4 md:grid-cols-[repeat(var(--colunas),minmax(0,1fr))]'
-                    : 'grid-cols-5'
-            "
-            :style="{ '--colunas': atalhos.length }"
-        >
+        <!-- Four rounded squares in one row, icon and name inside (RN-414 style); from the tablet
+             width the icon goes left of the name, so the squares do not grow too tall. -->
+        <ul class="grid grid-cols-4 gap-2">
             <li v-for="atalho in atalhos" :key="atalho.id" class="min-w-0">
-                <!-- Names wrap to two lines instead of hiding behind "…"; a tap darkens and
-                     shrinks the icon a little, since phones have no hover. -->
                 <button
                     type="button"
-                    class="group grid w-full min-w-0 content-start justify-items-center gap-1 rounded-lg px-0.5 py-1 text-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    class="relative flex min-h-19 w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1.5 py-3 text-center transition-[background-color,scale] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.97] motion-reduce:transition-none md:h-16 md:min-h-0 md:flex-row md:justify-start md:gap-3 md:px-4 md:py-0 md:text-left"
+                    :class="classesDoQuadrado(atalho.tipo)"
                     :aria-label="`${atalho.nome} · ${atalho.tipo === 'receita' ? 'Receita' : 'Despesa'}`"
                     @click="abrir(atalho, $event)"
                 >
-                    <IconeAtalho
-                        :icone="atalho.icone"
-                        :tipo="atalho.tipo"
-                        class="size-11 group-hover:brightness-95 group-active:scale-95 group-active:brightness-90 dark:group-hover:brightness-110 dark:group-active:brightness-125"
+                    <component
+                        :is="iconeDe(atalho.icone)"
+                        class="size-6 shrink-0"
+                        :class="
+                            atalho.tipo === 'receita'
+                                ? 'text-emerald-700 dark:text-emerald-300'
+                                : 'text-red-700 dark:text-red-300'
+                        "
+                        aria-hidden="true"
                     />
                     <span
-                        class="line-clamp-2 w-full text-xs leading-tight font-medium break-words"
+                        class="line-clamp-2 min-w-0 text-xs leading-tight font-medium break-words md:text-sm"
                     >
                         {{ atalho.nome }}
                     </span>
+                    <!-- The type never depends on color alone. -->
+                    <span
+                        aria-hidden="true"
+                        class="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full text-[11px] leading-none font-bold text-white"
+                        :class="
+                            atalho.tipo === 'receita'
+                                ? 'bg-emerald-600'
+                                : 'bg-red-600'
+                        "
+                        >{{ atalho.tipo === 'receita' ? '+' : '−' }}</span
+                    >
                 </button>
             </li>
         </ul>

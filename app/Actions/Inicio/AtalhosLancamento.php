@@ -9,13 +9,15 @@ use App\Models\User;
 class AtalhosLancamento
 {
     /**
-     * How many quick entries the automatic list shows, alone or to fill the pinned ones (RN-351, RN-360).
+     * How many quick entries Início shows: the pinned ones first, filled with the automatic ones
+     * (RN-351, RN-360).
      */
-    public const int AUTOMATICOS = 5;
+    public const int NO_INICIO = 4;
 
     /**
-     * The user's pinned quick entries in their order, filled up to 5 with the automatic ones not
-     * pinned; with none pinned, the automatic ones alone (RN-360, DEC-120).
+     * The user's first 4 pinned quick entries in their order, filled up to 4 with the automatic ones
+     * not pinned; with none pinned, the automatic ones alone (RN-360, DEC-120). Pins stored beyond the
+     * 4th, from the old limit of 8, stay stored but do not show.
      *
      * @return list<array{id: int, nome: string, icone: string, tipo: string}>
      */
@@ -23,6 +25,7 @@ class AtalhosLancamento
     {
         $fixados = array_values($user->atalhosLancamento()
             ->with('categoria:id,nome,icone')
+            ->limit(self::NO_INICIO)
             ->get()
             ->map(fn (AtalhoLancamento $atalho): array => [
                 'id' => $atalho->categoria_id,
@@ -31,7 +34,7 @@ class AtalhosLancamento
                 'tipo' => $atalho->tipo->value,
             ])
             ->all());
-        $faltam = self::AUTOMATICOS - count($fixados);
+        $faltam = self::NO_INICIO - count($fixados);
 
         if ($faltam <= 0) {
             return $fixados;

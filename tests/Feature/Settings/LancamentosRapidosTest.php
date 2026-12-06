@@ -84,7 +84,7 @@ it('RN-360 refuses an invalid pinned list', function (Closure $atalhos, string $
 
     expect(AtalhoLancamento::query()->count())->toBe(0);
 })->with([
-    'more than 8' => [fn () => Categoria::factory()->for(test()->user)->count(9)->create()->map(fn (Categoria $categoria) => ['categoria_id' => $categoria->id, 'tipo' => 'despesa'])->all(), 'atalhos'],
+    'more than 4' => [fn () => Categoria::factory()->for(test()->user)->count(5)->create()->map(fn (Categoria $categoria) => ['categoria_id' => $categoria->id, 'tipo' => 'despesa'])->all(), 'atalhos'],
     'repeated category' => [fn () => [['categoria_id' => test()->ambos->id, 'tipo' => 'receita'], ['categoria_id' => test()->ambos->id, 'tipo' => 'despesa']], 'atalhos.0.categoria_id'],
     'category of another user' => [fn () => [['categoria_id' => Categoria::factory()->create()->id, 'tipo' => 'despesa']], 'atalhos.0.categoria_id'],
     'type that does not fit the category' => [fn () => [['categoria_id' => test()->despesa->id, 'tipo' => 'receita']], 'atalhos.0.tipo'],
@@ -92,7 +92,7 @@ it('RN-360 refuses an invalid pinned list', function (Closure $atalhos, string $
     'missing list' => [fn () => null, 'atalhos'],
 ]);
 
-it('RN-360 shows the pinned quick entries in order on Início, filled up to 5 with the automatic ones', function () {
+it('RN-360 shows the pinned quick entries in order on Início, filled up to 4 with the automatic ones', function () {
     $outras = Categoria::factory()->for($this->user)->count(4)->create(['tipo' => TipoCategoria::Despesa]);
     usarCategoria($outras[0], 4);
     usarCategoria($outras[1], 3);
@@ -106,17 +106,19 @@ it('RN-360 shows the pinned quick entries in order on Início, filled up to 5 wi
         [$this->despesa->id, 'despesa'],
         [$outras[0]->id, 'despesa'],
         [$outras[1]->id, 'despesa'],
-        [$outras[2]->id, 'despesa'],
     ]);
 });
 
-it('RN-360 shows only the pinned quick entries from 5 on, up to 8', function () {
+it('RN-360 shows only the first 4 pinned quick entries, keeping the ones stored beyond them', function () {
     usarCategoria($this->receita, 3, 'receita');
-    Categoria::factory()->for($this->user)->count(6)->create()
+    $fixadas = Categoria::factory()->for($this->user)->count(6)->create()
         ->each(fn (Categoria $categoria, int $indice) => AtalhoLancamento::factory()->for($this->user)->create(['categoria_id' => $categoria->id, 'ordem' => $indice + 1]));
 
-    expect(atalhosDoInicio())->toHaveCount(6)
-        ->and(collect(atalhosDoInicio())->pluck(0)->contains($this->receita->id))->toBeFalse();
+    expect(collect(atalhosDoInicio())->pluck(0)->all())->toBe(array_values($fixadas->take(4)->modelKeys()))
+        ->and(AtalhoLancamento::query()->count())->toBe(6);
+
+    $this->actingAs($this->user)->get(route('lancamentos-rapidos.edit'))
+        ->assertInertia(fn (Assert $page) => $page->has('atalhos', 6));
 });
 
 it('RN-360 drops a deleted category from the pinned list', function () {

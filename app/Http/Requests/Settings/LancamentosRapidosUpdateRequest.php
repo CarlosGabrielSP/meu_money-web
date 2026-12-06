@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Actions\Inicio\AtalhosLancamento;
 use App\Enums\TipoLancamento;
 use App\Models\Categoria;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -13,7 +14,7 @@ use Illuminate\Validation\Validator;
 class LancamentosRapidosUpdateRequest extends FormRequest
 {
     /**
-     * The whole pinned list in the user's order, up to 8, each category once with one type; an empty
+     * The whole pinned list in the user's order, up to 4, each category once with one type; an empty
      * list goes back to the automatic quick entries (RN-360).
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -21,7 +22,7 @@ class LancamentosRapidosUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'atalhos' => ['present', 'array', 'max:8'],
+            'atalhos' => ['present', 'array', 'max:'.AtalhosLancamento::NO_INICIO],
             'atalhos.*.categoria_id' => [
                 'required',
                 'integer',
@@ -31,6 +32,16 @@ class LancamentosRapidosUpdateRequest extends FormRequest
                 ),
             ],
             'atalhos.*.tipo' => ['required', Rule::enum(TipoLancamento::class)],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'atalhos.max' => 'Fixe no máximo '.AtalhosLancamento::NO_INICIO.' categorias. Remova as que passam disso para salvar.',
         ];
     }
 
