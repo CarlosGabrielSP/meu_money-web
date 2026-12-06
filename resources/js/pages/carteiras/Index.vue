@@ -671,7 +671,6 @@ function tornarPadrao(carteira: Carteira): void {
                         :disabled="emAndamento !== null"
                         @click="confirmarRemocao(gerenciando, membro)"
                     >
-                        <Spinner v-if="emAndamento === `membro-${membro.id}`" />
                         Remover
                     </Button>
                     <Button
@@ -792,7 +791,8 @@ function tornarPadrao(carteira: Carteira): void {
                     :carteiras-comuns="carteirasComuns"
                     :simples="modoSimples"
                 />
-                <DialogFooter>
+                <!-- Main button first and "Cancelar" after it, also on phones (RN-410). -->
+                <DialogFooter class="flex-row flex-wrap justify-end">
                     <Button :disabled="processing">
                         <Spinner v-if="processing" /> Criar carteira
                     </Button>
@@ -842,7 +842,8 @@ function tornarPadrao(carteira: Carteira): void {
                     :simples="modoSimples"
                     :autor-do-espelho="editando.cartao?.autorDoEspelho ?? null"
                 />
-                <DialogFooter>
+                <!-- Main button first and "Cancelar" after it, also on phones (RN-410). -->
+                <DialogFooter class="flex-row flex-wrap justify-end">
                     <Button :disabled="processing">
                         <Spinner v-if="processing" /> Salvar
                     </Button>
@@ -970,7 +971,8 @@ function tornarPadrao(carteira: Carteira): void {
                 </div>
                 <InputError :message="errors.carteira" />
 
-                <DialogFooter>
+                <!-- Main button first and "Cancelar" after it, also on phones (RN-410). -->
+                <DialogFooter class="flex-row flex-wrap justify-end">
                     <Button
                         variant="destructive"
                         :disabled="
