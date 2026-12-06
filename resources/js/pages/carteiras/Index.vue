@@ -1025,7 +1025,8 @@ function tornarPadrao(carteira: Carteira): void {
                         </span>
                     </label>
                 </fieldset>
-                <InputError :message="errors.modo ?? errors.carteira" />
+                <InputError :message="errors.modo" />
+                <InputError :message="errors.carteira" />
 
                 <!-- Main button first and "Cancelar" after it, also on phones (RN-410). -->
                 <DialogFooter class="flex-row flex-wrap justify-end">
