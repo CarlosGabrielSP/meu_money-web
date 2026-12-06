@@ -11,7 +11,6 @@ defineProps<{
     /** Null on a card, which shows the invoice to pay instead (RN-223). */
     saldos: SaldosInicio | null;
     aPagar?: number | null;
-    simples: boolean;
     /** Wallet color: the card takes it as a gradient (RN-397). */
     cor?: string | null;
 }>();

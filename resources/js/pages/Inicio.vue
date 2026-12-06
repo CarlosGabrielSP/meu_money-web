@@ -509,7 +509,6 @@ onMounted(() => {
             :mes="nomeDoMes(mes)"
             :saldos="saldos"
             :a-pagar="fatura?.aPagar ?? null"
-            :simples="modoSimples"
         />
 
         <div class="grid grid-cols-1 gap-4 p-4 md:gap-5 md:p-6">
