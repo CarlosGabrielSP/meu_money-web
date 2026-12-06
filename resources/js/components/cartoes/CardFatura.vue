@@ -152,6 +152,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
                     "
                     size="sm"
                     class="bg-saldo-foreground text-saldo hover:bg-saldo-foreground/90"
+                    :disabled="carregando"
                     data-test="pagar-fatura"
                     @click="pagando = true"
                 >

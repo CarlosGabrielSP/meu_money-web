@@ -767,10 +767,8 @@ function tornarPadrao(carteira: Carteira): void {
                 <DialogTitle>{{ confirmando.titulo }}</DialogTitle>
                 <DialogDescription>{{ confirmando.texto }}</DialogDescription>
             </DialogHeader>
-            <DialogFooter>
-                <Button variant="outline" @click="confirmando = null">
-                    Voltar
-                </Button>
+            <!-- Red button first and "Voltar" after it, as the other dialogs (RN-410 item 3). -->
+            <DialogFooter class="flex-row flex-wrap justify-end">
                 <Button
                     variant="destructive"
                     :disabled="emAndamento !== null"
@@ -785,6 +783,9 @@ function tornarPadrao(carteira: Carteira): void {
                             ? 'Sair'
                             : 'Remover'
                     }}
+                </Button>
+                <Button variant="outline" @click="confirmando = null">
+                    Voltar
                 </Button>
             </DialogFooter>
         </DialogContent>
