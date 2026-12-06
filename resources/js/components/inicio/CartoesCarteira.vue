@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { useResizeObserver, useScroll } from '@vueuse/core';
-import { computed, useTemplateRef, watch } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import {
     classesChipClaro,
     classesFundoCarteira,
 } from '@/components/carteiras/aparencia';
 import CarteiraIcone from '@/components/carteiras/CarteiraIcone.vue';
+import { useBordaDeRolagem } from '@/composables/useBordaDeRolagem';
 import { formatarMoeda } from '@/lib/dinheiro';
 import type { CarteiraDelegadaResumo, CarteiraResumo } from '@/types';
 
@@ -26,24 +26,11 @@ const emit = defineEmits<{
     escolher: [id: number];
 }>();
 
-/**
- * The row fades at the edge that still has wallets beyond it, so a cut chip reads as "scroll for
- * more" and not as a broken layout.
- */
+/** The row fades at the edge that still has wallets beyond it (RN-405). */
 const linha = useTemplateRef<HTMLElement>('linha');
-const { arrivedState, measure } = useScroll(linha);
-// A rotation or a resized window changes what fits without any scroll event.
-useResizeObserver(linha, () => measure());
 // A wallet added, removed or renamed, or a new balance, changes the row content without changing
 // the row size.
-watch([chips, () => props.saldos], () => measure(), { flush: 'post' });
-const mascara = computed(() => {
-    const esquerda = arrivedState.left ? '#000' : 'transparent';
-    const direita = arrivedState.right ? '#000' : 'transparent';
-    const gradiente = `linear-gradient(to right, ${esquerda}, #000 2rem, #000 calc(100% - 2rem), ${direita})`;
-
-    return { maskImage: gradiente, WebkitMaskImage: gradiente };
-});
+const mascara = useBordaDeRolagem(linha, [chips, () => props.saldos]);
 </script>
 
 <template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
 import { Pencil } from '@lucide/vue';
-import { ref, useId } from 'vue';
+import { ref, useId, useTemplateRef } from 'vue';
 import LancamentoController from '@/actions/App/Http/Controllers/LancamentoController';
 import IconeAtalho from '@/components/inicio/IconeAtalho.vue';
 import InputError from '@/components/InputError.vue';
@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useBordaDeRolagem } from '@/composables/useBordaDeRolagem';
 import { dataCompleta } from '@/lib/datas';
 import { mascararValor } from '@/lib/dinheiro';
 import { edit as editarAtalhos } from '@/routes/lancamentos-rapidos';
@@ -28,6 +29,9 @@ const props = defineProps<{
     carteiraNome: string;
     dataPadrao: string;
 }>();
+
+const trilho = useTemplateRef<HTMLElement>('trilho');
+const mascara = useBordaDeRolagem(trilho, () => props.atalhos);
 
 const aberto = ref(false);
 const selecionado = ref<AtalhoLancamento | null>(null);
@@ -111,17 +115,18 @@ function salvar(): void {
             </Link>
         </div>
 
-        <!-- Up to 5 in one row; 6 to 8 in two rows of 4 on mobile and one row on desktop (RN-360). -->
+        <!-- Phone: one rail with 4 buttons in view and the others a swipe away, like the wallet
+             chips; desktop: all in one row (RN-360). -->
         <ul
-            class="grid gap-2"
-            :class="
-                atalhos.length > 5
-                    ? 'grid-cols-4 md:grid-cols-[repeat(var(--colunas),minmax(0,1fr))]'
-                    : 'grid-cols-5'
-            "
-            :style="{ '--colunas': atalhos.length }"
+            ref="trilho"
+            class="-mx-1 flex snap-x scroll-px-1 [scrollbar-width:none] gap-2 overflow-x-auto p-1 md:grid md:grid-cols-[repeat(var(--colunas),minmax(0,1fr))] md:overflow-visible"
+            :style="[{ '--colunas': atalhos.length }, mascara]"
         >
-            <li v-for="atalho in atalhos" :key="atalho.id" class="min-w-0">
+            <li
+                v-for="atalho in atalhos"
+                :key="atalho.id"
+                class="w-[calc((100%-1.5rem)/4)] min-w-0 shrink-0 snap-start md:w-auto"
+            >
                 <!-- Names wrap to two lines instead of hiding behind "…"; a tap darkens and
                      shrinks the icon a little, since phones have no hover. -->
                 <button
@@ -133,7 +138,7 @@ function salvar(): void {
                     <IconeAtalho
                         :icone="atalho.icone"
                         :tipo="atalho.tipo"
-                        class="size-11 group-hover:brightness-95 group-active:scale-95 group-active:brightness-90 dark:group-hover:brightness-110 dark:group-active:brightness-125"
+                        class="size-14 group-hover:brightness-95 group-active:scale-95 group-active:brightness-90 dark:group-hover:brightness-110 dark:group-active:brightness-125 [&_svg]:size-6"
                     />
                     <span
                         class="line-clamp-2 w-full text-xs leading-tight font-medium break-words"
