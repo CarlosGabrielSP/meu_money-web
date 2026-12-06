@@ -28,7 +28,6 @@ import LancamentoFormulario from '@/components/lancamentos/LancamentoFormulario.
 import LancamentoItem from '@/components/lancamentos/LancamentoItem.vue';
 import LancamentoItemSimples from '@/components/lancamentos/LancamentoItemSimples.vue';
 import ParticipacaoFormulario from '@/components/lancamentos/ParticipacaoFormulario.vue';
-import NavegacaoMes from '@/components/NavegacaoMes.vue';
 import PerguntaModoSimples from '@/components/PerguntaModoSimples.vue';
 import TourTutorial from '@/components/TourTutorial.vue';
 import { Button } from '@/components/ui/button';
@@ -571,13 +570,6 @@ onMounted(() => {
                     <BotaoPrivacidade :class="{ invisible: !cardVisivel }" />
                 </div>
             </div>
-
-            <NavegacaoMes
-                :mes="mes"
-                :disabled="carregando"
-                data-tutorial="mes"
-                @navegar="(novo) => navegar({ mes: novo })"
-            />
 
             <div
                 class="grid grid-cols-1 items-start gap-4"

@@ -4,9 +4,11 @@ import { computed, ref, useTemplateRef } from 'vue';
 import { fundoDoCard } from '@/components/carteiras/aparencia';
 import type { ModoImagem } from '@/components/carteiras/aparencia';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
+import DetalhesDoCard from '@/components/inicio/DetalhesDoCard.vue';
+import MesDoCard from '@/components/inicio/MesDoCard.vue';
 import SeletorMesCard from '@/components/inicio/SeletorMesCard.vue';
 import { calculosDosSaldos } from '@/lib/calculos';
-import { mesPorExtenso } from '@/lib/datas';
+import { mesPorExtenso, nomeDoMes } from '@/lib/datas';
 import type { Simuladas } from '@/lib/calculos';
 import { formatarMoeda } from '@/lib/dinheiro';
 import type { SaldosInicio, VisaoSaldos } from '@/types';
@@ -20,7 +22,7 @@ const props = defineProps<{
     real?: SaldosInicio | null;
     /** Simulador operations, as lines of the calculations (RN-359). */
     simuladas?: Simuladas | null;
-    /** Blocks the simple mode month picker while the page loads (RN-390). */
+    /** Blocks the month picker and arrows while the page loads (RN-390). */
     mesDesabilitado?: boolean;
     /** Wallet color: the card takes it as a gradient (RN-397). */
     cor?: string | null;
@@ -138,7 +140,8 @@ function largura(valor: number): string {
                     Saldo
                 </button>
             </div>
-            <!-- On a narrow screen the month goes to the next line, on the right (RN-390). -->
+            <!-- On a narrow screen the month goes to the next line, on the right (RN-390). The full
+                 mode adds the arrows to the previous and next month. -->
             <SeletorMesCard
                 v-if="simples"
                 :disabled="mesDesabilitado"
@@ -149,6 +152,16 @@ function largura(valor: number): string {
             >
                 {{ mesDoCard }}
             </SeletorMesCard>
+            <MesDoCard
+                v-else
+                :disabled="mesDesabilitado"
+                :mes="mes"
+                class="-mr-2 ml-auto text-sm"
+                data-tutorial="mes"
+                @navegar="emit('navegar', $event)"
+            >
+                {{ nomeDoMes(mes) }}
+            </MesDoCard>
         </div>
 
         <!-- Each view keeps its own height; the box animates the height and the views cross-fade
@@ -414,44 +427,33 @@ function largura(valor: number): string {
                                 </dd>
                             </div>
                         </dl>
-
-                        <!-- Only in the current month, when there are pending shares from earlier months
-                 (RN-349, DEC-110); the server sends null in other months. -->
-                        <dl
-                            v-if="temPendentesAnteriores"
-                            class="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 border-t border-saldo-foreground/15 pt-3 text-sm tabular-nums"
-                        >
-                            <dt class="text-saldo-foreground/75">
-                                Pendentes anteriores
-                            </dt>
-                            <dd class="text-right">
-                                <CalculoDoValor
-                                    v-bind="calculos.pendentesAnteriores"
-                                    discreto
-                                    >{{
-                                        formatarMoeda(pendentesAnteriores)
-                                    }}</CalculoDoValor
-                                >
-                            </dd>
-                            <dt class="text-saldo-foreground/75">
-                                Com os pendentes
-                            </dt>
-                            <dd class="text-right font-semibold">
-                                <CalculoDoValor
-                                    v-bind="calculos.comEles"
-                                    discreto
-                                    >{{
-                                        formatarMoeda(
-                                            saldos.mes.estimado +
-                                                pendentesAnteriores,
-                                        )
-                                    }}</CalculoDoValor
-                                >
-                            </dd>
-                        </dl>
                     </div>
                 </Transition>
             </div>
         </div>
+        <!-- Only in the current month, when there are pending shares from earlier months (RN-349,
+             DEC-110; the server sends null in other months), folded behind "Mais detalhes". -->
+        <DetalhesDoCard v-if="visao === 'mes' && temPendentesAnteriores">
+            <dl
+                class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 border-t border-saldo-foreground/15 pt-3 text-sm tabular-nums"
+            >
+                <dt class="text-saldo-foreground/75">Pendentes anteriores</dt>
+                <dd class="text-right">
+                    <CalculoDoValor
+                        v-bind="calculos.pendentesAnteriores"
+                        discreto
+                        >{{
+                            formatarMoeda(pendentesAnteriores)
+                        }}</CalculoDoValor
+                    >
+                </dd>
+                <dt class="text-saldo-foreground/75">Com os pendentes</dt>
+                <dd class="text-right font-semibold">
+                    <CalculoDoValor v-bind="calculos.comEles" discreto>{{
+                        formatarMoeda(saldos.mes.estimado + pendentesAnteriores)
+                    }}</CalculoDoValor>
+                </dd>
+            </dl>
+        </DetalhesDoCard>
     </section>
 </template>

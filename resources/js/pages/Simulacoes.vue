@@ -7,7 +7,6 @@ import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import CampoSelecao from '@/components/CampoSelecao.vue';
 import CardFatura from '@/components/cartoes/CardFatura.vue';
 import CardSaldos from '@/components/inicio/CardSaldos.vue';
-import NavegacaoMes from '@/components/NavegacaoMes.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -193,12 +192,6 @@ function removerOperacao(id: number): void {
                     @update:model-value="trocarCarteira"
                 />
             </div>
-
-            <NavegacaoMes
-                :mes="mes"
-                :disabled="carregando"
-                @navegar="(novo) => navegar({ mes: novo })"
-            />
 
             <!-- The Início card with the simulated values and the real highlight under it (RN-350). -->
             <div :aria-busy="carregando" aria-live="polite">

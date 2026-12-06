@@ -6,6 +6,8 @@ import type { ModoImagem } from '@/components/carteiras/aparencia';
 import DatasFaturaDialog from '@/components/cartoes/DatasFaturaDialog.vue';
 import PagarFaturaPainel from '@/components/cartoes/PagarFaturaPainel.vue';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
+import DetalhesDoCard from '@/components/inicio/DetalhesDoCard.vue';
+import MesDoCard from '@/components/inicio/MesDoCard.vue';
 import SeletorMesCard from '@/components/inicio/SeletorMesCard.vue';
 import { Button } from '@/components/ui/button';
 import { calculosDaFatura } from '@/lib/calculos';
@@ -29,7 +31,7 @@ const props = defineProps<{
     somenteLeitura?: boolean;
     /** Simulador operations, as lines of the calculations (RN-359). */
     simuladas?: Simuladas | null;
-    /** Blocks the simple mode month picker while the page loads (RN-390). */
+    /** Blocks the month picker and arrows while the page loads (RN-390). */
     mesDesabilitado?: boolean;
     /** A visit to another month or wallet is loading: the values dim until the new ones arrive. */
     carregando?: boolean;
@@ -110,7 +112,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
         <div
             class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
         >
-            <!-- The simple mode opens the month picker from the invoice name (RN-390). -->
+            <!-- The invoice name opens the month picker (RN-390); the full mode adds the arrows. -->
             <SeletorMesCard
                 v-if="simples"
                 :disabled="mesDesabilitado"
@@ -121,9 +123,16 @@ const credito = computed(() => props.fatura.aPagar < 0);
             >
                 Fatura de {{ mesPorExtenso(fatura.competencia, false) }}
             </SeletorMesCard>
-            <p v-else class="text-sm text-saldo-foreground/75">
+            <MesDoCard
+                v-else
+                :disabled="mesDesabilitado"
+                :mes="fatura.competencia"
+                class="-ml-2 text-sm"
+                data-tutorial="mes"
+                @navegar="emit('navegar', $event)"
+            >
                 Fatura de {{ mesPorExtenso(fatura.competencia, false) }}
-            </p>
+            </MesDoCard>
             <div class="ml-auto flex items-center gap-2">
                 <Button
                     v-if="
@@ -168,26 +177,6 @@ const credito = computed(() => props.fatura.aPagar < 0);
         >
             Real {{ formatarMoeda(totalReal) }}
         </p>
-        <dl
-            class="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 text-sm"
-        >
-            <dt class="text-saldo-foreground/75">
-                {{ credito ? 'Crédito acumulado' : 'A pagar acumulado' }}
-            </dt>
-            <dd class="text-right font-semibold tabular-nums">
-                <CalculoDoValor v-bind="calculos.aPagar" discreto>{{
-                    formatarMoeda(Math.abs(fatura.aPagar))
-                }}</CalculoDoValor>
-            </dd>
-            <dt class="text-saldo-foreground/75">
-                Só esta fatura · sem saldo anterior
-            </dt>
-            <dd class="text-right font-semibold tabular-nums">
-                <CalculoDoValor v-bind="calculos.soEsta" discreto>{{
-                    formatarMoeda(saldoSoDestaFatura)
-                }}</CalculoDoValor>
-            </dd>
-        </dl>
 
         <p class="mt-4 flex items-center gap-2 text-sm">
             <template v-if="!simples">
@@ -252,6 +241,30 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 </div>
             </dl>
         </template>
+
+        <!-- What is owed with the earlier invoices folds behind "Mais detalhes". -->
+        <DetalhesDoCard>
+            <dl
+                class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 border-t border-saldo-foreground/15 pt-3 text-sm"
+            >
+                <dt class="text-saldo-foreground/75">
+                    {{ credito ? 'Crédito acumulado' : 'A pagar acumulado' }}
+                </dt>
+                <dd class="text-right font-semibold tabular-nums">
+                    <CalculoDoValor v-bind="calculos.aPagar" discreto>{{
+                        formatarMoeda(Math.abs(fatura.aPagar))
+                    }}</CalculoDoValor>
+                </dd>
+                <dt class="text-saldo-foreground/75">
+                    Só esta fatura · sem saldo anterior
+                </dt>
+                <dd class="text-right font-semibold tabular-nums">
+                    <CalculoDoValor v-bind="calculos.soEsta" discreto>{{
+                        formatarMoeda(saldoSoDestaFatura)
+                    }}</CalculoDoValor>
+                </dd>
+            </dl>
+        </DetalhesDoCard>
     </section>
 
     <PagarFaturaPainel

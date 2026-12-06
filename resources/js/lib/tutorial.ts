@@ -8,7 +8,7 @@ export type PassoTutorial = {
 };
 
 const textoMes =
-    'Use as setas para mudar de mês ou escolha o mês e o ano ao lado.';
+    'Use as setas do card para mudar de mês ou toque no mês para escolher outro.';
 
 const passoAtalhos: PassoTutorial = {
     alvos: ['atalhos-lancamento'],
