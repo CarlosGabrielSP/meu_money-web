@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import {
+    classesChipClaro,
+    classesFundoCarteira,
+    iconesCarteira,
+} from '@/components/carteiras/aparencia';
 import CarteiraIcone from '@/components/carteiras/CarteiraIcone.vue';
 import { formatarMoeda } from '@/lib/dinheiro';
 import type { CarteiraDelegadaResumo, CarteiraResumo } from '@/types';
@@ -27,41 +32,53 @@ const emit = defineEmits<{
          delegated ones come last, with their owner (RN-383). -->
     <nav
         aria-label="Carteiras"
-        class="flex snap-x [scrollbar-width:none] gap-2 overflow-x-auto pb-1"
+        class="flex snap-x scroll-px-1.5 [scrollbar-width:none] gap-3 overflow-x-auto p-1.5"
         data-tutorial="carteira"
     >
         <button
             v-for="carteira in chips"
             :key="carteira.id"
             type="button"
-            class="flex min-w-40 shrink-0 snap-start items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            class="flex min-w-40 shrink-0 snap-start items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-(--chip-texto) shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             :class="
                 carteira.id === atual
-                    ? 'border-foreground/70 shadow-sm'
-                    : 'text-muted-foreground hover:bg-accent'
+                    ? [
+                          ...classesFundoCarteira(carteira.cor),
+                          'ring-2 ring-foreground ring-offset-2 ring-offset-background',
+                      ]
+                    : classesChipClaro(carteira.cor)
             "
             :aria-current="carteira.id === atual ? 'true' : undefined"
             @click="carteira.id !== atual && emit('escolher', carteira.id)"
         >
-            <CarteiraIcone :cor="carteira.cor" :icone="carteira.icone" />
+            <span
+                v-if="carteira.id === atual"
+                class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20"
+            >
+                <component
+                    :is="
+                        iconesCarteira[carteira.icone] ?? iconesCarteira.wallet
+                    "
+                    class="size-5"
+                />
+            </span>
+            <CarteiraIcone v-else :cor="carteira.cor" :icone="carteira.icone" />
             <span class="grid min-w-0">
                 <span
                     class="truncate text-sm"
-                    :class="{
-                        'font-medium text-foreground': carteira.id === atual,
-                    }"
+                    :class="{ 'font-medium': carteira.id === atual }"
                     >{{ carteira.nome }}</span
                 >
                 <span
                     v-if="carteira.donoNome"
-                    class="truncate text-xs text-muted-foreground"
+                    class="truncate text-xs text-(--chip-texto-2)"
                     >de {{ carteira.donoNome }}</span
                 >
                 <!-- A card shows the to pay of the month invoice (RN-225). -->
-                <span class="text-sm font-semibold text-foreground tabular-nums"
+                <span class="text-sm font-semibold tabular-nums"
                     ><span
                         v-if="carteira.tipo === 'cartao'"
-                        class="font-normal text-muted-foreground"
+                        class="font-normal text-(--chip-texto-2)"
                         >a pagar </span
                     >{{ formatarMoeda(saldos[carteira.id] ?? 0) }}</span
                 >

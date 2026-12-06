@@ -37,6 +37,7 @@ it('CA-218.2 CA-218.3 RN-350 opens a delegated common wallet with its owner bala
     delegarCarteira($pendente, $membro, StatusMembro::Pendente);
     delegarCarteira($cartao, $membro);
     $membro->forceFill(['ultima_carteira_id' => $propria->id])->save();
+    $compartilhada->forceFill(['cor' => 'amber'])->save();
     $categoria = Categoria::factory()->for($dono)->create();
 
     lancamentoComCota($dono, $compartilhada, $categoria, ['tipo' => 'receita', 'data' => '2026-10-20', 'valor' => 10000], ['executado' => true]);
@@ -49,9 +50,9 @@ it('CA-218.2 CA-218.3 RN-350 opens a delegated common wallet with its owner bala
             ->component('Simulacoes')
             ->where('carteiraId', $compartilhada->id)
             ->where('carteiras', [
-                ['id' => $cartao->id, 'nome' => 'Cartão · de Carlos', 'tipo' => 'cartao'],
-                ['id' => $compartilhada->id, 'nome' => 'Casa · de Carlos', 'tipo' => 'comum'],
-                ['id' => $propria->id, 'nome' => 'Minha carteira', 'tipo' => 'comum'],
+                ['id' => $cartao->id, 'nome' => 'Cartão · de Carlos', 'tipo' => 'cartao', 'cor' => $cartao->cor->value],
+                ['id' => $compartilhada->id, 'nome' => 'Casa · de Carlos', 'tipo' => 'comum', 'cor' => 'amber'],
+                ['id' => $propria->id, 'nome' => 'Minha carteira', 'tipo' => 'comum', 'cor' => $propria->cor->value],
             ])
             ->where('saldos.acumulado', ['estimado' => 7000, 'atual' => 10000])
             ->where('saldos.pendentesAnteriores', 0)

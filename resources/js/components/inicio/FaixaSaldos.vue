@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { classesFundoCarteira } from '@/components/carteiras/aparencia';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import { formatarMoeda } from '@/lib/dinheiro';
 import type { SaldosInicio, VisaoSaldos } from '@/types';
@@ -11,6 +12,8 @@ defineProps<{
     saldos: SaldosInicio | null;
     aPagar?: number | null;
     simples: boolean;
+    /** Wallet color: the card takes it as a gradient (RN-397). */
+    cor?: string | null;
 }>();
 
 const visao = defineModel<VisaoSaldos>({ required: true });
@@ -23,11 +26,12 @@ const visao = defineModel<VisaoSaldos>({ required: true });
     <div class="sticky top-0 z-20 h-0">
         <div
             class="absolute inset-x-0 top-0 flex items-center gap-3 bg-saldo px-4 py-2 text-sm text-saldo-foreground shadow-md transition-[opacity,translate] duration-200 motion-reduce:transition-none"
-            :class="
+            :class="[
+                classesFundoCarteira(cor),
                 visivel
                     ? 'translate-y-0 opacity-100'
-                    : 'invisible -translate-y-2 opacity-0'
-            "
+                    : 'invisible -translate-y-2 opacity-0',
+            ]"
             :aria-hidden="!visivel"
             data-tutorial-fixo
         >

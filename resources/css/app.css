@@ -511,7 +511,8 @@
 /*
  * Main balance card (RN-169, DEC-070): the dark color of the palette, the same as the side menu,
  * with its text (at least 9.2:1, DEC-062). Neutro light keeps a light menu, so its card is #171717.
- * Income and expense on the card use emerald-300 and red-300 in every palette (RN-153, DEC-070).
+ * Income and expense on the card use emerald-200 and red-200 in every palette (RN-153, DEC-070),
+ * which also pass AA on the wallet color background below (RN-397, DEC-125).
  */
 :root,
 [data-paleta] {
@@ -525,6 +526,148 @@
     --saldo: #171717;
     --saldo-foreground: #fafafa;
     --saldo-borda: #171717;
+}
+
+/*
+ * Card in the wallet color (RN-397, DEC-125): diagonal gradient from the bottom left corner (tone
+ * 900, 950 in dark) to the top right corner (tone 800). Tone 800 is the lightest one where white at
+ * 75%, red-200 and emerald-200 still pass AA (4.5:1) on all twelve colors; tone 700 does not. No
+ * border: the color already sets the card apart from the page.
+ */
+.cor-carteira-slate {
+    --cc-100: var(--color-slate-100);
+    --cc-200: var(--color-slate-200);
+    --cc-300: var(--color-slate-300);
+    --cc-800: var(--color-slate-800);
+    --cc-900: var(--color-slate-900);
+    --cc-950: var(--color-slate-950);
+}
+.cor-carteira-red {
+    --cc-100: var(--color-red-100);
+    --cc-200: var(--color-red-200);
+    --cc-300: var(--color-red-300);
+    --cc-800: var(--color-red-800);
+    --cc-900: var(--color-red-900);
+    --cc-950: var(--color-red-950);
+}
+.cor-carteira-orange {
+    --cc-100: var(--color-orange-100);
+    --cc-200: var(--color-orange-200);
+    --cc-300: var(--color-orange-300);
+    --cc-800: var(--color-orange-800);
+    --cc-900: var(--color-orange-900);
+    --cc-950: var(--color-orange-950);
+}
+.cor-carteira-amber {
+    --cc-100: var(--color-amber-100);
+    --cc-200: var(--color-amber-200);
+    --cc-300: var(--color-amber-300);
+    --cc-800: var(--color-amber-800);
+    --cc-900: var(--color-amber-900);
+    --cc-950: var(--color-amber-950);
+}
+.cor-carteira-green {
+    --cc-100: var(--color-green-100);
+    --cc-200: var(--color-green-200);
+    --cc-300: var(--color-green-300);
+    --cc-800: var(--color-green-800);
+    --cc-900: var(--color-green-900);
+    --cc-950: var(--color-green-950);
+}
+.cor-carteira-emerald {
+    --cc-100: var(--color-emerald-100);
+    --cc-200: var(--color-emerald-200);
+    --cc-300: var(--color-emerald-300);
+    --cc-800: var(--color-emerald-800);
+    --cc-900: var(--color-emerald-900);
+    --cc-950: var(--color-emerald-950);
+}
+.cor-carteira-teal {
+    --cc-100: var(--color-teal-100);
+    --cc-200: var(--color-teal-200);
+    --cc-300: var(--color-teal-300);
+    --cc-800: var(--color-teal-800);
+    --cc-900: var(--color-teal-900);
+    --cc-950: var(--color-teal-950);
+}
+.cor-carteira-cyan {
+    --cc-100: var(--color-cyan-100);
+    --cc-200: var(--color-cyan-200);
+    --cc-300: var(--color-cyan-300);
+    --cc-800: var(--color-cyan-800);
+    --cc-900: var(--color-cyan-900);
+    --cc-950: var(--color-cyan-950);
+}
+.cor-carteira-blue {
+    --cc-100: var(--color-blue-100);
+    --cc-200: var(--color-blue-200);
+    --cc-300: var(--color-blue-300);
+    --cc-800: var(--color-blue-800);
+    --cc-900: var(--color-blue-900);
+    --cc-950: var(--color-blue-950);
+}
+.cor-carteira-indigo {
+    --cc-100: var(--color-indigo-100);
+    --cc-200: var(--color-indigo-200);
+    --cc-300: var(--color-indigo-300);
+    --cc-800: var(--color-indigo-800);
+    --cc-900: var(--color-indigo-900);
+    --cc-950: var(--color-indigo-950);
+}
+.cor-carteira-violet {
+    --cc-100: var(--color-violet-100);
+    --cc-200: var(--color-violet-200);
+    --cc-300: var(--color-violet-300);
+    --cc-800: var(--color-violet-800);
+    --cc-900: var(--color-violet-900);
+    --cc-950: var(--color-violet-950);
+}
+.cor-carteira-pink {
+    --cc-100: var(--color-pink-100);
+    --cc-200: var(--color-pink-200);
+    --cc-300: var(--color-pink-300);
+    --cc-800: var(--color-pink-800);
+    --cc-900: var(--color-pink-900);
+    --cc-950: var(--color-pink-950);
+}
+
+.fundo-carteira {
+    --chip-texto: #ffffff;
+    --chip-texto-2: rgb(255 255 255 / 0.75);
+    --saldo: var(--cc-800);
+    --saldo-foreground: #ffffff;
+    --saldo-borda: transparent;
+    background-color: var(--cc-800);
+    background-image: linear-gradient(
+        to top right,
+        var(--cc-900),
+        var(--cc-800)
+    );
+}
+
+.dark .fundo-carteira {
+    background-color: var(--cc-900);
+    background-image: linear-gradient(
+        to top right,
+        var(--cc-950),
+        var(--cc-800)
+    );
+}
+
+/*
+ * Wallet chip that is not the shown wallet (RN-397 item 6): light tint of the wallet color with
+ * dark text; the shown one keeps the gradient of .fundo-carteira.
+ */
+.chip-claro {
+    --chip-texto: var(--cc-900);
+    --chip-texto-2: var(--cc-800);
+    background-color: var(--cc-100);
+}
+
+.dark .chip-claro {
+    --chip-texto: var(--cc-100);
+    --chip-texto-2: var(--cc-300);
+    background-color: var(--cc-950);
 }
 
 @layer base {

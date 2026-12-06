@@ -41,7 +41,7 @@ class SimulacaoController extends Controller
             ->with('user:id,name')
             ->orderBy('nome')
             ->orderBy('id')
-            ->get(['id', 'user_id', 'nome', 'tipo', 'padrao']);
+            ->get(['id', 'user_id', 'nome', 'tipo', 'padrao', 'cor']);
 
         $informada = $request->query('carteira');
         $comuns = $carteiras->where('tipo', TipoCarteira::Comum);
@@ -75,6 +75,7 @@ class SimulacaoController extends Controller
                 'id' => $opcao->id,
                 'nome' => $opcao->user_id === $user->id ? $opcao->nome : "{$opcao->nome} · de {$opcao->user->name}",
                 'tipo' => $opcao->tipo->value,
+                'cor' => $opcao->cor->value,
             ])->values(),
             'cartao' => $carteira !== null && $noCartao ? [
                 'nome' => $carteira->nome,

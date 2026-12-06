@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useResizeObserver } from '@vueuse/core';
 import { computed, ref, useTemplateRef } from 'vue';
+import { classesFundoCarteira } from '@/components/carteiras/aparencia';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
 import SeletorMesCard from '@/components/inicio/SeletorMesCard.vue';
 import { calculosDosSaldos } from '@/lib/calculos';
@@ -20,6 +21,8 @@ const props = defineProps<{
     simuladas?: Simuladas | null;
     /** Blocks the simple mode month picker while the page loads (RN-390). */
     mesDesabilitado?: boolean;
+    /** Wallet color: the card takes it as a gradient (RN-397). */
+    cor?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -80,10 +83,11 @@ function largura(valor: number): string {
 </script>
 
 <template>
-    <!-- Main card (RN-092, RN-169): the only strong element of the screen, in the side menu color
-         (DEC-070). Both modes show the same balances (RN-348); the simple one has no track (RN-175). -->
+    <!-- Main card (RN-092, RN-169): the only strong element of the screen, in the wallet color when
+         given (RN-397), else the side menu color (DEC-070). Both modes show the same balances (RN-348); the simple one has no track (RN-175). -->
     <section
         class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm md:p-6 dark:border dark:border-saldo-borda"
+        :class="classesFundoCarteira(props.cor)"
         aria-label="Saldos"
         data-tutorial="saldos"
     >
@@ -235,14 +239,14 @@ function largura(valor: number): string {
                                     >
                                         <span
                                             v-if="saldos.aReceber > 0"
-                                            class="h-0 border-t-2 border-dashed border-emerald-300"
+                                            class="h-0 border-t-2 border-dashed border-emerald-200"
                                             :style="{
                                                 width: largura(saldos.aReceber),
                                             }"
                                         />
                                         <span
                                             v-if="saldos.aPagar > 0"
-                                            class="h-0 border-t-2 border-dashed border-red-300"
+                                            class="h-0 border-t-2 border-dashed border-red-200"
                                             :style="{
                                                 width: largura(saldos.aPagar),
                                             }"
@@ -256,13 +260,13 @@ function largura(valor: number): string {
                             <p
                                 class="mt-3 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums"
                             >
-                                <span class="whitespace-nowrap text-red-300"
+                                <span class="whitespace-nowrap text-red-200"
                                     ><CalculoDoValor v-bind="calculos.aPagar"
                                         >− {{ formatarMoeda(saldos.aPagar) }} a
                                         pagar</CalculoDoValor
                                     ></span
                                 >
-                                <span class="whitespace-nowrap text-emerald-300"
+                                <span class="whitespace-nowrap text-emerald-200"
                                     ><CalculoDoValor v-bind="calculos.aReceber"
                                         >+
                                         {{ formatarMoeda(saldos.aReceber) }} a
@@ -287,7 +291,7 @@ function largura(valor: number): string {
                                 class="mt-3 flex flex-wrap gap-x-2 gap-y-2 text-sm"
                             >
                                 <span
-                                    class="whitespace-nowrap text-emerald-300"
+                                    class="whitespace-nowrap text-emerald-200"
                                 >
                                     <CalculoDoValor v-bind="calculos.aReceber"
                                         >+
@@ -300,7 +304,7 @@ function largura(valor: number): string {
                                     aria-hidden="true"
                                     >·</span
                                 >
-                                <span class="whitespace-nowrap text-red-300"
+                                <span class="whitespace-nowrap text-red-200"
                                     ><CalculoDoValor v-bind="calculos.aPagar"
                                         >− {{ formatarMoeda(saldos.aPagar) }} a
                                         pagar</CalculoDoValor
@@ -337,7 +341,7 @@ function largura(valor: number): string {
                                     Receitas
                                 </dt>
                                 <dd
-                                    class="font-medium text-emerald-300 tabular-nums"
+                                    class="font-medium text-emerald-200 tabular-nums"
                                 >
                                     <CalculoDoValor
                                         v-bind="calculos.receitas"
@@ -352,7 +356,7 @@ function largura(valor: number): string {
                                     Despesas
                                 </dt>
                                 <dd
-                                    class="font-medium text-red-300 tabular-nums"
+                                    class="font-medium text-red-200 tabular-nums"
                                 >
                                     <CalculoDoValor
                                         v-bind="calculos.despesas"

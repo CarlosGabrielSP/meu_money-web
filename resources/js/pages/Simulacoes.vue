@@ -21,7 +21,7 @@ type Operacao = { id: number; valor: number };
 const props = defineProps<{
     carteiraId: number | null;
     mes: string;
-    carteiras: { id: number; nome: string; tipo: string }[];
+    carteiras: { id: number; nome: string; tipo: string; cor: string }[];
     cartao: { nome: string; autorDoEspelho: string | null } | null;
     saldos: SaldosInicio | null;
     fatura: FaturaDoMes | null;
@@ -53,6 +53,12 @@ const ajuste = computed(
     () => receitasSimuladas.value - despesasSimuladas.value,
 );
 const simulando = computed(() => operacoes.value.length > 0);
+/** The simulated wallet or card color, for the card (RN-397). */
+const corDaCarteira = computed(
+    () =>
+        props.carteiras.find((carteira) => carteira.id === props.carteiraId)
+            ?.cor ?? null,
+);
 const disponivel = computed(
     () => props.saldos !== null || props.fatura !== null,
 );
@@ -195,6 +201,7 @@ function removerOperacao(id: number): void {
                     :cartao-id="carteiraId"
                     :cartao-nome="cartao.nome"
                     :autor-do-espelho="cartao.autorDoEspelho"
+                    :cor="corDaCarteira"
                     :fatura="faturaSimulada"
                     :hoje="hoje"
                     :simples="modoSimples"
@@ -214,6 +221,7 @@ function removerOperacao(id: number): void {
                 <CardSaldos
                     v-else-if="saldosSimulados"
                     v-model="visaoSaldos"
+                    :cor="corDaCarteira"
                     :saldos="saldosSimulados"
                     :simples="modoSimples"
                     :mes="mes"

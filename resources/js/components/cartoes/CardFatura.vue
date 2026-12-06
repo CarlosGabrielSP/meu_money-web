@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Pencil } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import { classesFundoCarteira } from '@/components/carteiras/aparencia';
 import DatasFaturaDialog from '@/components/cartoes/DatasFaturaDialog.vue';
 import PagarFaturaPainel from '@/components/cartoes/PagarFaturaPainel.vue';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
@@ -29,6 +30,8 @@ const props = defineProps<{
     simuladas?: Simuladas | null;
     /** Blocks the simple mode month picker while the page loads (RN-390). */
     mesDesabilitado?: boolean;
+    /** Wallet color: the card takes it as a gradient (RN-397). */
+    cor?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -80,6 +83,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
          income are the invoice totals, with the contacts' parts (RN-239, CA-183.1). -->
     <section
         class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm md:p-6 dark:border dark:border-saldo-borda"
+        :class="classesFundoCarteira(props.cor)"
         aria-label="Fatura"
         data-tutorial="saldos"
     >
@@ -200,7 +204,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 </div>
                 <div class="grid gap-0.5">
                     <dt class="text-saldo-foreground/75">Compras</dt>
-                    <dd class="font-medium text-red-300 tabular-nums">
+                    <dd class="font-medium text-red-200 tabular-nums">
                         <CalculoDoValor v-bind="calculos.compras">{{
                             formatarMoeda(compras)
                         }}</CalculoDoValor>
@@ -208,7 +212,7 @@ const credito = computed(() => props.fatura.aPagar < 0);
                 </div>
                 <div class="grid gap-0.5">
                     <dt class="text-saldo-foreground/75">Receitas</dt>
-                    <dd class="font-medium text-emerald-300 tabular-nums">
+                    <dd class="font-medium text-emerald-200 tabular-nums">
                         <CalculoDoValor v-bind="calculos.receitas">{{
                             formatarMoeda(receitas)
                         }}</CalculoDoValor>

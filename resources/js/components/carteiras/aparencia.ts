@@ -61,3 +61,23 @@ export const coresCarteira: Record<string, string> = {
     violet: 'bg-violet-500',
     pink: 'bg-pink-500',
 };
+
+/** Classes of a card in the wallet color, as a gradient (RN-397); defined in app.css. */
+export function classesFundoCarteira(cor: string | null | undefined): string[] {
+    if (!cor) {
+        return [];
+    }
+
+    return [
+        'fundo-carteira',
+        `cor-carteira-${cor in coresCarteira ? cor : 'blue'}`,
+    ];
+}
+
+/** Classes of a wallet chip that is not the shown wallet: light tint (RN-397); defined in app.css. */
+export function classesChipClaro(cor: string): string[] {
+    return [
+        'chip-claro',
+        `cor-carteira-${cor in coresCarteira ? cor : 'blue'}`,
+    ];
+}

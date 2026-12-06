@@ -497,6 +497,7 @@ onMounted(() => {
         <FaixaSaldos
             v-model="visaoSaldos"
             :visivel="!cardVisivel"
+            :cor="carteira.cor"
             :carteira="
                 delegacao
                     ? `${carteira.nome} · de ${delegacao.donoNome}`
@@ -583,6 +584,7 @@ onMounted(() => {
                             v-if="fatura"
                             :cartao-id="carteira.id"
                             :cartao-nome="carteira.nome"
+                            :cor="carteira.cor"
                             :autor-do-espelho="carteira.autorDoEspelho ?? null"
                             :fatura="fatura"
                             :hoje="hoje"
@@ -593,6 +595,7 @@ onMounted(() => {
                         <CardSaldos
                             v-else-if="saldos"
                             v-model="visaoSaldos"
+                            :cor="carteira.cor"
                             :saldos="saldos"
                             :simples="modoSimples"
                             :mes="mes"
