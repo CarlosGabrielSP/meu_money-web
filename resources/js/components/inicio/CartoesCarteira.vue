@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { useLocalStorage } from '@vueuse/core';
+import { computed, useTemplateRef, watch } from 'vue';
 import {
     classesChipClaro,
     classesFundoCarteira,
@@ -19,9 +20,9 @@ const props = defineProps<{
 
 /**
  * The last wallet shown that is not the default; it stays second while the default is shown, until
- * another one is chosen (RN-427).
+ * another one is chosen, and is kept in the browser across reloads (RN-427). Zero: none yet.
  */
-const segunda = ref<number | null>(null);
+const segunda = useLocalStorage('meu-money:segunda-carteira', 0);
 
 watch(
     () => props.atual,
