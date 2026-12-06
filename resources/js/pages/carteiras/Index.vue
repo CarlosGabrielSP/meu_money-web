@@ -58,6 +58,7 @@ type Carteira = {
     padrao: boolean;
     cor: string;
     icone: string;
+    skin: string;
     temConteudo: boolean;
     temCotas: boolean;
     membros: Membro[];
@@ -77,6 +78,7 @@ const props = defineProps<{
     delegadas: { convites: Delegada[]; carteiras: Delegada[] };
     cores: string[];
     icones: string[];
+    skins: string[];
 }>();
 
 defineOptions({
@@ -692,6 +694,7 @@ function tornarPadrao(carteira: Carteira): void {
                 <CarteiraCampos
                     :cores="cores"
                     :icones="icones"
+                    :skins="skins"
                     :errors="errors"
                     :carteiras-comuns="carteirasComuns"
                     :simples="modoSimples"
@@ -727,6 +730,8 @@ function tornarPadrao(carteira: Carteira): void {
                     :nome="editando.nome"
                     :cor="editando.cor"
                     :icone="editando.icone"
+                    :skins="skins"
+                    :skin="editando.skin"
                     :tipo="editando.tipo"
                     :cartao="editando.cartao"
                     :carteiras-comuns="carteirasComuns"

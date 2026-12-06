@@ -7,6 +7,7 @@ use App\Actions\Carteiras\ExcluirCarteira;
 use App\Actions\Cartoes\SalvarCartao;
 use App\Enums\CorCarteira;
 use App\Enums\IconeCarteira;
+use App\Enums\SkinCarteira;
 use App\Enums\StatusMembro;
 use App\Http\Requests\Carteiras\ExcluirCarteiraRequest;
 use App\Http\Requests\Carteiras\SalvarCarteiraRequest;
@@ -44,7 +45,7 @@ class CarteiraController extends Controller
                 ->orderBy('nome')
                 ->withCount(['cotas', 'parcelamentos', 'grupos'])
                 ->with(['cartao.carteiraVinculada:id,nome', 'cartao.cartaoOrigem.user:id,name', 'espelhos.carteira.user:id,name', 'membros.user:id,name'])
-                ->get(['id', 'nome', 'tipo', 'padrao', 'cor', 'icone'])
+                ->get(['id', 'nome', 'tipo', 'padrao', 'cor', 'icone', 'skin'])
                 ->map(fn (Carteira $carteira): array => [
                     'id' => $carteira->id,
                     'nome' => $carteira->nome,
@@ -52,6 +53,7 @@ class CarteiraController extends Controller
                     'padrao' => $carteira->padrao,
                     'cor' => $carteira->cor->value,
                     'icone' => $carteira->icone->value,
+                    'skin' => $carteira->skin->value,
                     'temConteudo' => $carteira->cotas_count + $carteira->parcelamentos_count + $carteira->grupos_count > 0,
                     'temCotas' => $carteira->cotas_count > 0,
                     'espelho' => $carteira->isEspelho(),
@@ -71,6 +73,7 @@ class CarteiraController extends Controller
             'delegadas' => $this->delegadas($user),
             'cores' => array_column(CorCarteira::cases(), 'value'),
             'icones' => array_column(IconeCarteira::cases(), 'value'),
+            'skins' => array_column(SkinCarteira::cases(), 'value'),
         ]);
     }
 

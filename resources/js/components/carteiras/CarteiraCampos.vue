@@ -4,7 +4,13 @@ import CampoSelecao from '@/components/CampoSelecao.vue';
 import InputError from '@/components/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { coresCarteira, iconesCarteira } from './aparencia';
+import {
+    classeSkin,
+    classesFundoCarteira,
+    coresCarteira,
+    iconesCarteira,
+    nomesSkin,
+} from './aparencia';
 
 export type CompetenciaFatura = 'fechamento' | 'vencimento';
 
@@ -19,10 +25,13 @@ const props = withDefaults(
     defineProps<{
         cores: string[];
         icones: string[];
+        /** Card skins (RN-398); keys of App\Enums\SkinCarteira. */
+        skins: string[];
         errors: Record<string, string | undefined>;
         nome?: string;
         cor?: string;
         icone?: string;
+        skin?: string;
         /** Type of a wallet being edited; null when creating (RN-190). */
         tipo?: 'comum' | 'cartao' | null;
         cartao?: DadosCartao | null;
@@ -35,6 +44,7 @@ const props = withDefaults(
         nome: '',
         cor: 'blue',
         icone: 'wallet',
+        skin: 'simples',
         tipo: null,
         cartao: null,
         carteirasComuns: () => [],
@@ -44,6 +54,8 @@ const props = withDefaults(
 );
 
 const tipoEscolhido = ref<'comum' | 'cartao'>(props.tipo ?? 'comum');
+const corEscolhida = ref(props.cor);
+const skinEscolhida = ref(props.skin);
 const iconeEscolhido = ref(props.icone);
 const iconeMexido = ref(false);
 const vinculadaId = ref<number | null>(
@@ -115,9 +127,9 @@ watch(tipoEscolhido, (tipo) => {
                 >
                     <input
                         type="radio"
+                        v-model="corEscolhida"
                         name="cor"
                         :value="opcao"
-                        :checked="opcao === cor"
                         class="peer sr-only"
                     />
                     <span
@@ -159,6 +171,36 @@ watch(tipoEscolhido, (tipo) => {
             <InputError :message="errors.icone" />
         </fieldset>
         <input v-else type="hidden" name="icone" :value="iconeEscolhido" />
+
+        <!-- Card skin over the wallet color, with a preview of each one (RN-398). -->
+        <fieldset v-if="!(simples && ehCartao)" class="grid gap-2">
+            <legend class="mb-2 text-sm font-medium">Fundo do card</legend>
+            <div class="grid grid-cols-3 gap-2">
+                <label
+                    v-for="opcao in skins"
+                    :key="opcao"
+                    class="cursor-pointer"
+                >
+                    <input
+                        v-model="skinEscolhida"
+                        type="radio"
+                        name="skin"
+                        :value="opcao"
+                        class="peer sr-only"
+                    />
+                    <span
+                        class="flex h-16 items-end rounded-xl p-2 text-xs font-medium text-white ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring"
+                        :class="[
+                            ...classesFundoCarteira(corEscolhida),
+                            ...classeSkin(opcao),
+                        ]"
+                    >
+                        {{ nomesSkin[opcao] ?? opcao }}
+                    </span>
+                </label>
+            </div>
+            <InputError :message="errors.skin" />
+        </fieldset>
 
         <!-- A mirror shows the author's dates as text and is always paid by a common wallet (RF-182, nota 07). -->
         <div v-if="ehCartao && autorDoEspelho !== null" class="grid gap-1">

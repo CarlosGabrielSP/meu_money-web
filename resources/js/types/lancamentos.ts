@@ -12,6 +12,8 @@ export type CarteiraResumo = {
     espelho?: boolean;
     /** The author of the selected mirror, shown on its invoice card (RN-246). */
     autorDoEspelho?: string | null;
+    /** Card skin of the shown wallet, only for its owner (RN-398). */
+    skin?: string | null;
 };
 
 /** A wallet or card delegated to the user, with its owner (RN-383). */

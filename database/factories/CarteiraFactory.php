@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\CorCarteira;
 use App\Enums\IconeCarteira;
+use App\Enums\SkinCarteira;
 use App\Models\Carteira;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -26,6 +27,7 @@ class CarteiraFactory extends Factory
             'padrao' => false,
             'cor' => CorCarteira::Blue,
             'icone' => IconeCarteira::Wallet,
+            'skin' => SkinCarteira::Simples,
         ];
     }
 

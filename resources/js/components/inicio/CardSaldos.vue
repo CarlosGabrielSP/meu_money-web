@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { useResizeObserver } from '@vueuse/core';
 import { computed, ref, useTemplateRef } from 'vue';
-import { classesFundoCarteira } from '@/components/carteiras/aparencia';
+import {
+    classeSkin,
+    classesFundoCarteira,
+} from '@/components/carteiras/aparencia';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
 import SeletorMesCard from '@/components/inicio/SeletorMesCard.vue';
 import { calculosDosSaldos } from '@/lib/calculos';
@@ -23,6 +26,8 @@ const props = defineProps<{
     mesDesabilitado?: boolean;
     /** Wallet color: the card takes it as a gradient (RN-397). */
     cor?: string | null;
+    /** Card skin over the wallet color; never for a delegated wallet (RN-398). */
+    skin?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -87,7 +92,10 @@ function largura(valor: number): string {
          given (RN-397), else the side menu color (DEC-070). Both modes show the same balances (RN-348); the simple one has no track (RN-175). -->
     <section
         class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm md:p-6 dark:border dark:border-saldo-borda"
-        :class="classesFundoCarteira(props.cor)"
+        :class="[
+            ...classesFundoCarteira(props.cor),
+            ...(props.cor ? classeSkin(props.skin) : []),
+        ]"
         aria-label="Saldos"
         data-tutorial="saldos"
     >

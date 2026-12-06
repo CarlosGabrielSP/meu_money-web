@@ -22,7 +22,7 @@ class SimulacaoController extends Controller
      * of an actively delegated one (RN-341, RN-345, RN-350): the balances of a common wallet, with the
      * earlier pending shares in the current month (RN-349), or the invoice of a card, which opens on
      * the month of its open invoice (RN-223). Simulations run in the browser and this route only
-     * reads the data (RN-342).
+     * reads the data (RN-342). The card skin goes only to the owner of the wallet (RN-398, CA-224.4).
      */
     public function __invoke(
         SimulacaoRequest $request,
@@ -41,7 +41,7 @@ class SimulacaoController extends Controller
             ->with('user:id,name')
             ->orderBy('nome')
             ->orderBy('id')
-            ->get(['id', 'user_id', 'nome', 'tipo', 'padrao', 'cor']);
+            ->get(['id', 'user_id', 'nome', 'tipo', 'padrao', 'cor', 'skin']);
 
         $informada = $request->query('carteira');
         $comuns = $carteiras->where('tipo', TipoCarteira::Comum);
@@ -70,6 +70,7 @@ class SimulacaoController extends Controller
 
         return Inertia::render('Simulacoes', [
             'carteiraId' => $carteira?->id,
+            'skin' => $carteira !== null && $carteira->user_id === $user->id ? $carteira->skin->value : null,
             'mes' => $mes->format('Y-m'),
             'carteiras' => $carteiras->map(fn (Carteira $opcao): array => [
                 'id' => $opcao->id,

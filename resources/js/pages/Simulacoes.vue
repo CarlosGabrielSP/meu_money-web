@@ -20,6 +20,8 @@ type Operacao = { id: number; valor: number };
 
 const props = defineProps<{
     carteiraId: number | null;
+    /** Card skin of the simulated wallet, only for its owner (RN-398). */
+    skin: string | null;
     mes: string;
     carteiras: { id: number; nome: string; tipo: string; cor: string }[];
     cartao: { nome: string; autorDoEspelho: string | null } | null;
@@ -202,6 +204,7 @@ function removerOperacao(id: number): void {
                     :cartao-nome="cartao.nome"
                     :autor-do-espelho="cartao.autorDoEspelho"
                     :cor="corDaCarteira"
+                    :skin="skin"
                     :fatura="faturaSimulada"
                     :hoje="hoje"
                     :simples="modoSimples"
@@ -222,6 +225,7 @@ function removerOperacao(id: number): void {
                     v-else-if="saldosSimulados"
                     v-model="visaoSaldos"
                     :cor="corDaCarteira"
+                    :skin="skin"
                     :saldos="saldosSimulados"
                     :simples="modoSimples"
                     :mes="mes"

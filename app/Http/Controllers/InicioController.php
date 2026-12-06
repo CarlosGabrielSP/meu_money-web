@@ -98,8 +98,13 @@ class InicioController extends Controller
         $proprias = $this->carteirasEmOrdem($user->carteiras());
 
         return Inertia::render('Inicio', [
-            // The contact's mirror shows its author on the invoice card (RN-246, CA-188.1).
-            'carteira' => [...$this->carteira($carteira), 'autorDoEspelho' => $noCartao ? Carteira::autorDoEspelho($carteira->id) : null],
+            // The contact's mirror shows its author on the invoice card (RN-246, CA-188.1). The card skin
+            // goes only to the owner; a member sees the plain card (RN-398, CA-224.4).
+            'carteira' => [
+                ...$this->carteira($carteira),
+                'autorDoEspelho' => $noCartao ? Carteira::autorDoEspelho($carteira->id) : null,
+                'skin' => $delegada ? null : $carteira->skin->value,
+            ],
             // Shown to the member under the owner's name, never the other members (RN-280).
             'delegacao' => $delegada ? ['donoId' => $dono->id, 'donoNome' => $dono->name] : null,
             'carteiras' => $delegada ? $this->carteirasEmOrdem($user->carteirasDelegadas()->where('carteiras.user_id', $dono->id)) : $proprias,

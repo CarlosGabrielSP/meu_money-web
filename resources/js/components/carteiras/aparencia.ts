@@ -81,3 +81,20 @@ export function classesChipClaro(cor: string): string[] {
         `cor-carteira-${cor in coresCarteira ? cor : 'blue'}`,
     ];
 }
+
+/** Card skin names (RN-398); keys match App\Enums\SkinCarteira and the CSS classes skin-*. */
+export const nomesSkin: Record<string, string> = {
+    simples: 'Simples',
+    faixas: 'Faixas',
+    linhas: 'Linhas',
+    pontos: 'Pontos',
+    circulos: 'Círculos',
+    textura: 'Textura',
+};
+
+/** Class of a card skin; the plain one has none (RN-398). */
+export function classeSkin(skin: string | null | undefined): string[] {
+    return skin && skin !== 'simples' && skin in nomesSkin
+        ? [`skin-${skin}`]
+        : [];
+}

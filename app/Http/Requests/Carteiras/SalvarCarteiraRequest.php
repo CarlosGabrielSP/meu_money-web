@@ -5,6 +5,7 @@ namespace App\Http\Requests\Carteiras;
 use App\Enums\CompetenciaFatura;
 use App\Enums\CorCarteira;
 use App\Enums\IconeCarteira;
+use App\Enums\SkinCarteira;
 use App\Enums\TipoCarteira;
 use App\Models\Cartao;
 use App\Models\Carteira;
@@ -47,6 +48,7 @@ class SalvarCarteiraRequest extends FormRequest
                 'nome' => $nome,
                 'cor' => ['nullable', Rule::enum(CorCarteira::class)],
                 'icone' => ['nullable', Rule::enum(IconeCarteira::class)],
+                'skin' => ['nullable', Rule::enum(SkinCarteira::class)],
                 'tipo' => ['exclude'],
                 'dia_vencimento' => ['prohibited'],
                 'dias_fechamento' => ['prohibited'],
@@ -65,6 +67,7 @@ class SalvarCarteiraRequest extends FormRequest
             'nome' => $nome,
             'cor' => ['nullable', Rule::enum(CorCarteira::class)],
             'icone' => ['nullable', Rule::enum(IconeCarteira::class)],
+            'skin' => ['nullable', Rule::enum(SkinCarteira::class)],
             'tipo' => $this->carteiraAtual() === null ? ['nullable', Rule::enum(TipoCarteira::class)] : ['exclude'],
             'dia_vencimento' => [...$cartao, 'required', 'integer', 'between:1,31'],
             'dias_fechamento' => [...$cartao, 'nullable', 'integer', 'between:1,25'],
@@ -81,10 +84,11 @@ class SalvarCarteiraRequest extends FormRequest
     }
 
     /**
-     * Validated wallet data. A missing color or icon gets the default on create, `credit-card` for a
-     * card (RN-009, RN-191, CA-021.1), and keeps the current value on update (CA-022.1).
+     * Validated wallet data. A missing color, icon or card skin gets the default on create,
+     * `credit-card` for a card and `simples` for the skin (RN-009, RN-191, RN-398, CA-021.1), and
+     * keeps the current value on update (CA-022.1, CA-224.6).
      *
-     * @return array{nome: string, tipo: TipoCarteira, cor: CorCarteira|string, icone: IconeCarteira|string}
+     * @return array{nome: string, tipo: TipoCarteira, cor: CorCarteira|string, icone: IconeCarteira|string, skin: SkinCarteira|string}
      */
     public function dados(): array
     {
@@ -97,6 +101,7 @@ class SalvarCarteiraRequest extends FormRequest
             'cor' => $this->validated('cor') ?? $atual->cor ?? CorCarteira::Blue,
             'icone' => $this->validated('icone') ?? $atual->icone
                 ?? ($tipo === TipoCarteira::Cartao ? IconeCarteira::CreditCard : IconeCarteira::Wallet),
+            'skin' => $this->validated('skin') ?? $atual->skin ?? SkinCarteira::Simples,
         ];
     }
 
@@ -146,6 +151,7 @@ class SalvarCarteiraRequest extends FormRequest
     {
         return [
             'icone' => 'ícone',
+            'skin' => 'fundo do card',
             'dia_vencimento' => 'dia do vencimento',
             'dias_fechamento' => 'dias de fechamento',
             'competencia' => 'nome da fatura',

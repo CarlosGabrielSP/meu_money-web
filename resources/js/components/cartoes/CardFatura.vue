@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { Pencil } from '@lucide/vue';
 import { computed, ref } from 'vue';
-import { classesFundoCarteira } from '@/components/carteiras/aparencia';
+import {
+    classeSkin,
+    classesFundoCarteira,
+} from '@/components/carteiras/aparencia';
 import DatasFaturaDialog from '@/components/cartoes/DatasFaturaDialog.vue';
 import PagarFaturaPainel from '@/components/cartoes/PagarFaturaPainel.vue';
 import CalculoDoValor from '@/components/CalculoDoValor.vue';
@@ -32,6 +35,8 @@ const props = defineProps<{
     mesDesabilitado?: boolean;
     /** Wallet color: the card takes it as a gradient (RN-397). */
     cor?: string | null;
+    /** Card skin over the wallet color; never for a delegated wallet (RN-398). */
+    skin?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -83,7 +88,10 @@ const credito = computed(() => props.fatura.aPagar < 0);
          income are the invoice totals, with the contacts' parts (RN-239, CA-183.1). -->
     <section
         class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm md:p-6 dark:border dark:border-saldo-borda"
-        :class="classesFundoCarteira(props.cor)"
+        :class="[
+            ...classesFundoCarteira(props.cor),
+            ...(props.cor ? classeSkin(props.skin) : []),
+        ]"
         aria-label="Fatura"
         data-tutorial="saldos"
     >

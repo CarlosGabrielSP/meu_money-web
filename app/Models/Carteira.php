@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CorCarteira;
 use App\Enums\IconeCarteira;
+use App\Enums\SkinCarteira;
 use App\Enums\TipoCarteira;
 use Carbon\CarbonImmutable;
 use Database\Factories\CarteiraFactory;
@@ -22,11 +23,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property bool $padrao
  * @property CorCarteira $cor
  * @property IconeCarteira $icone
+ * @property SkinCarteira $skin
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Cartao|null $cartao
  */
-#[Fillable(['nome', 'tipo', 'padrao', 'cor', 'icone'])]
+#[Fillable(['nome', 'tipo', 'padrao', 'cor', 'icone', 'skin'])]
 class Carteira extends Model
 {
     /** @use HasFactory<CarteiraFactory> */
@@ -53,6 +55,7 @@ class Carteira extends Model
             'padrao' => 'boolean',
             'cor' => CorCarteira::class,
             'icone' => IconeCarteira::class,
+            'skin' => SkinCarteira::class,
         ];
     }
 

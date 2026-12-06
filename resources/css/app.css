@@ -655,6 +655,81 @@
 }
 
 /*
+ * Card skins (RN-398, DEC-126): a pattern drawn in black on a layer under the content. Light
+ * theme: black at low opacity, so the white text only gains contrast (RN-397 item 3). Dark theme:
+ * black would vanish on tone 950, so the layer is inverted to white at a lower opacity and fades
+ * out toward the light corner (tone 800), where white would lower the contrast. Hidden when the
+ * system asks for more contrast.
+ */
+.fundo-carteira[class*='skin-'] {
+    position: relative;
+    isolation: isolate;
+}
+
+.fundo-carteira[class*='skin-']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-image: var(--skin-camada);
+    background-size: var(--skin-tamanho, auto);
+    opacity: var(--skin-opacidade);
+}
+
+.dark .fundo-carteira[class*='skin-']::before {
+    filter: invert(1);
+    opacity: calc(var(--skin-opacidade) * 0.45);
+    mask-image: linear-gradient(to top right, #000 25%, transparent 75%);
+}
+
+@media (prefers-contrast: more) {
+    .fundo-carteira[class*='skin-']::before {
+        display: none;
+    }
+}
+
+.skin-faixas {
+    --skin-camada: repeating-linear-gradient(
+        -45deg,
+        #000 0 28px,
+        transparent 28px 56px
+    );
+    --skin-opacidade: 0.14;
+}
+
+.skin-linhas {
+    --skin-camada: repeating-linear-gradient(
+        -45deg,
+        #000 0 1.5px,
+        transparent 1.5px 12px
+    );
+    --skin-opacidade: 0.16;
+}
+
+.skin-pontos {
+    --skin-camada: radial-gradient(#000 1.25px, transparent 1.75px);
+    --skin-tamanho: 14px 14px;
+    --skin-opacidade: 0.25;
+}
+
+.skin-circulos {
+    --skin-camada: repeating-radial-gradient(
+        circle at 100% 0%,
+        #000 0 2px,
+        transparent 2px 26px
+    );
+    --skin-opacidade: 0.14;
+}
+
+.skin-textura {
+    --skin-camada: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    --skin-tamanho: 160px 160px;
+    --skin-opacidade: 0.4;
+}
+
+/*
  * Wallet chip that is not the shown wallet (RN-397 item 6): light tint of the wallet color with
  * dark text; the shown one keeps the gradient of .fundo-carteira.
  */
