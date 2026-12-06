@@ -193,13 +193,33 @@ const mostrarRateio = computed(
 /** Last scroll position, to tell scrolling down from scrolling up (RN-444). */
 const { y: rolagem } = useWindowScroll();
 const trilhoRecolhido = ref(false);
+
+/**
+ * Folding the rail changes the page height, and the browser moves the scroll to make up for it. That
+ * move is not the user's: scrolls are ignored while the rail folds, or the rail would open and fold
+ * forever (RN-444).
+ */
+const DURACAO_DA_DOBRA = 350;
+let ignorarAte = 0;
+
+function dobrarTrilho(recolhido: boolean): void {
+    if (trilhoRecolhido.value !== recolhido) {
+        trilhoRecolhido.value = recolhido;
+        ignorarAte = performance.now() + DURACAO_DA_DOBRA;
+    }
+}
+
 watch(rolagem, (atual, anterior) => {
+    if (performance.now() < ignorarAte) {
+        return;
+    }
+
     if (!filtrosPresos.value) {
-        trilhoRecolhido.value = false;
+        dobrarTrilho(false);
     } else if (atual > anterior + 4) {
-        trilhoRecolhido.value = true;
+        dobrarTrilho(true);
     } else if (atual < anterior - 4) {
-        trilhoRecolhido.value = false;
+        dobrarTrilho(false);
     }
 });
 
@@ -296,13 +316,15 @@ const rotuloDespesas = computed(() =>
                  period stays (RN-444). -->
             <div
                 v-if="!modoSimples && carteirasDoTrilho.length > 0"
-                class="-my-1.5 grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none"
+                class="-mx-1.5 -my-1.5 grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none"
                 :class="trilhoRecolhido ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'"
                 :inert="trilhoRecolhido"
             >
                 <div class="min-h-0 overflow-hidden">
+                    <!-- The negative margin is on the clipping box, so the ring of the chip keeps its
+                         room on every side (RN-397). -->
                     <CartoesCarteira
-                        class="-mx-1.5 min-w-0"
+                        class="min-w-0"
                         :carteiras="carteirasDoTrilho"
                         :delegadas="[]"
                         :atual="carteira.id"
