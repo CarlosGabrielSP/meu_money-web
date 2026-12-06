@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import {
     classesChipClaro,
@@ -18,7 +17,8 @@ const props = defineProps<{
     saldos: Record<string, number>;
 }>();
 
-const page = usePage();
+/** One key for the browser, whatever the account (user's choice). */
+const CHAVE_DA_SEGUNDA = 'meu-money:segunda-carteira';
 
 const todas = computed<(CarteiraResumo & { donoNome?: string })[]>(() => [
     ...props.carteiras,
@@ -30,11 +30,6 @@ function eChipSemSerOPrimeiro(id: number): boolean {
     return todas.value.slice(1).some((carteira) => carteira.id === id);
 }
 
-/** The choice is kept per account, so another account on the same browser starts clean. */
-const chaveDaSegunda = computed(
-    () => `meu-money:segunda-carteira:${page.props.auth.user.id}`,
-);
-
 /**
  * The last wallet shown that is not the default; it stays second while the default is shown, until
  * another one is chosen, and is kept in the browser across reloads (RN-427). Zero: none yet. The
@@ -44,9 +39,9 @@ const segunda = ref(eChipSemSerOPrimeiro(props.atual) ? props.atual : 0);
 
 onMounted(() => {
     if (segunda.value === 0) {
-        segunda.value = Number(localStorage.getItem(chaveDaSegunda.value)) || 0;
+        segunda.value = Number(localStorage.getItem(CHAVE_DA_SEGUNDA)) || 0;
     } else {
-        localStorage.setItem(chaveDaSegunda.value, String(segunda.value));
+        localStorage.setItem(CHAVE_DA_SEGUNDA, String(segunda.value));
     }
 });
 
@@ -60,7 +55,7 @@ watch(
 
         if (eChipSemSerOPrimeiro(atual)) {
             segunda.value = atual;
-            localStorage.setItem(chaveDaSegunda.value, String(atual));
+            localStorage.setItem(CHAVE_DA_SEGUNDA, String(atual));
         }
     },
 );
