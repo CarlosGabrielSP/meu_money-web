@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import { Pencil } from '@lucide/vue';
 import { useResizeObserver } from '@vueuse/core';
 import { computed, ref, useTemplateRef } from 'vue';
 import { fundoDoCard } from '@/components/carteiras/aparencia';
@@ -11,6 +13,7 @@ import { calculosDosSaldos } from '@/lib/calculos';
 import { mesPorExtenso, nomeDoMes } from '@/lib/datas';
 import type { Simuladas } from '@/lib/calculos';
 import { formatarMoeda } from '@/lib/dinheiro';
+import { index as carteirasIndex } from '@/routes/carteiras';
 import type { SaldosInicio, VisaoSaldos } from '@/types';
 
 const props = defineProps<{
@@ -36,6 +39,11 @@ const props = defineProps<{
      * once when the new ones arrive (RN-403).
      */
     carregando?: boolean;
+    /**
+     * Wallet the owner can edit: "Mais detalhes" ends with "Editar carteira" (RN-425). Not for a
+     * delegated wallet, nor the Simulador.
+     */
+    editarId?: number | null;
 }>();
 
 /** Wallet color, skin or background image of the card (RN-397 to RN-399). */
@@ -456,13 +464,14 @@ function largura(valor: number): string {
         <!-- Only in the current month, when there are pending shares from earlier months (RN-349,
              DEC-110; the server sends null in other months), folded behind "Mais detalhes". -->
         <DetalhesDoCard
-            v-if="visao === 'mes' && temPendentesAnteriores"
+            v-if="(visao === 'mes' && temPendentesAnteriores) || editarId"
             :class="{
                 'opacity-50 transition-opacity delay-150 duration-[180ms] motion-reduce:duration-0':
                     carregando,
             }"
         >
             <dl
+                v-if="visao === 'mes' && temPendentesAnteriores"
                 class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 border-t border-saldo-foreground/15 pt-3 text-sm tabular-nums"
             >
                 <dt class="text-saldo-foreground/75">Pendentes anteriores</dt>
@@ -482,6 +491,15 @@ function largura(valor: number): string {
                     }}</CalculoDoValor>
                 </dd>
             </dl>
+            <div v-if="editarId" class="mt-2 flex justify-end">
+                <Link
+                    :href="carteirasIndex({ query: { editar: editarId } })"
+                    class="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-medium hover:bg-saldo-foreground/10 focus-visible:ring-2 focus-visible:ring-current/60 focus-visible:outline-none"
+                >
+                    <Pencil class="size-4" aria-hidden="true" />
+                    Editar carteira
+                </Link>
+            </div>
         </DetalhesDoCard>
     </section>
 </template>

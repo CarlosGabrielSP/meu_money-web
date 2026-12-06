@@ -610,6 +610,7 @@ onMounted(() => {
                             :mes="mes"
                             :carregando="carregando"
                             :mes-desabilitado="carregando"
+                            :editar-id="delegacao === null ? carteira.id : null"
                             @navegar="(novo) => navegar({ mes: novo })"
                         />
                     </div>
