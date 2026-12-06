@@ -14,7 +14,10 @@ const id = useId();
     <!-- One time scope of the report: the period chosen, the coming months or the balances now. -->
     <section class="grid gap-3" :aria-labelledby="id">
         <header class="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h2 :id="id" class="font-display text-xl font-semibold">
+            <h2
+                :id="id"
+                class="text-sm font-semibold tracking-wide text-muted-foreground uppercase"
+            >
                 {{ titulo }}
             </h2>
             <p v-if="alcance" class="text-sm text-muted-foreground">

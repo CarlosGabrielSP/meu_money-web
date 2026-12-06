@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { mesPorExtenso, nomeDoMes } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/dinheiro';
 import type { PrevisaoRelatorio, VisaoRelatorio } from '@/types';
@@ -17,9 +17,13 @@ const props = withDefaults(
         rotuloDespesas?: string;
         /** A card counts only its purchases, without refunds (RN-438). */
         soGastos?: boolean;
+        /** Under a chart, the month list starts folded; the negative warning stays (RN-445). */
+        recolhida?: boolean;
     }>(),
     { rotuloDespesas: 'Despesas' },
 );
+
+const aberta = ref(false);
 
 type MesPrevisto = PrevisaoRelatorio['meses'][number];
 
@@ -62,7 +66,16 @@ function comSinal(valor: number): string {
             O saldo fica negativo em
             {{ mesPorExtenso(destaque) }}.
         </p>
-        <ol class="grid gap-2.5">
+        <button
+            v-if="recolhida"
+            type="button"
+            class="min-h-11 justify-self-start rounded-full px-3 text-sm font-medium text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            :aria-expanded="aberta"
+            @click="aberta = !aberta"
+        >
+            {{ aberta ? 'Esconder meses' : 'Ver mês a mês' }}
+        </button>
+        <ol v-if="!recolhida || aberta" class="grid gap-2.5">
             <li
                 v-for="mes in previsao.meses"
                 :key="mes.mes"

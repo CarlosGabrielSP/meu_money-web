@@ -69,35 +69,16 @@ function taxaDePoupanca(dados: DadosParaOlhar): ItemParaOlhar | null {
 
     const taxa = resumo.taxaPoupanca ?? 0;
 
-    if (taxa >= TAXA_SAUDAVEL) {
-        return {
-            id: 'poupanca',
-            tom: 'bom',
-            titulo: `Guardou ${formatarPercentual(taxa)} do que recebeu`,
-            texto: `Acima da referência de ${TAXA_SAUDAVEL}%: sobraram ${formatarMoeda(resumo.resultado)}.`,
-        };
-    }
-
-    return {
-        id: 'poupanca',
-        tom: taxa < TAXA_MINIMA ? 'atencao' : 'neutro',
-        titulo: `Guardou ${formatarPercentual(taxa)} do que recebeu`,
-        texto: `A referência é guardar ${TAXA_SAUDAVEL}% ou mais. Sobraram ${formatarMoeda(resumo.resultado)}.`,
-    };
-}
-
-function maiorCategoria(dados: DadosParaOlhar): ItemParaOlhar | null {
-    const primeira = dados.despesasPorCategoria.ranking[0];
-
-    if (primeira === undefined || primeira.percentual === null) {
+    // The rate itself is already in the summary; only a low one is worth pointing out (RN-445).
+    if (taxa >= TAXA_MINIMA) {
         return null;
     }
 
     return {
-        id: 'maior-categoria',
-        tom: 'neutro',
-        titulo: `${primeira.nome} é o maior gasto`,
-        texto: `${formatarPercentual(primeira.percentual)} das despesas, ${formatarMoeda(primeira.valor)} no período.`,
+        id: 'poupanca',
+        tom: 'atencao',
+        titulo: `Guardou só ${formatarPercentual(taxa)} do que recebeu`,
+        texto: `A referência é guardar ${TAXA_SAUDAVEL}% ou mais. Sobraram ${formatarMoeda(resumo.resultado)}.`,
     };
 }
 
@@ -211,7 +192,6 @@ export function oQueOlharPrimeiro(dados: DadosParaOlhar): ItemParaOlhar[] {
         variacaoDasDespesas(dados),
         previsao(dados),
         reserva(dados),
-        maiorCategoria(dados),
         recorrentes(dados),
     ]
         .filter((item): item is ItemParaOlhar => item !== null)

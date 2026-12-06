@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import { useIntersectionObserver, useLocalStorage } from '@vueuse/core';
-import { computed, ref, useTemplateRef } from 'vue';
+import {
+    useIntersectionObserver,
+    useLocalStorage,
+    useWindowScroll,
+} from '@vueuse/core';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import BotaoPrivacidade from '@/components/BotaoPrivacidade.vue';
 import CarteiraIcone from '@/components/carteiras/CarteiraIcone.vue';
 import Heading from '@/components/Heading.vue';
@@ -17,7 +21,6 @@ import GraficoEvolucao from '@/components/relatorio/GraficoEvolucao.vue';
 import PrevisaoMeses from '@/components/relatorio/PrevisaoMeses.vue';
 import RateioPeriodo from '@/components/relatorio/RateioPeriodo.vue';
 import ResumoRelatorio from '@/components/relatorio/ResumoRelatorio.vue';
-import SaldosCarteiras from '@/components/relatorio/SaldosCarteiras.vue';
 import SecaoRelatorio from '@/components/relatorio/SecaoRelatorio.vue';
 import { useModoSimples } from '@/composables/useModoSimples';
 import { mesPorExtenso } from '@/lib/datas';
@@ -159,7 +162,37 @@ const saldosDoTrilho = computed(() =>
         ]),
     ),
 );
+/** Final balance of each chip, or a card's estimated debt, in a smaller line (RN-445). */
+const saldosFinaisDoTrilho = computed(() =>
+    Object.fromEntries(
+        [...(props.carteiras ?? []), ...(props.cartoes ?? [])].map((item) => [
+            item.id,
+            item.estimado,
+        ]),
+    ),
+);
+
 const ehCartao = computed(() => props.carteira.tipo === 'cartao');
+
+/** Sharing shows only when something was shared in the period (RN-446). */
+const mostrarRateio = computed(
+    () =>
+        props.rateio !== undefined &&
+        props.rateio.dividiu.lancamentos + props.rateio.recebeu.lancamentos > 0,
+);
+
+/** Last scroll position, to tell scrolling down from scrolling up (RN-444). */
+const { y: rolagem } = useWindowScroll();
+const trilhoRecolhido = ref(false);
+watch(rolagem, (atual, anterior) => {
+    if (!filtrosPresos.value) {
+        trilhoRecolhido.value = false;
+    } else if (atual > anterior + 4) {
+        trilhoRecolhido.value = true;
+    } else if (atual < anterior - 4) {
+        trilhoRecolhido.value = false;
+    }
+});
 
 const saldoAtual = computed(
     () => props.carteiras?.find((item) => item.id === props.carteira.id)?.atual,
@@ -221,7 +254,7 @@ const rotuloDespesas = computed(() =>
 <template>
     <Head title="Relatório" />
 
-    <div class="flex flex-col gap-6 p-4">
+    <div class="flex w-full max-w-6xl flex-col gap-6 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
                 title="Relatório"
@@ -239,15 +272,26 @@ const rotuloDespesas = computed(() =>
         >
             <!-- The same rail as on Início (RN-171, RN-427). The simple mode has only the period
                  selector (RN-188). -->
-            <CartoesCarteira
+            <!-- While stuck, the rail folds when scrolling down and comes back when scrolling up; the
+                 period stays (RN-444). -->
+            <div
                 v-if="!modoSimples && carteirasDoTrilho.length > 0"
-                class="-mx-1.5 min-w-0"
-                :carteiras="carteirasDoTrilho"
-                :delegadas="[]"
-                :atual="carteira.id"
-                :saldos="saldosDoTrilho"
-                @escolher="navegar({ carteira: $event })"
-            />
+                class="-my-1.5 grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none"
+                :class="trilhoRecolhido ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'"
+                :inert="trilhoRecolhido"
+            >
+                <div class="min-h-0 overflow-hidden">
+                    <CartoesCarteira
+                        class="-mx-1.5 min-w-0"
+                        :carteiras="carteirasDoTrilho"
+                        :delegadas="[]"
+                        :atual="carteira.id"
+                        :saldos="saldosDoTrilho"
+                        :saldos-finais="saldosFinaisDoTrilho"
+                        @escolher="navegar({ carteira: $event })"
+                    />
+                </div>
+            </div>
             <div v-else class="flex min-w-0 items-center gap-2">
                 <CarteiraIcone :cor="carteira.cor" :icone="carteira.icone" />
                 <span class="truncate text-lg font-medium">{{
@@ -297,14 +341,12 @@ const rotuloDespesas = computed(() =>
             <OQueOlharPrimeiro :itens-para-olhar="itensParaOlhar" />
         </SecaoRelatorio>
 
-        <SecaoRelatorio
-            titulo="Para onde foi o dinheiro"
-            :alcance="`Em ${rotuloPeriodo}`"
-        >
+        <!-- The period is already in the summary title; the section does not repeat it (RN-446). -->
+        <SecaoRelatorio titulo="Para onde foi o dinheiro">
             <!-- Two columns only when the full mode sends the blocks of the side (RN-428 item 7). -->
             <div
-                class="grid gap-4"
-                :class="{ 'lg:grid-cols-2': despesasPorTipo || rateio }"
+                class="grid items-start gap-4"
+                :class="{ 'lg:grid-cols-2': despesasPorTipo || mostrarRateio }"
             >
                 <BlocoRelatorio :titulo="`${rotuloDespesas} por categoria`">
                     <!-- Bars or donut, kept in the browser (RN-440); the simple mode has only the list. -->
@@ -342,26 +384,22 @@ const rotuloDespesas = computed(() =>
                     <BlocoRelatorio
                         v-if="despesasPorTipo"
                         titulo="Fixas ou do dia a dia"
-                        descricao="Parceladas e recorrentes se repetem; à vista são do dia a dia"
+                        ajuda="Parceladas e recorrentes se repetem todo mês; à vista são os gastos do dia a dia."
                     >
                         <DespesasPorTipo :tipos="despesasPorTipo" />
                     </BlocoRelatorio>
                     <BlocoRelatorio
-                        v-if="rateio"
+                        v-if="rateio && mostrarRateio"
                         titulo="Divisões com contatos"
                     >
                         <RateioPeriodo :rateio="rateio" />
                     </BlocoRelatorio>
                 </div>
             </div>
-        </SecaoRelatorio>
 
-        <SecaoRelatorio
-            v-if="mostrarEvolucao && evolucao"
-            titulo="Mês a mês"
-            :alcance="`Em ${rotuloPeriodo}`"
-        >
+            <!-- The evolution closes the section, in full width (RN-447). -->
             <BlocoRelatorio
+                v-if="mostrarEvolucao && evolucao"
                 :titulo="ehCartao ? 'Evolução dos gastos' : 'Evolução'"
                 :ajuda="
                     ehCartao
@@ -403,7 +441,10 @@ const rotuloDespesas = computed(() =>
             titulo="Próximos meses"
             alcance="A partir de hoje, só com o que já está lançado"
         >
-            <div class="grid gap-4" :class="{ 'lg:grid-cols-2': compromissos }">
+            <div
+                class="grid items-start gap-4"
+                :class="{ 'lg:grid-cols-2': compromissos }"
+            >
                 <BlocoRelatorio
                     :titulo="ehCartao ? 'Previsão dos gastos' : 'Previsão'"
                     :ajuda="`${
@@ -448,35 +489,18 @@ const rotuloDespesas = computed(() =>
                         :visao="visao"
                         :rotulo-despesas="rotuloDespesas"
                         :so-gastos="ehCartao"
+                        :recolhida="!modoSimples && previsao.grafico.length > 0"
                     />
                 </BlocoRelatorio>
 
                 <BlocoRelatorio
                     v-if="compromissos"
                     titulo="Compromissos"
-                    descricao="Parcelas e despesas recorrentes ainda por vir"
+                    ajuda="Parcelas e despesas recorrentes que ainda vão vencer nesta carteira."
                 >
                     <CompromissosSeries :compromissos="compromissos" />
                 </BlocoRelatorio>
             </div>
-        </SecaoRelatorio>
-
-        <SecaoRelatorio
-            v-if="carteiras"
-            titulo="Suas carteiras"
-            alcance="Saldos de hoje até o fim do mês"
-        >
-            <BlocoRelatorio
-                titulo="Saldo por carteira"
-                descricao="Toque em uma carteira para ver o relatório dela"
-            >
-                <SaldosCarteiras
-                    :carteiras="carteiras"
-                    :cartoes="cartoes ?? []"
-                    :atual="carteira.id"
-                    @escolher="(id) => navegar({ carteira: id })"
-                />
-            </BlocoRelatorio>
         </SecaoRelatorio>
     </div>
 </template>

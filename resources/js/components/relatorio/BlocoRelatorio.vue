@@ -26,7 +26,7 @@ const id = useId();
         <header class="flex flex-wrap items-start justify-between gap-3">
             <span class="grid min-w-0 gap-0.5">
                 <span class="flex items-center gap-1">
-                    <h3 :id="id" class="font-display text-lg font-semibold">
+                    <h3 :id="id" class="font-display text-base font-semibold">
                         {{ titulo }}
                     </h3>
                     <Popover v-if="ajuda">

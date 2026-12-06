@@ -37,7 +37,9 @@ withDefaults(
                 :class="{ 'text-red-300': resumo.resultado < 0 }"
                 >{{ formatarMoeda(resumo.resultado) }}</span
             >
+            <!-- No previous period: no comparison at all (RN-446). -->
             <span
+                v-if="resumo.variacoes.resultado !== null"
                 class="inline-flex items-center gap-1 text-sm text-saldo-foreground/75"
             >
                 <VariacaoRelatorio
@@ -63,6 +65,7 @@ withDefaults(
                 <dd class="font-medium text-emerald-300 tabular-nums">
                     {{ formatarMoeda(resumo.receitas) }}
                     <span
+                        v-if="resumo.variacoes.receitas !== null"
                         class="flex text-xs font-normal text-saldo-foreground/75 simples:inline-flex simples:text-base"
                     >
                         <VariacaoRelatorio
@@ -83,6 +86,7 @@ withDefaults(
                 <dd class="font-medium text-red-300 tabular-nums">
                     {{ formatarMoeda(resumo.despesas) }}
                     <span
+                        v-if="resumo.variacoes.despesas !== null"
                         class="flex text-xs font-normal text-saldo-foreground/75 simples:inline-flex simples:text-base"
                     >
                         <VariacaoRelatorio

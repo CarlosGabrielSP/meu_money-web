@@ -15,6 +15,8 @@ const props = defineProps<{
     delegadas: CarteiraDelegadaResumo[];
     atual: number;
     saldos: Record<string, number>;
+    /** Final balance of each chip, in a smaller line (the report only, RN-445). */
+    saldosFinais?: Record<string, number>;
 }>();
 
 /** One key for the browser, whatever the account (user's choice). */
@@ -161,6 +163,14 @@ watch(
                         class="font-normal text-(--chip-texto-2)"
                         >a pagar </span
                     >{{ formatarMoeda(saldos[carteira.id] ?? 0) }}</span
+                >
+                <span
+                    v-if="
+                        saldosFinais && saldosFinais[carteira.id] !== undefined
+                    "
+                    class="text-xs text-(--chip-texto-2) tabular-nums"
+                    >{{ carteira.tipo === 'cartao' ? 'fim do mês' : 'final' }}
+                    {{ formatarMoeda(saldosFinais[carteira.id]) }}</span
                 >
             </span>
         </button>
