@@ -31,7 +31,10 @@ const props = defineProps<{
     /** Background image in place of the skin; never for a delegated wallet (RN-399). */
     imagem?: string | null;
     modoImagem?: ModoImagem | null;
-    /** A visit to another month or wallet is loading: the values dim until the new ones arrive. */
+    /**
+     * A visit to another month or wallet is loading: the values dim after 150 ms and come back at
+     * once when the new ones arrive (RN-403).
+     */
     carregando?: boolean;
 }>();
 
@@ -169,8 +172,12 @@ function largura(valor: number): string {
         <!-- Each view keeps its own height; the box animates the height and the views cross-fade
              in 180 ms, like the "Repetir" expansion, and respect reduced motion. -->
         <div
-            class="relative overflow-clip transition-[height,opacity] duration-[180ms] ease-out [overflow-clip-margin:0.25rem] motion-reduce:transition-none"
-            :class="{ 'opacity-50 delay-150': carregando }"
+            class="relative overflow-clip duration-[180ms] ease-out [overflow-clip-margin:0.25rem] motion-reduce:transition-none"
+            :class="
+                carregando
+                    ? 'opacity-50 transition-[height,opacity] [transition-delay:0ms,150ms]'
+                    : 'transition-[height]'
+            "
             :style="altura === null ? undefined : { height: `${altura}px` }"
         >
             <div ref="conteudo">
@@ -436,7 +443,13 @@ function largura(valor: number): string {
         </div>
         <!-- Only in the current month, when there are pending shares from earlier months (RN-349,
              DEC-110; the server sends null in other months), folded behind "Mais detalhes". -->
-        <DetalhesDoCard v-if="visao === 'mes' && temPendentesAnteriores">
+        <DetalhesDoCard
+            v-if="visao === 'mes' && temPendentesAnteriores"
+            :class="{
+                'opacity-50 transition-opacity delay-150 duration-[180ms] motion-reduce:transition-none':
+                    carregando,
+            }"
+        >
             <dl
                 class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 border-t border-saldo-foreground/15 pt-3 text-sm tabular-nums"
             >

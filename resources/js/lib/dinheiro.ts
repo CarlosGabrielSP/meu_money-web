@@ -33,7 +33,7 @@ export function formatarMoeda(centavos: number): string {
         return VALOR_OCULTO;
     }
 
-    // Typographic minus: the hyphen is short and gets lost next to "R$" in large values.
+    // Typographic minus: the hyphen is short and gets lost next to "R$" in large values (RN-400).
     return formatadorMoeda.format(centavos / 100).replace('-', '−');
 }
 

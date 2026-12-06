@@ -56,7 +56,9 @@ const valoresOcultos = usePrivacidadeDosValores();
 const rotuloDoValor = computed(() =>
     valoresOcultos.value
         ? () => VALOR_OCULTO
-        : (valor: number | Date) => formatoCompacto.format(Number(valor)),
+        : (valor: number | Date) =>
+              // Typographic minus, as every amount of the app (RN-400).
+              formatoCompacto.format(Number(valor)).replace('-', '−'),
 );
 </script>
 

@@ -33,7 +33,10 @@ const props = defineProps<{
     simuladas?: Simuladas | null;
     /** Blocks the month picker and arrows while the page loads (RN-390). */
     mesDesabilitado?: boolean;
-    /** A visit to another month or wallet is loading: the values dim until the new ones arrive. */
+    /**
+     * A visit to another month or wallet is loading: everything under the header dims after 150 ms
+     * and comes back at once when the new values arrive (RN-403).
+     */
     carregando?: boolean;
     /** Wallet color: the card takes it as a gradient (RN-397). */
     cor?: string | null;
@@ -102,11 +105,17 @@ const credito = computed(() => props.fatura.aPagar < 0);
     <!-- Invoice card of the card screen (RN-198, RN-223), in place of the balances card. Purchases and
          income are the invoice totals, with the contacts' parts (RN-239, CA-183.1). -->
     <section
-        class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm *:transition-opacity *:duration-[180ms] motion-reduce:*:transition-none md:p-6 dark:border dark:border-saldo-borda"
+        class="rounded-3xl bg-saldo p-5 text-saldo-foreground shadow-sm md:p-6 dark:border dark:border-saldo-borda"
         :style="fundo.estilo"
         aria-label="Fatura"
         :aria-busy="carregando || undefined"
-        :class="[fundo.classes, { '*:opacity-50 *:delay-150': carregando }]"
+        :class="[
+            fundo.classes,
+            {
+                '*:not-first:opacity-50 *:not-first:transition-opacity *:not-first:delay-150 *:not-first:duration-[180ms] motion-reduce:*:not-first:transition-none':
+                    carregando,
+            },
+        ]"
         data-tutorial="saldos"
     >
         <div
