@@ -128,7 +128,8 @@ function salvar(): void {
                 class="w-[calc((100%-1.5rem)/4)] min-w-0 shrink-0 snap-start md:w-auto"
             >
                 <!-- Names wrap to two lines instead of hiding behind "…"; a tap darkens and
-                     shrinks the icon a little, since phones have no hover. -->
+                     shrinks the icon a little, since phones have no hover; with reduced motion it
+                     only darkens (RN-417, RN-418). -->
                 <button
                     type="button"
                     class="group grid w-full min-w-0 content-start justify-items-center gap-1 rounded-lg px-0.5 py-1 text-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -138,7 +139,7 @@ function salvar(): void {
                     <IconeAtalho
                         :icone="atalho.icone"
                         :tipo="atalho.tipo"
-                        class="size-14 group-hover:brightness-95 group-active:scale-95 group-active:brightness-90 dark:group-hover:brightness-110 dark:group-active:brightness-125 [&_svg]:size-6"
+                        class="size-14 group-hover:brightness-95 group-active:scale-95 group-active:brightness-90 motion-reduce:group-active:scale-100 dark:group-hover:brightness-110 dark:group-active:brightness-125 [&_svg]:size-6"
                     />
                     <span
                         class="line-clamp-2 w-full text-xs leading-tight font-medium break-words"

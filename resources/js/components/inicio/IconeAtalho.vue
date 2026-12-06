@@ -18,7 +18,7 @@ const props = defineProps<{
             :icone="icone"
             :class="
                 cn(
-                    'border transition-[background-color,scale] motion-reduce:transition-none',
+                    'border transition-[filter,scale] motion-reduce:transition-none',
                     tipo === 'receita'
                         ? 'border-emerald-600/30 bg-emerald-600/10 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-200'
                         : 'border-red-600/30 bg-red-600/10 text-red-800 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200',
