@@ -133,6 +133,7 @@ function salvar(): void {
                 <button
                     type="button"
                     class="group grid w-full min-w-0 content-start justify-items-center gap-1 rounded-lg px-0.5 py-1 text-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    :title="`${atalho.nome} · ${atalho.tipo === 'receita' ? 'Receita' : 'Despesa'}`"
                     :aria-label="`${atalho.nome} · ${atalho.tipo === 'receita' ? 'Receita' : 'Despesa'}`"
                     @click="abrir(atalho, $event)"
                 >

@@ -12,7 +12,7 @@ const textoMes =
 
 const passoAtalhos: PassoTutorial = {
     alvos: ['atalhos-lancamento'],
-    texto: 'Toque numa categoria para lançar à vista. Informe o valor e, se quiser, edite a descrição antes de salvar. Escolha quais aparecem em Configurações do Usuário.',
+    texto: 'Toque numa categoria para lançar à vista. Informe o valor e, se quiser, edite a descrição antes de salvar. Use "Editar" para escolher quais aparecem.',
 };
 
 /**

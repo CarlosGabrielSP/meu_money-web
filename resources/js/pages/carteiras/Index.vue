@@ -727,7 +727,9 @@ function tornarPadrao(carteira: Carteira): void {
                 v-else-if="contatosParaConvidar.length"
                 v-bind="CarteiraMembroController.store.form(gerenciando.id)"
                 class="grid gap-2"
-                :options="acompanhar('convidar')"
+                :options="{ preserveScroll: true }"
+                @start="emAndamento = 'convidar'"
+                @finish="emAndamento = null"
                 @success="convidadoId = null"
                 v-slot="{ errors, processing }"
             >
@@ -923,7 +925,13 @@ function tornarPadrao(carteira: Carteira): void {
                     </DialogDescription>
                 </DialogHeader>
 
-                <input type="hidden" name="modo" :value="modoExclusao ?? ''" />
+                <!-- An empty wallet has no choice to show: its mode goes hidden. -->
+                <input
+                    v-if="!excluindo.temConteudo"
+                    type="hidden"
+                    name="modo"
+                    value="excluir"
+                />
 
                 <!-- Each choice is a whole tappable row. Without a wallet able to receive the
                      entries, "Mover" is off and nothing starts selected: deleting the entries is
@@ -938,7 +946,7 @@ function tornarPadrao(carteira: Carteira): void {
                         <input
                             v-model="modoExclusao"
                             type="radio"
-                            name="escolha_modo"
+                            name="modo"
                             value="mover"
                             class="mt-1 accent-primary"
                             :disabled="destinosPossiveis.length === 0"
@@ -980,7 +988,7 @@ function tornarPadrao(carteira: Carteira): void {
                         <input
                             v-model="modoExclusao"
                             type="radio"
-                            name="escolha_modo"
+                            name="modo"
                             value="excluir"
                             class="mt-1 accent-destructive"
                         />
