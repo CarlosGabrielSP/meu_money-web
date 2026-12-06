@@ -113,15 +113,39 @@ function largura(valor: number): string {
         :aria-busy="carregando || undefined"
         data-tutorial="saldos"
     >
-        <!-- "Do mês" first, as the default view (RN-391); the simple mode shows the month, which
-             opens the month picker (RN-387, RN-390). -->
+        <!-- The month, which opens the month picker (RN-387, RN-390), then the view toggle with
+             "Do mês" first, as the default view (RN-391). -->
         <div
             class="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
         >
+            <!-- The month first, on the left; the full mode adds the arrows to the previous and
+                 next month (RN-390). -->
+            <SeletorMesCard
+                v-if="simples"
+                :disabled="mesDesabilitado"
+                :mes="mes"
+                alinhar="start"
+                class="-ml-1.5 text-sm"
+                data-tutorial="mes"
+                @navegar="emit('navegar', $event)"
+            >
+                {{ mesDoCard }}
+            </SeletorMesCard>
+            <MesDoCard
+                v-else
+                :disabled="mesDesabilitado"
+                :mes="mes"
+                class="-ml-3 text-sm"
+                data-tutorial="mes"
+                @navegar="emit('navegar', $event)"
+            >
+                {{ nomeDoMes(mes) }}
+            </MesDoCard>
+            <!-- On a narrow screen the view toggle goes to the next line, on the right. -->
             <div
                 role="group"
                 aria-label="Visão dos saldos"
-                class="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-black/15 p-1 text-sm"
+                class="ml-auto inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-black/15 p-1 text-sm"
             >
                 <button
                     type="button"
@@ -140,28 +164,6 @@ function largura(valor: number): string {
                     Saldo
                 </button>
             </div>
-            <!-- On a narrow screen the month goes to the next line, on the right (RN-390). The full
-                 mode adds the arrows to the previous and next month. -->
-            <SeletorMesCard
-                v-if="simples"
-                :disabled="mesDesabilitado"
-                :mes="mes"
-                class="ml-auto text-sm"
-                data-tutorial="mes"
-                @navegar="emit('navegar', $event)"
-            >
-                {{ mesDoCard }}
-            </SeletorMesCard>
-            <MesDoCard
-                v-else
-                :disabled="mesDesabilitado"
-                :mes="mes"
-                class="-mr-2 ml-auto text-sm"
-                data-tutorial="mes"
-                @navegar="emit('navegar', $event)"
-            >
-                {{ nomeDoMes(mes) }}
-            </MesDoCard>
         </div>
 
         <!-- Each view keeps its own height; the box animates the height and the views cross-fade
