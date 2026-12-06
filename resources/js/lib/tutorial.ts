@@ -76,8 +76,8 @@ export const passosModoSimples: PassoTutorial[] = [
         texto: 'Toque em "Pago" ou "Recebido" quando a conta for paga ou o dinheiro entrar.',
     },
     {
-        alvos: ['recebidas'],
-        texto: 'Em Recebidas ficam as despesas que outras pessoas dividiram com você.',
+        alvos: ['recebidas', 'mais'],
+        texto: 'Em Recebidas ficam as despesas que outras pessoas dividiram com você. No celular, ela fica em "Mais".',
     },
     {
         alvos: ['configuracoes', 'mais'],

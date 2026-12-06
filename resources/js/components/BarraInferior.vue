@@ -1,31 +1,16 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import {
-    Calculator,
-    ChartPie,
-    House,
-    Inbox,
-    Menu,
-    Plus,
-    Wallet,
-} from '@lucide/vue';
+import { ChartPie, House, Menu, Plus, Wallet } from '@lucide/vue';
 import type { Component } from 'vue';
 import { computed } from 'vue';
 import { useSidebar } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import { useEnderecoSimulador } from '@/composables/useEnderecoSimulador';
 import { useModoSimples } from '@/composables/useModoSimples';
 import { useNovoLancamento } from '@/composables/useNovoLancamento';
 import { home, relatorio } from '@/routes';
 import { index as carteirasIndex } from '@/routes/carteiras';
-import { index as recebidasIndex } from '@/routes/recebidas';
 
-type ChaveItem =
-    | 'inicio'
-    | 'carteiras'
-    | 'relatorio'
-    | 'simulador'
-    | 'recebidas';
+type ChaveItem = 'inicio' | 'carteiras' | 'relatorio';
 
 type ItemBarra = {
     chave: ChaveItem;
@@ -34,7 +19,6 @@ type ItemBarra = {
     icone: Component;
     contador: number;
     rotuloContador: string;
-    tutorial?: string;
 };
 
 const page = usePage();
@@ -43,13 +27,29 @@ const { adicionar } = useNovoLancamento();
 const modoSimples = useModoSimples();
 const { isCurrentUrl } = useCurrentUrl();
 
-/** Contact invites, full mode only: the simple menu has no Contatos (RN-163, RN-357). */
-const pendenciasDoMais = computed(() =>
+/**
+ * What waits in the menu behind "Mais": new Recebidas, now only in that menu, and contact invites
+ * (full mode only: the simple menu has no Contatos, RN-163).
+ */
+const recebidasNovas = computed(() => page.props.contadores.recebidas);
+const convitesDeContato = computed(() =>
     modoSimples.value ? 0 : page.props.contadores.convites,
 );
-
-/** The Simulador opens on the wallet or card of Início, as in the side menu (RN-357). */
-const hrefSimulador = useEnderecoSimulador();
+const pendenciasDoMais = computed(
+    () => recebidasNovas.value + convitesDeContato.value,
+);
+const rotuloDoMais = computed(() =>
+    [
+        recebidasNovas.value > 0
+            ? `${recebidasNovas.value} recebidas novas`
+            : '',
+        convitesDeContato.value > 0
+            ? `${convitesDeContato.value} convites de contato pendentes`
+            : '',
+    ]
+        .filter(Boolean)
+        .join(', '),
+);
 
 const antesDoAdicionar = computed<ItemBarra[]>(() => [
     {
@@ -68,6 +68,9 @@ const antesDoAdicionar = computed<ItemBarra[]>(() => [
         contador: page.props.contadores.membros,
         rotuloContador: 'convites de membro pendentes',
     },
+]);
+
+const depoisDoAdicionar = computed<ItemBarra[]>(() => [
     {
         chave: 'relatorio',
         titulo: 'Relatório',
@@ -75,26 +78,6 @@ const antesDoAdicionar = computed<ItemBarra[]>(() => [
         icone: ChartPie,
         contador: 0,
         rotuloContador: '',
-    },
-]);
-
-const depoisDoAdicionar = computed<ItemBarra[]>(() => [
-    {
-        chave: 'simulador',
-        titulo: 'Simulador',
-        href: hrefSimulador.value,
-        icone: Calculator,
-        contador: 0,
-        rotuloContador: '',
-    },
-    {
-        chave: 'recebidas',
-        titulo: 'Recebidas',
-        href: recebidasIndex(),
-        icone: Inbox,
-        contador: page.props.contadores.recebidas,
-        rotuloContador: 'recebidas novas',
-        tutorial: 'recebidas',
     },
 ]);
 
@@ -124,10 +107,10 @@ function classeDoIcone(item: string): string {
 </script>
 
 <template>
-    <!-- Same bar in both modes (RN-357): Início, Carteiras, Relatório, (+), Simulador, Recebidas
-         and Mais. Seven items, so the labels are 10 px. -->
+    <!-- Same bar in both modes: Início, Carteiras, (+), Relatório and Mais. Simulador and Recebidas
+         are in the menu behind "Mais". Five items leave room for 12 px labels. -->
     <nav
-        class="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid grid-cols-7 rounded-2xl border border-white/40 bg-card/60 shadow-lg ring-1 shadow-black/10 ring-black/5 backdrop-blur-xl backdrop-saturate-150 md:hidden dark:border-white/10 dark:bg-card/55 dark:ring-white/5"
+        class="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid grid-cols-5 rounded-2xl border border-white/40 bg-card/60 shadow-lg ring-1 shadow-black/10 ring-black/5 backdrop-blur-xl backdrop-saturate-150 md:hidden dark:border-white/10 dark:bg-card/55 dark:ring-white/5"
         aria-label="Navegação principal"
         data-tutorial="menu"
         data-tutorial-fixo
@@ -155,10 +138,9 @@ function classeDoIcone(item: string): string {
                 v-for="item in grupo"
                 :key="item.chave"
                 :href="item.href"
-                class="relative flex min-w-0 flex-col items-center gap-0.5 py-2 text-[10px]"
+                class="relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 py-2 text-xs"
                 :class="classeDoItem(item.chave)"
                 :aria-current="atual === item.chave ? 'page' : undefined"
-                :data-tutorial="item.tutorial"
             >
                 <span
                     class="flex h-7 w-10 items-center justify-center rounded-full transition-colors"
@@ -170,7 +152,7 @@ function classeDoIcone(item: string): string {
                 }}</span>
                 <span
                     v-if="item.contador > 0"
-                    class="absolute top-1 right-0.5 rounded-full bg-destaque px-1.5 text-[10px] text-destaque-foreground simples:text-xs"
+                    class="absolute top-1 right-2 rounded-full bg-destaque px-1.5 text-[10px] text-destaque-foreground simples:text-xs"
                     :aria-label="`${item.contador} ${item.rotuloContador}`"
                     >{{ item.contador }}</span
                 >
@@ -178,7 +160,7 @@ function classeDoIcone(item: string): string {
         </template>
         <button
             type="button"
-            class="relative flex min-w-0 flex-col items-center gap-0.5 py-2 text-[10px]"
+            class="relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 py-2 text-xs"
             :class="classeDoItem('mais')"
             :aria-current="atual === 'mais' ? 'page' : undefined"
             data-tutorial="mais"
@@ -192,8 +174,8 @@ function classeDoIcone(item: string): string {
             Mais
             <span
                 v-if="pendenciasDoMais > 0"
-                class="absolute top-1 right-0.5 rounded-full bg-destaque px-1.5 text-[10px] text-destaque-foreground"
-                :aria-label="`${pendenciasDoMais} convites de contato pendentes`"
+                class="absolute top-1 right-2 rounded-full bg-destaque px-1.5 text-[10px] text-destaque-foreground simples:text-xs"
+                :aria-label="rotuloDoMais"
                 >{{ pendenciasDoMais }}</span
             >
         </button>
