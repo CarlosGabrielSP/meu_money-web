@@ -100,9 +100,15 @@ function classeDoItem(item: string): string {
         : 'text-muted-foreground';
 }
 
-/** Current item: icon inside a soft primary pill (DEC-096). */
-function classeDoIcone(item: string): string {
-    return item === atual.value ? 'bg-primary/15' : '';
+/**
+ * Mark of each item: a rounded square of the same size for all items, around the icon and the
+ * label; the current one gets the soft primary fill (DEC-096).
+ */
+function classeDaMarca(item: string): string[] {
+    return [
+        'relative flex h-12 w-15 flex-col items-center justify-center gap-0.5 rounded-xl transition-colors',
+        item === atual.value ? 'bg-primary/15' : '',
+    ];
 }
 </script>
 
@@ -144,46 +150,42 @@ function classeDoIcone(item: string): string {
                 v-for="item in grupo"
                 :key="item.chave"
                 :href="item.href"
-                class="relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 py-2 text-xs"
+                class="flex min-h-14 min-w-0 items-center justify-center text-xs"
                 :class="classeDoItem(item.chave)"
                 :aria-current="atual === item.chave ? 'page' : undefined"
             >
-                <span
-                    class="flex h-7 w-10 items-center justify-center rounded-full transition-colors"
-                    :class="classeDoIcone(item.chave)"
-                    ><component :is="item.icone" class="size-5"
-                /></span>
-                <span class="max-w-full truncate px-0.5">{{
-                    item.titulo
-                }}</span>
-                <span
-                    v-if="item.contador > 0"
-                    class="absolute top-1 right-2 rounded-full bg-destaque px-1.5 text-[10px] text-destaque-foreground simples:text-xs"
-                    :aria-label="`${item.contador} ${item.rotuloContador}`"
-                    >{{ item.contador }}</span
-                >
+                <span :class="classeDaMarca(item.chave)">
+                    <component :is="item.icone" class="size-5" />
+                    <span class="max-w-full truncate px-0.5">{{
+                        item.titulo
+                    }}</span>
+                    <span
+                        v-if="item.contador > 0"
+                        class="absolute -top-1 -right-1 rounded-full bg-destaque px-1.5 text-[10px] text-destaque-foreground simples:text-xs"
+                        :aria-label="`${item.contador} ${item.rotuloContador}`"
+                        >{{ item.contador }}</span
+                    >
+                </span>
             </Link>
         </template>
         <button
             type="button"
-            class="relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 py-2 text-xs"
+            class="flex min-h-14 min-w-0 items-center justify-center text-xs"
             :class="classeDoItem('mais')"
             :aria-current="atual === 'mais' ? 'page' : undefined"
             data-tutorial="mais"
             @click="setOpenMobile(true)"
         >
-            <span
-                class="flex h-7 w-10 items-center justify-center rounded-full transition-colors"
-                :class="classeDoIcone('mais')"
-                ><Menu class="size-5"
-            /></span>
-            Mais
-            <span
-                v-if="pendenciasDoMais > 0"
-                class="absolute top-1 right-2 rounded-full bg-destaque px-1.5 text-[10px] text-destaque-foreground simples:text-xs"
-                :aria-label="rotuloDoMais"
-                >{{ pendenciasDoMais }}</span
-            >
+            <span :class="classeDaMarca('mais')">
+                <Menu class="size-5" />
+                Mais
+                <span
+                    v-if="pendenciasDoMais > 0"
+                    class="absolute -top-1 -right-1 rounded-full bg-destaque px-1.5 text-[10px] text-destaque-foreground simples:text-xs"
+                    :aria-label="rotuloDoMais"
+                    >{{ pendenciasDoMais }}</span
+                >
+            </span>
         </button>
     </nav>
 </template>
