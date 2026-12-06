@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useLocalStorage } from '@vueuse/core';
-import { computed, useTemplateRef, watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import {
     classesChipClaro,
     classesFundoCarteira,
@@ -18,37 +18,68 @@ const props = defineProps<{
     saldos: Record<string, number>;
 }>();
 
+const page = usePage();
+
+const todas = computed<(CarteiraResumo & { donoNome?: string })[]>(() => [
+    ...props.carteiras,
+    ...props.delegadas,
+]);
+
+/** A chip other than the first one, which is the default wallet (the server sends it first). */
+function eChipSemSerOPrimeiro(id: number): boolean {
+    return todas.value.slice(1).some((carteira) => carteira.id === id);
+}
+
+/** The choice is kept per account, so another account on the same browser starts clean. */
+const chaveDaSegunda = computed(
+    () => `meu-money:segunda-carteira:${page.props.auth.user.id}`,
+);
+
 /**
  * The last wallet shown that is not the default; it stays second while the default is shown, until
- * another one is chosen, and is kept in the browser across reloads (RN-427). Zero: none yet.
+ * another one is chosen, and is kept in the browser across reloads (RN-427). Zero: none yet. The
+ * stored one is read only after mount, so the first render matches the server's (SSR).
  */
-const segunda = useLocalStorage('meu-money:segunda-carteira', 0);
+const segunda = ref(eChipSemSerOPrimeiro(props.atual) ? props.atual : 0);
+
+onMounted(() => {
+    if (segunda.value === 0) {
+        segunda.value = Number(localStorage.getItem(chaveDaSegunda.value)) || 0;
+    } else {
+        localStorage.setItem(chaveDaSegunda.value, String(segunda.value));
+    }
+});
+
+/** Whether the keyboard focus was in the row when the shown wallet changed. */
+let focoNaLinha = false;
 
 watch(
     () => props.atual,
     (atual) => {
-        if (atual !== props.carteiras[0]?.id) {
+        focoNaLinha = linha.value?.contains(document.activeElement) ?? false;
+
+        if (eChipSemSerOPrimeiro(atual)) {
             segunda.value = atual;
+            localStorage.setItem(chaveDaSegunda.value, String(atual));
         }
     },
-    { immediate: true },
 );
 
 /**
- * The default wallet stays first (the server sends it first); the last wallet shown that is not the
- * default leaves its place and comes second, the others keep their order (RN-427).
+ * The default wallet stays first; the last wallet shown that is not the default leaves its place and
+ * comes second, the others keep their order (RN-427).
  */
-const chips = computed<(CarteiraResumo & { donoNome?: string })[]>(() => {
-    const todas = [...props.carteiras, ...props.delegadas];
-    const posicao = todas.findIndex(
+const chips = computed(() => {
+    const lista = [...todas.value];
+    const posicao = lista.findIndex(
         (carteira) => carteira.id === segunda.value,
     );
 
     if (posicao > 1) {
-        todas.splice(1, 0, ...todas.splice(posicao, 1));
+        lista.splice(1, 0, ...lista.splice(posicao, 1));
     }
 
-    return todas;
+    return lista;
 });
 
 const emit = defineEmits<{
@@ -61,17 +92,27 @@ const linha = useTemplateRef<HTMLElement>('linha');
 // the row size.
 const mascara = useBordaDeRolagem(linha, [chips, () => props.saldos]);
 
-/** The shown wallet is now second: bring the row back to its start so it is in view. */
+/**
+ * The shown wallet is now second: bring the row back to its start so it is in view (RN-427). Moving
+ * the chip in the DOM drops the keyboard focus, so it is given back.
+ */
 watch(
     () => props.atual,
-    () =>
+    () => {
         linha.value?.scrollTo({
             left: 0,
             behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
                 .matches
                 ? 'auto'
                 : 'smooth',
-        }),
+        });
+
+        if (focoNaLinha) {
+            linha.value
+                ?.querySelector<HTMLElement>('[aria-current="true"]')
+                ?.focus({ preventScroll: true });
+        }
+    },
     { flush: 'post' },
 );
 </script>
