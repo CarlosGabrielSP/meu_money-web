@@ -3,9 +3,11 @@
 namespace App\Actions\Relatorio;
 
 use App\Actions\Cartoes\DividaDosCartoes;
+use App\Enums\OrigemQuitacao;
 use App\Models\Carteira;
 use App\Models\Cota;
 use App\Models\PagamentoFatura;
+use App\Models\QuitacaoContato;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -79,20 +81,28 @@ class EvolucaoMensal
     }
 
     /**
-     * Sum of the payments of the card's invoices made in each month, by payment date (RN-438).
+     * Sum of the payments of the card's invoices made in each month, by payment date (RN-438), only
+     * the user's part: the contacts' parts the author settled in the same payment are left out, as
+     * the bars hold only the user's shares (RN-448).
      *
      * @param  non-empty-list<CarbonImmutable>  $meses
      * @return list<int>
      */
     private function pagosNoMes(Carteira $carteira, array $meses): array
     {
+        $partesDosContatos = QuitacaoContato::query()
+            ->where('origem', OrigemQuitacao::Autor->value)
+            ->groupBy('pagamento_fatura_id')
+            ->selectRaw('pagamento_fatura_id, sum(valor) as soma');
+
         $consulta = PagamentoFatura::query()
             ->join('faturas', 'faturas.id', '=', 'pagamentos_fatura.fatura_id')
+            ->leftJoinSub($partesDosContatos, 'partes', 'partes.pagamento_fatura_id', '=', 'pagamentos_fatura.id')
             ->where('faturas.carteira_id', $carteira->id);
 
         foreach ($meses as $indice => $mes) {
             $consulta->selectRaw(
-                'coalesce(sum(case when pagamentos_fatura.data >= ? and pagamentos_fatura.data < ? then pagamentos_fatura.valor else 0 end), 0) as '.self::RECEITAS[$indice],
+                'coalesce(sum(case when pagamentos_fatura.data >= ? and pagamentos_fatura.data < ? then pagamentos_fatura.valor - coalesce(partes.soma, 0) else 0 end), 0) as '.self::RECEITAS[$indice],
                 [$mes->startOfMonth()->toDateString(), $mes->startOfMonth()->addMonth()->toDateString()],
             );
         }

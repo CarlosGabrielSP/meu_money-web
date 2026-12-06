@@ -1,12 +1,14 @@
 <?php
 
 use App\Actions\Cartoes\PagarFatura;
+use App\Enums\OrigemQuitacao;
 use App\Models\Cartao;
 use App\Models\Carteira;
 use App\Models\Cota;
 use App\Models\Fatura;
 use App\Models\Lancamento;
 use App\Models\PagamentoFatura;
+use App\Models\QuitacaoContato;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -70,6 +72,19 @@ it('CA-172.7 shows what was paid on the card invoices in each month, only on a c
 
     relatorioDe($this->x, ['periodo' => '3m'])->assertInertia(fn (Assert $page) => $page
         ->where('evolucao', fn ($meses) => collect($meses)->every(fn ($mes) => ! array_key_exists('pago', $mes))));
+});
+
+it('RN-448 leaves out of the paid amount the contacts\' parts the author settled in the payment', function () {
+    $pagamento = PagamentoFatura::query()->firstOrFail();
+    QuitacaoContato::factory()->create([
+        'fatura_id' => $pagamento->fatura_id,
+        'pagamento_fatura_id' => $pagamento->id,
+        'origem' => OrigemQuitacao::Autor,
+        'valor' => 10000,
+    ]);
+
+    relatorioDe($this->nubank, ['periodo' => '3m'])->assertInertia(fn (Assert $page) => $page
+        ->where('evolucao.2.pago', 20000));
 });
 
 it('CA-172.4 lists cards apart with the current and estimated debt', function () {

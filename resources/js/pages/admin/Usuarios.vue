@@ -118,6 +118,7 @@ function alternarAdministrador(usuario: Usuario): void {
 
 <template>
     <Head title="Administração de usuários" />
+    <h1 class="sr-only">Administração de usuários</h1>
 
     <div class="flex flex-col gap-8 p-4">
         <section class="space-y-4">

@@ -69,6 +69,7 @@ function excluir(registro: Pessoa, onSuccess?: () => void): void {
 
     <div class="flex flex-col gap-6 p-4">
         <Heading
+            :nivel="1"
             title="Contatos"
             description="Pessoas com quem você pode dividir lançamentos"
         />

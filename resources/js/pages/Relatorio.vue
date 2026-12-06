@@ -257,6 +257,7 @@ const rotuloDespesas = computed(() =>
     <div class="flex w-full max-w-6xl flex-col gap-6 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                :nivel="1"
                 title="Relatório"
                 description="Para onde foi seu dinheiro e o que vem pela frente"
             />

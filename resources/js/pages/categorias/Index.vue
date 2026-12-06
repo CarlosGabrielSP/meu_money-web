@@ -84,6 +84,7 @@ function excluir(): void {
     <div class="flex flex-col gap-6 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                :nivel="1"
                 title="Categorias"
                 description="As categorias do sistema estão disponíveis para todos"
             />

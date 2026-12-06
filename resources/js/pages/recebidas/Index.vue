@@ -44,6 +44,7 @@ defineOptions({
     <div class="flex flex-col gap-6 p-4">
         <div class="flex items-start justify-between gap-3">
             <Heading
+                :nivel="1"
                 title="Recebidas"
                 description="Lançamentos que seus contatos dividiram com você"
             />
