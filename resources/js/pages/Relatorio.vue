@@ -371,6 +371,8 @@ const rotuloDespesas = computed(() =>
                         :meses="previsao.meses"
                         :rotulo-despesas="rotuloDespesas"
                         :visao="visao"
+                        :so-gastos="ehCartao"
+                        :linha="ehCartao ? 'nenhuma' : 'visao'"
                         :rotulo-linha="
                             visao === 'mes'
                                 ? 'Resultado do mês'
