@@ -26,7 +26,7 @@ export const passosModoCompleto: PassoTutorial[] = [
     { alvos: ['mes'], texto: textoMes },
     {
         alvos: ['saldos'],
-        texto: 'O Saldo realizado, em destaque, é o que já entrou e saiu. Abaixo, o Saldo final é o que você terá no fim do mês com tudo o que lançou. Em "Mais detalhes" ficam o que falta receber e pagar e o resultado do mês.',
+        texto: 'O Saldo realizado, em destaque, é o que já entrou e saiu. Abaixo, o Saldo no fim do mês é o que você terá no fim do mês com tudo o que lançou. Em "Mais detalhes" ficam o que falta receber e pagar e o resultado do mês.',
     },
     {
         alvos: ['adicionar'],

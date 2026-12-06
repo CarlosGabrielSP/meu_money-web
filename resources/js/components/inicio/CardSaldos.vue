@@ -89,14 +89,6 @@ const temPendentesAnteriores = computed(() => {
         (anteriores.aReceber !== 0 || anteriores.aPagar !== 0)
     );
 });
-const pendente = computed(() => props.saldos.aReceber + props.saldos.aPagar);
-
-/**
- * Share of each pending part on the track; at least 4% so a small amount stays visible (RN-169).
- */
-function largura(valor: number): string {
-    return `${Math.max((valor / pendente.value) * 100, 4)}%`;
-}
 </script>
 
 <template>
@@ -166,8 +158,7 @@ function largura(valor: number): string {
                 class="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-xl bg-black/15 px-3 py-2"
             >
                 <span class="text-sm text-saldo-foreground/75">
-                    Saldo final
-                    <span class="text-saldo-foreground/60">· fim do mês</span>
+                    Saldo no fim do mês
                 </span>
                 <span class="ml-auto text-right tabular-nums">
                     <span class="text-xl font-semibold">
@@ -191,42 +182,8 @@ function largura(valor: number): string {
                     carregando,
             }"
         >
-            <!-- From the realized balance to the final one: the track (full mode only, RN-175)
-                 runs from now (filled) to the end of the month (hollow); dashed parts are what is
-                 still to receive and to pay (RN-169). -->
+            <!-- What is still to receive and to pay until the end of the month. -->
             <div class="border-t border-saldo-foreground/15 pt-3 text-sm">
-                <div v-if="!simples" class="mb-3" aria-hidden="true">
-                    <div class="flex items-center gap-1.5">
-                        <span
-                            class="size-3 shrink-0 rounded-full bg-saldo-foreground"
-                        />
-                        <span
-                            v-if="pendente === 0"
-                            class="h-0.5 flex-1 rounded-full bg-saldo-foreground/40"
-                        />
-                        <span v-else class="flex flex-1 items-center gap-1">
-                            <span
-                                v-if="saldos.aReceber > 0"
-                                class="h-0 border-t-2 border-dashed border-emerald-200"
-                                :style="{ width: largura(saldos.aReceber) }"
-                            />
-                            <span
-                                v-if="saldos.aPagar > 0"
-                                class="h-0 border-t-2 border-dashed border-red-200"
-                                :style="{ width: largura(saldos.aPagar) }"
-                            />
-                        </span>
-                        <span
-                            class="size-3 shrink-0 rounded-full border-2 border-saldo-foreground"
-                        />
-                    </div>
-                    <div
-                        class="mt-1 flex justify-between text-xs text-saldo-foreground/75"
-                    >
-                        <span>Realizado</span>
-                        <span>Final</span>
-                    </div>
-                </div>
                 <dl
                     class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 tabular-nums"
                 >

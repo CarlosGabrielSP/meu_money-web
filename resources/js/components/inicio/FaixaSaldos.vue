@@ -59,7 +59,8 @@ defineProps<{
                     <span
                         class="shrink-0 text-xs text-saldo-foreground/75 tabular-nums"
                     >
-                        Final {{ formatarMoeda(saldos.acumulado.estimado) }}
+                        Fim do mês
+                        {{ formatarMoeda(saldos.acumulado.estimado) }}
                     </span>
                 </template>
             </div>
