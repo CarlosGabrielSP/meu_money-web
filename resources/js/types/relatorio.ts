@@ -57,6 +57,8 @@ export type PrevisaoRelatorio = {
         acumulado: number;
     }[];
     primeiroNegativo: string | null;
+    /** Months of the chart, as many as the period from 3 on; empty means no chart (RN-441). */
+    grafico: PrevisaoRelatorio['meses'];
 };
 
 /** Series that still bind the wallet (RN-185). */

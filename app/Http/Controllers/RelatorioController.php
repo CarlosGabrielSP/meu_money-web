@@ -50,7 +50,7 @@ class RelatorioController extends Controller
         $blocosDoModoSimples = [
             'resumo' => $resumo->handle($user, $carteira, $inicioAnterior, $inicio, $fim),
             'despesasPorCategoria' => $despesasPorCategoria->handle($user, $carteira, $inicioAnterior, $inicio, $fim),
-            'previsao' => $previsao->handle($user, $carteira, $hoje),
+            'previsao' => $previsao->handle($user, $carteira, $hoje, $user->modo_simples ? 0 : count($periodo->meses($hoje))),
         ];
 
         return Inertia::render('Relatorio', [

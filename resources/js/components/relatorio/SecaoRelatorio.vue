@@ -4,7 +4,7 @@ import { useId } from 'vue';
 defineProps<{
     titulo: string;
     /** The time the section speaks of: the period, "a partir de hoje" or "agora". */
-    alcance: string;
+    alcance?: string;
 }>();
 
 const id = useId();
@@ -17,7 +17,9 @@ const id = useId();
             <h2 :id="id" class="font-display text-xl font-semibold">
                 {{ titulo }}
             </h2>
-            <p class="text-sm text-muted-foreground">{{ alcance }}</p>
+            <p v-if="alcance" class="text-sm text-muted-foreground">
+                {{ alcance }}
+            </p>
         </header>
         <slot />
     </section>

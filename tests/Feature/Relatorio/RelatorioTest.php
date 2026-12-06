@@ -243,22 +243,22 @@ it('CA-143.1 ranks the expenses by category with share, change and icon', functi
             ]));
 });
 
-it('CA-143.2 groups the categories after the sixth as "Outras" in the donut', function () {
+it('CA-143.2 groups the categories after the fifth as "Outras" in the donut', function () {
     exemploCategorias();
-
-    relatorioDeX(['periodo' => 'mes'])->assertInertia(fn (Assert $page) => $page
-        ->has('despesasPorCategoria.rosca', 7)
-        ->where('despesasPorCategoria.rosca.5', ['nome' => 'Educação', 'valor' => 10000, 'outras' => false])
-        ->where('despesasPorCategoria.rosca.6', ['nome' => 'Outras', 'valor' => 13000, 'outras' => true]));
-});
-
-it('CA-143.3 has no "Outras" with up to 6 categories', function () {
-    exemploCategorias();
-
-    Cota::query()->whereHas('categoria', fn ($categoria) => $categoria->whereIn('nome', ['Contas', 'Vestuário']))->delete();
 
     relatorioDeX(['periodo' => 'mes'])->assertInertia(fn (Assert $page) => $page
         ->has('despesasPorCategoria.rosca', 6)
+        ->where('despesasPorCategoria.rosca.4', ['nome' => 'Transporte', 'valor' => 12000, 'outras' => false])
+        ->where('despesasPorCategoria.rosca.5', ['nome' => 'Outras', 'valor' => 23000, 'outras' => true]));
+});
+
+it('CA-143.3 has no "Outras" with up to 5 categories', function () {
+    exemploCategorias();
+
+    Cota::query()->whereHas('categoria', fn ($categoria) => $categoria->whereIn('nome', ['Educação', 'Contas', 'Vestuário']))->delete();
+
+    relatorioDeX(['periodo' => 'mes'])->assertInertia(fn (Assert $page) => $page
+        ->has('despesasPorCategoria.rosca', 5)
         ->where('despesasPorCategoria.rosca', fn ($rosca) => collect($rosca)->every(fn ($fatia) => $fatia['outras'] === false)));
 });
 
@@ -294,18 +294,31 @@ it('CA-145.1 CA-145.3 forecasts income, expenses and balance of the next 6 month
     exemploPrevisao();
 
     relatorioDeX(['periodo' => $periodo])->assertInertia(fn (Assert $page) => $page
-        ->where('previsao', [
-            'meses' => [
-                ['mes' => '2026-12', 'receitas' => 500000, 'despesas' => 300000, 'resultado' => 200000, 'acumulado' => 400000],
-                ['mes' => '2027-01', 'receitas' => 0, 'despesas' => 600000, 'resultado' => -600000, 'acumulado' => -200000],
-                ['mes' => '2027-02', 'receitas' => 100000, 'despesas' => 0, 'resultado' => 100000, 'acumulado' => -100000],
-                ['mes' => '2027-03', 'receitas' => 0, 'despesas' => 0, 'resultado' => 0, 'acumulado' => -100000],
-                ['mes' => '2027-04', 'receitas' => 0, 'despesas' => 0, 'resultado' => 0, 'acumulado' => -100000],
-                ['mes' => '2027-05', 'receitas' => 0, 'despesas' => 0, 'resultado' => 0, 'acumulado' => -100000],
-            ],
-            'primeiroNegativo' => '2027-01',
-        ]));
+        ->where('previsao.meses', [
+            ['mes' => '2026-12', 'receitas' => 500000, 'despesas' => 300000, 'resultado' => 200000, 'acumulado' => 400000],
+            ['mes' => '2027-01', 'receitas' => 0, 'despesas' => 600000, 'resultado' => -600000, 'acumulado' => -200000],
+            ['mes' => '2027-02', 'receitas' => 100000, 'despesas' => 0, 'resultado' => 100000, 'acumulado' => -100000],
+            ['mes' => '2027-03', 'receitas' => 0, 'despesas' => 0, 'resultado' => 0, 'acumulado' => -100000],
+            ['mes' => '2027-04', 'receitas' => 0, 'despesas' => 0, 'resultado' => 0, 'acumulado' => -100000],
+            ['mes' => '2027-05', 'receitas' => 0, 'despesas' => 0, 'resultado' => 0, 'acumulado' => -100000],
+        ])
+        ->where('previsao.primeiroNegativo', '2027-01'));
 })->with(['6m', '3m', 'ano']);
+
+it('RN-441 sizes the forecast chart by the period, from 3 months on', function (string $periodo, int $meses, string $ultimo) {
+    exemploPrevisao();
+
+    relatorioDeX(['periodo' => $periodo])->assertInertia(fn (Assert $page) => $page
+        ->has('previsao.meses', 6)
+        ->has('previsao.grafico', $meses)
+        ->where('previsao.grafico', fn ($grafico) => $meses === 0 || collect($grafico)->last()['mes'] === $ultimo));
+})->with([
+    ['mes', 0, ''],
+    ['3m', 3, '2027-02'],
+    ['6m', 6, '2027-05'],
+    ['12m', 12, '2027-11'],
+    ['ano', 12, '2027-11'],
+]);
 
 it('CA-145.2 has no first negative month when the balance stays positive', function () {
     cotaNoRelatorio('2026-11-05', 'receita', 200000, true);

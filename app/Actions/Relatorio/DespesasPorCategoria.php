@@ -10,9 +10,9 @@ use Carbon\CarbonImmutable;
 class DespesasPorCategoria
 {
     /**
-     * How many categories the donut shows before "Outras" (RN-182).
+     * How many categories the donut shows before "Outras" (RN-182, RN-440).
      */
-    public const int NA_ROSCA = 6;
+    public const int NA_ROSCA = 5;
 
     /**
      * Estimated expenses of the user's shares in the wallet by category in the period: the ranking of

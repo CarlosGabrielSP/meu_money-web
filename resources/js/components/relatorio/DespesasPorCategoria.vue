@@ -57,9 +57,14 @@ function corDaFatia(fatia: Fatia, indice: number): string {
     return fatia.outras ? corOutras : coresCategorias[indice];
 }
 
-/** Color of a row: the same as its slice; the ones after the sixth are inside "Outras". */
+/** Categories with their own slice; the others are inside "Outras" (RN-440). */
+const comFatia = computed(
+    () => props.despesas.rosca.filter((fatia) => !fatia.outras).length,
+);
+
+/** Color of a row: the same as its slice, or the "Outras" one. */
 function corDaPosicao(indice: number): string {
-    return coresCategorias[indice] ?? corOutras;
+    return indice < comFatia.value ? coresCategorias[indice] : corOutras;
 }
 
 function largura(valor: number): string {
@@ -71,7 +76,7 @@ function largura(valor: number): string {
     <!-- Expenses by category in the period, largest first (RN-182), as ranked bars or a donut
          (RN-430, RN-440). -->
     <div class="grid gap-3">
-        <!-- Donut with the six largest and "Outras" (RN-182, RN-440); the list below is its
+        <!-- Donut with the five largest and "Outras" (RN-182, RN-440); the list below is its
              accessible version (RNF-008). -->
         <div
             v-if="grafico === 'rosca'"

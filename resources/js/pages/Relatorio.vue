@@ -12,7 +12,7 @@ import CompromissosSeries from '@/components/relatorio/CompromissosSeries.vue';
 import DespesasPorCategoria from '@/components/relatorio/DespesasPorCategoria.vue';
 import type { GraficoCategorias } from '@/components/relatorio/DespesasPorCategoria.vue';
 import DespesasPorTipo from '@/components/relatorio/DespesasPorTipo.vue';
-import DestaquesRelatorio from '@/components/relatorio/DestaquesRelatorio.vue';
+import OQueOlharPrimeiro from '@/components/relatorio/OQueOlharPrimeiro.vue';
 import GraficoEvolucao from '@/components/relatorio/GraficoEvolucao.vue';
 import PrevisaoMeses from '@/components/relatorio/PrevisaoMeses.vue';
 import RateioPeriodo from '@/components/relatorio/RateioPeriodo.vue';
@@ -21,7 +21,7 @@ import SaldosCarteiras from '@/components/relatorio/SaldosCarteiras.vue';
 import SecaoRelatorio from '@/components/relatorio/SecaoRelatorio.vue';
 import { useModoSimples } from '@/composables/useModoSimples';
 import { mesPorExtenso } from '@/lib/datas';
-import { gerarDestaques } from '@/lib/destaquesRelatorio';
+import { oQueOlharPrimeiro } from '@/lib/oQueOlharPrimeiro';
 import { relatorio } from '@/routes';
 import type {
     CarteiraResumo,
@@ -158,8 +158,8 @@ const saldoAtual = computed(
     () => props.carteiras?.find((item) => item.id === props.carteira.id)?.atual,
 );
 
-const destaques = computed(() =>
-    gerarDestaques({
+const itensParaOlhar = computed(() =>
+    oQueOlharPrimeiro({
         resumo: props.resumo,
         despesasPorCategoria: props.despesasPorCategoria,
         previsao: props.previsao,
@@ -188,7 +188,7 @@ const graficos: { valor: GraficoCategorias; rotulo: string }[] = [
 /** Chart of the categories, kept in the browser like the other view choices (RN-440). */
 const graficoCategorias = useLocalStorage<GraficoCategorias>(
     'meu-money:grafico-categorias',
-    'barras',
+    'rosca',
     // Read after mount, so the first render matches the server's (SSR).
     { initOnMounted: true, writeDefaults: false },
 );
@@ -271,11 +271,10 @@ const rotuloDespesas = computed(() =>
         />
 
         <SecaoRelatorio
-            v-if="destaques.length > 0"
-            titulo="Destaques"
-            alcance="O que olhar primeiro"
+            v-if="itensParaOlhar.length > 0"
+            titulo="O que olhar primeiro"
         >
-            <DestaquesRelatorio :destaques="destaques" />
+            <OQueOlharPrimeiro :itensParaOlhar="itensParaOlhar" />
         </SecaoRelatorio>
 
         <SecaoRelatorio
@@ -343,7 +342,7 @@ const rotuloDespesas = computed(() =>
             :alcance="`Em ${rotuloPeriodo}`"
         >
             <BlocoRelatorio
-                titulo="Evolução"
+                :titulo="ehCartao ? 'Evolução dos gastos' : 'Evolução'"
                 :ajuda="
                     ehCartao
                         ? 'Barras: compras de cada mês, pelo vencimento da fatura; reembolsos não entram. Linha: valor pago nas faturas do cartão em cada mês.'
@@ -386,7 +385,7 @@ const rotuloDespesas = computed(() =>
         >
             <div class="grid gap-4" :class="{ 'lg:grid-cols-2': compromissos }">
                 <BlocoRelatorio
-                    titulo="Previsão"
+                    :titulo="ehCartao ? 'Previsão dos gastos' : 'Previsão'"
                     :ajuda="`${
                         visao === 'mes'
                             ? ehCartao
@@ -405,10 +404,11 @@ const rotuloDespesas = computed(() =>
                             @mudar="(valor) => navegar({ visao: valor })"
                         />
                     </template>
-                    <!-- The Evolução chart over the forecast months (RN-439). -->
+                    <!-- The Evolução chart over the forecast months, as many as the period (RN-439,
+                         RN-441). -->
                     <GraficoEvolucao
-                        v-if="!modoSimples"
-                        :meses="previsao.meses"
+                        v-if="!modoSimples && previsao.grafico.length > 0"
+                        :meses="previsao.grafico"
                         :rotulo-despesas="rotuloDespesas"
                         :visao="visao"
                         :so-gastos="ehCartao"

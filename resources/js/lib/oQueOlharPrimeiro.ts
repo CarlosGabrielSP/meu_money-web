@@ -9,16 +9,16 @@ import type {
 } from '@/types';
 
 /** "bom" good news, "atencao" something to look at, "neutro" a plain fact. */
-export type TomDestaque = 'bom' | 'atencao' | 'neutro';
+export type TomDoItem = 'bom' | 'atencao' | 'neutro';
 
-export type Destaque = {
+export type ItemParaOlhar = {
     id: string;
-    tom: TomDestaque;
+    tom: TomDoItem;
     titulo: string;
     texto: string;
 };
 
-export type DadosDestaques = {
+export type DadosParaOlhar = {
     resumo: ResumoRelatorio;
     despesasPorCategoria: DespesasCategoria;
     previsao: PrevisaoRelatorio;
@@ -39,7 +39,7 @@ const ALTA_RELEVANTE = 20;
 /** Categories below this share of the expenses are too small to point out. */
 const PESO_MINIMO = 5;
 
-const ordemDoTom: Record<TomDestaque, number> = {
+const ordemDoTom: Record<TomDoItem, number> = {
     atencao: 0,
     bom: 1,
     neutro: 2,
@@ -51,7 +51,7 @@ function vezes(numero: number): string {
     );
 }
 
-function taxaDePoupanca(dados: DadosDestaques): Destaque | null {
+function taxaDePoupanca(dados: DadosParaOlhar): ItemParaOlhar | null {
     const { resumo } = dados;
 
     if (dados.ehCartao || resumo.receitas <= 0) {
@@ -86,7 +86,7 @@ function taxaDePoupanca(dados: DadosDestaques): Destaque | null {
     };
 }
 
-function maiorCategoria(dados: DadosDestaques): Destaque | null {
+function maiorCategoria(dados: DadosParaOlhar): ItemParaOlhar | null {
     const primeira = dados.despesasPorCategoria.ranking[0];
 
     if (primeira === undefined || primeira.percentual === null) {
@@ -102,7 +102,7 @@ function maiorCategoria(dados: DadosDestaques): Destaque | null {
 }
 
 /** The category that grew the most, or the fall of the expenses when nothing grew. */
-function variacaoDasDespesas(dados: DadosDestaques): Destaque | null {
+function variacaoDasDespesas(dados: DadosParaOlhar): ItemParaOlhar | null {
     const alta = dados.despesasPorCategoria.ranking
         .filter(
             (categoria) =>
@@ -135,7 +135,7 @@ function variacaoDasDespesas(dados: DadosDestaques): Destaque | null {
     return null;
 }
 
-function previsao(dados: DadosDestaques): Destaque | null {
+function previsao(dados: DadosParaOlhar): ItemParaOlhar | null {
     const ultimo = dados.previsao.meses.at(-1);
 
     if (dados.ehCartao || ultimo === undefined) {
@@ -160,7 +160,7 @@ function previsao(dados: DadosDestaques): Destaque | null {
 }
 
 /** How many months of the average expenses the current balance pays (emergency reserve). */
-function reserva(dados: DadosDestaques): Destaque | null {
+function reserva(dados: DadosParaOlhar): ItemParaOlhar | null {
     if (
         dados.ehCartao ||
         dados.saldoAtual === undefined ||
@@ -185,7 +185,7 @@ function reserva(dados: DadosDestaques): Destaque | null {
 }
 
 /** Share of the average monthly income already taken by recurring expenses. */
-function recorrentes(dados: DadosDestaques): Destaque | null {
+function recorrentes(dados: DadosParaOlhar): ItemParaOlhar | null {
     const total = dados.compromissos?.recorrentes.total ?? 0;
 
     if (dados.ehCartao || total <= 0 || dados.resumo.receitas <= 0) {
@@ -205,7 +205,7 @@ function recorrentes(dados: DadosDestaques): Destaque | null {
 /**
  * Plain-language highlights of the report, things to look at first.
  */
-export function gerarDestaques(dados: DadosDestaques): Destaque[] {
+export function oQueOlharPrimeiro(dados: DadosParaOlhar): ItemParaOlhar[] {
     return [
         taxaDePoupanca(dados),
         variacaoDasDespesas(dados),
@@ -214,6 +214,6 @@ export function gerarDestaques(dados: DadosDestaques): Destaque[] {
         maiorCategoria(dados),
         recorrentes(dados),
     ]
-        .filter((destaque): destaque is Destaque => destaque !== null)
+        .filter((item): item is ItemParaOlhar => item !== null)
         .sort((a, b) => ordemDoTom[a.tom] - ordemDoTom[b.tom]);
 }
