@@ -1,21 +1,25 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
+import { Pencil } from '@lucide/vue';
 import { ref, useId } from 'vue';
 import LancamentoController from '@/actions/App/Http/Controllers/LancamentoController';
-import CategoriaIcone from '@/components/categorias/CategoriaIcone.vue';
+import IconeAtalho from '@/components/inicio/IconeAtalho.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { dataCompleta } from '@/lib/datas';
 import { mascararValor } from '@/lib/dinheiro';
+import { edit as editarAtalhos } from '@/routes/lancamentos-rapidos';
 import type { AtalhoLancamento } from '@/types';
 
 const props = defineProps<{
@@ -87,12 +91,29 @@ function salvar(): void {
 <template>
     <section
         v-if="atalhos.length"
-        aria-label="Lançamentos rápidos"
+        aria-labelledby="titulo-atalhos"
         data-tutorial="atalhos-lancamento"
     >
+        <!-- Visible title, and a way to change the shortcuts right where they are. -->
+        <div class="mb-1 flex items-center justify-between gap-2">
+            <h2
+                id="titulo-atalhos"
+                class="text-sm font-medium text-muted-foreground"
+            >
+                Lançamentos rápidos
+            </h2>
+            <Link
+                :href="editarAtalhos()"
+                class="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-medium text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+                <Pencil class="size-3.5" aria-hidden="true" />
+                Editar
+            </Link>
+        </div>
+
         <!-- Up to 5 in one row; 6 to 8 in two rows of 4 on mobile and one row on desktop (RN-360). -->
         <ul
-            class="grid gap-1 sm:gap-2"
+            class="grid gap-2"
             :class="
                 atalhos.length > 5
                     ? 'grid-cols-4 md:grid-cols-[repeat(var(--colunas),minmax(0,1fr))]'
@@ -101,23 +122,22 @@ function salvar(): void {
             :style="{ '--colunas': atalhos.length }"
         >
             <li v-for="atalho in atalhos" :key="atalho.id" class="min-w-0">
+                <!-- Names wrap to two lines instead of hiding behind "…"; a tap darkens and
+                     shrinks the icon a little, since phones have no hover. -->
                 <button
                     type="button"
-                    class="group grid w-full min-w-0 justify-items-center gap-1 rounded-lg px-0.5 py-1 text-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    :title="`${atalho.nome} · ${atalho.tipo === 'receita' ? 'Receita' : 'Despesa'}`"
+                    class="group grid w-full min-w-0 content-start justify-items-center gap-1 rounded-lg px-0.5 py-1 text-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     :aria-label="`${atalho.nome} · ${atalho.tipo === 'receita' ? 'Receita' : 'Despesa'}`"
                     @click="abrir(atalho, $event)"
                 >
-                    <CategoriaIcone
+                    <IconeAtalho
                         :icone="atalho.icone"
-                        class="size-11 border"
-                        :class="
-                            atalho.tipo === 'receita'
-                                ? 'border-emerald-600/15 bg-emerald-600/5 text-emerald-800/80 group-hover:bg-emerald-600/10 dark:border-emerald-400/15 dark:bg-emerald-400/5 dark:text-emerald-200/75 dark:group-hover:bg-emerald-400/10'
-                                : 'border-red-600/15 bg-red-600/5 text-red-800/80 group-hover:bg-red-600/10 dark:border-red-400/15 dark:bg-red-400/5 dark:text-red-200/75 dark:group-hover:bg-red-400/10'
-                        "
+                        :tipo="atalho.tipo"
+                        class="size-11 group-hover:brightness-95 group-active:scale-95 group-active:brightness-90 dark:group-hover:brightness-110 dark:group-active:brightness-125"
                     />
-                    <span class="w-full truncate text-xs font-medium">
+                    <span
+                        class="line-clamp-2 w-full text-xs leading-tight font-medium break-words"
+                    >
                         {{ atalho.nome }}
                     </span>
                 </button>
@@ -131,9 +151,13 @@ function salvar(): void {
                 @close-auto-focus="devolverFoco"
             >
                 <DialogHeader>
-                    <DialogTitle class="pr-6">{{
-                        selecionado.nome
-                    }}</DialogTitle>
+                    <DialogTitle class="flex items-center gap-3 pr-6">
+                        <IconeAtalho
+                            :icone="selecionado.icone"
+                            :tipo="selecionado.tipo"
+                        />
+                        {{ selecionado.nome }}
+                    </DialogTitle>
                     <DialogDescription>
                         {{
                             selecionado.tipo === 'receita'
@@ -183,9 +207,23 @@ function salvar(): void {
                         />
                     </template>
 
-                    <Button type="submit" :disabled="form.processing">
-                        Salvar lançamento
-                    </Button>
+                    <!-- Main button first and "Cancelar" after it, as the other dialogs (RN-410). -->
+                    <DialogFooter class="flex-row flex-wrap justify-end">
+                        <Button type="submit" :disabled="form.processing">
+                            <Spinner
+                                v-if="form.processing"
+                                aria-hidden="true"
+                            />
+                            Salvar lançamento
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="aberto = false"
+                        >
+                            Cancelar
+                        </Button>
+                    </DialogFooter>
                 </form>
             </DialogContent>
         </Dialog>
