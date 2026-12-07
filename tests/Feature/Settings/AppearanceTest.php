@@ -114,3 +114,19 @@ test('DEC-062 the browser bar color of each palette matches its main background 
         }
     }
 })->with(Paleta::cases());
+
+test('RN-457 item 4 the migration moves an old palette to the closest Elegant palette', function (string $antiga, string $nova) {
+    $user = User::factory()->create();
+    DB::table('users')->where('id', $user->id)->update(['paleta' => $antiga]);
+
+    (require database_path('migrations/2026_12_06_224007_map_old_palettes_to_elegant_palettes_on_users_table.php'))->up();
+
+    expect(DB::table('users')->where('id', $user->id)->value('paleta'))->toBe($nova);
+})->with([
+    'Neutro' => ['neutro', 'prata'],
+    'Esmeralda' => ['esmeralda', 'verde'],
+    'Ardósia e Cobalto' => ['ardosia', 'azul'],
+    'Obsidiana e Índigo' => ['obsidiana', 'roxo'],
+    'Areia e Terracota' => ['areia', 'marrom'],
+    'Grafite e Violeta' => ['grafite', 'preto'],
+]);

@@ -36,7 +36,8 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations. Palettes without an old match go back to Neutro.
+     * Reverse the migrations. Palettes without an old match go back to Neutro, so rolling back and
+     * migrating again loses those choices (they end up on Prata): the old palettes no longer exist.
      */
     public function down(): void
     {
