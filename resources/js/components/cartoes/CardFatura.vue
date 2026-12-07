@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Pencil } from '@lucide/vue';
+import { Banknote, Pencil } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { fundoDoCard } from '@/components/carteiras/aparencia';
 import type { ModoImagem } from '@/components/carteiras/aparencia';
@@ -184,11 +184,17 @@ const credito = computed(() => props.fatura.aPagar < 0);
                     fatura.aPagar > 0 &&
                     !(membro && fatura.id === null)
                 "
-                class="ml-auto bg-saldo-foreground text-saldo hover:bg-saldo-foreground/90"
+                class="group ml-auto h-11 rounded-full bg-saldo-foreground px-5 font-semibold text-saldo shadow-lg shadow-black/30 duration-200 ease-out hover:-translate-y-0.5 hover:bg-saldo-foreground hover:shadow-xl hover:shadow-black/40 focus-visible:ring-2 focus-visible:ring-saldo-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-saldo active:translate-y-0 active:shadow-md motion-reduce:hover:translate-y-0"
                 :disabled="carregando"
                 data-test="pagar-fatura"
                 @click="pagando = true"
             >
+                <!-- Raised "Pagar" (RN-460): lifts with a deeper shadow on hover while the note swings
+                     once; with reduced motion only the shadow changes. -->
+                <Banknote
+                    class="size-5 group-hover:animate-[balancar_0.6s_ease-in-out_1] motion-reduce:group-hover:animate-none"
+                    aria-hidden="true"
+                />
                 Pagar
             </Button>
         </div>
