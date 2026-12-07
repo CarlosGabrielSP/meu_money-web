@@ -132,7 +132,7 @@
     --sidebar-ring: #3d3d3d;
     --theme-color: #f7f7f7;
     --saldo-inicio: #262626;
-    --saldo-fim: #595959;
+    --saldo-fim: #5d5d5d;
     --radius: 0.625rem;
 }
 
@@ -166,7 +166,7 @@
     --sidebar-ring: #f5f5f5;
     --theme-color: #0e0e0e;
     --saldo-inicio: #222222;
-    --saldo-fim: #4a4a4a;
+    --saldo-fim: #5d5d5d;
 }
 
 /* Destructive colors, the same in every palette (RN-153). */
@@ -212,8 +212,8 @@
     --sidebar-border: #9b4040;
     --sidebar-ring: #fef4f3;
     --theme-color: #fff4f3;
-    --saldo-inicio: #841d1f;
-    --saldo-fim: #b40316;
+    --saldo-inicio: #5c0109;
+    --saldo-fim: #ad0014;
 }
 
 [data-paleta='vermelho'].dark {
@@ -245,8 +245,8 @@
     --sidebar-border: #7d1a25;
     --sidebar-ring: #faf3f2;
     --theme-color: #140c0b;
-    --saldo-inicio: #6e010d;
-    --saldo-fim: #940110;
+    --saldo-inicio: #5f010a;
+    --saldo-fim: #af0416;
 }
 
 /* Azul: #115477 / #2278a5 */
@@ -279,8 +279,8 @@
     --sidebar-border: #2e6987;
     --sidebar-ring: #f2f8fc;
     --theme-color: #f1f8fd;
-    --saldo-inicio: #004869;
-    --saldo-fim: #025f88;
+    --saldo-inicio: #01324a;
+    --saldo-fim: #02628c;
 }
 
 [data-paleta='azul'].dark {
@@ -312,8 +312,8 @@
     --sidebar-border: #1b506a;
     --sidebar-ring: #f1f6f9;
     --theme-color: #090f13;
-    --saldo-inicio: #013c58;
-    --saldo-fim: #015378;
+    --saldo-inicio: #00324a;
+    --saldo-fim: #03628c;
 }
 
 /* Turquesa: #16848e / #2ab4c0 */
@@ -346,8 +346,8 @@
     --sidebar-border: #25747b;
     --sidebar-ring: #f0f9fa;
     --theme-color: #eff9fa;
-    --saldo-inicio: #00494f;
-    --saldo-fim: #046169;
+    --saldo-inicio: #033438;
+    --saldo-fim: #06666e;
 }
 
 [data-paleta='turquesa'].dark {
@@ -379,8 +379,8 @@
     --sidebar-border: #1b5359;
     --sidebar-ring: #f0f7f7;
     --theme-color: #071011;
-    --saldo-inicio: #024046;
-    --saldo-fim: #06585e;
+    --saldo-inicio: #023439;
+    --saldo-fim: #06666d;
 }
 
 /* Dourado: #ce922b / #efbe4b */
@@ -413,8 +413,8 @@
     --sidebar-border: #896620;
     --sidebar-ring: #fbf6f0;
     --theme-color: #fcf6ee;
-    --saldo-inicio: #5b3c02;
-    --saldo-fim: #715401;
+    --saldo-inicio: #432b00;
+    --saldo-fim: #775801;
 }
 
 [data-paleta='dourado'].dark {
@@ -446,8 +446,8 @@
     --sidebar-border: #5f461a;
     --sidebar-ring: #f8f4ef;
     --theme-color: #120d07;
-    --saldo-inicio: #4d3200;
-    --saldo-fim: #624903;
+    --saldo-inicio: #422b02;
+    --saldo-fim: #775801;
 }
 
 /* Roxo: #6f268d / #b14bcf */
@@ -480,8 +480,8 @@
     --sidebar-border: #80409b;
     --sidebar-ring: #f9f5fc;
     --theme-color: #faf5fd;
-    --saldo-inicio: #6a2088;
-    --saldo-fim: #8e23ab;
+    --saldo-inicio: #4c0066;
+    --saldo-fim: #9101b2;
 }
 
 [data-paleta='roxo'].dark {
@@ -513,8 +513,8 @@
     --sidebar-border: #671a80;
     --sidebar-ring: #f7f4f9;
     --theme-color: #110c13;
-    --saldo-inicio: #560172;
-    --saldo-fim: #770292;
+    --saldo-inicio: #4b0163;
+    --saldo-fim: #8f00b0;
 }
 
 /* Azul-mar: #1477a2 / #289fcb */
@@ -547,8 +547,8 @@
     --sidebar-border: #217293;
     --sidebar-ring: #f1f8fd;
     --theme-color: #eff8fe;
-    --saldo-inicio: #014865;
-    --saldo-fim: #04607f;
+    --saldo-inicio: #023247;
+    --saldo-fim: #066382;
 }
 
 [data-paleta='azul-mar'].dark {
@@ -580,8 +580,8 @@
     --sidebar-border: #1a5068;
     --sidebar-ring: #f0f6fa;
     --theme-color: #080f14;
-    --saldo-inicio: #013d57;
-    --saldo-fim: #055570;
+    --saldo-inicio: #013146;
+    --saldo-fim: #036281;
 }
 
 /* Marinho: #1b4d80 / #4a6e94 */
@@ -614,8 +614,8 @@
     --sidebar-border: #36628f;
     --sidebar-ring: #f2f7fe;
     --theme-color: #f1f8ff;
-    --saldo-inicio: #104476;
-    --saldo-fim: #385b80;
+    --saldo-inicio: #002f5a;
+    --saldo-fim: #305e8d;
 }
 
 [data-paleta='marinho'].dark {
@@ -647,8 +647,8 @@
     --sidebar-border: #1a4c79;
     --sidebar-ring: #f1f6fa;
     --theme-color: #0a0f15;
-    --saldo-inicio: #01386a;
-    --saldo-fim: #2c4f74;
+    --saldo-inicio: #012f5b;
+    --saldo-fim: #315f8e;
 }
 
 /* Marinho escuro: #0c335a / #1b4d80 */
@@ -681,8 +681,8 @@
     --sidebar-border: #294b6e;
     --sidebar-ring: #f3f7fc;
     --theme-color: #f2f7fd;
-    --saldo-inicio: #0c335a;
-    --saldo-fim: #1b4d80;
+    --saldo-inicio: #002042;
+    --saldo-fim: #004c8c;
 }
 
 [data-paleta='marinho-escuro'].dark {
@@ -714,8 +714,8 @@
     --sidebar-border: #24476b;
     --sidebar-ring: #f2f5f9;
     --theme-color: #0b0f14;
-    --saldo-inicio: #0c335a;
-    --saldo-fim: #1b4d80;
+    --saldo-inicio: #002042;
+    --saldo-fim: #004c8c;
 }
 
 /* Marrom: #a67b5b / #c9a27e */
@@ -748,8 +748,8 @@
     --sidebar-border: #88654a;
     --sidebar-ring: #fbf6f2;
     --theme-color: #fbf5f1;
-    --saldo-inicio: #5f391a;
-    --saldo-fim: #73512f;
+    --saldo-inicio: #4a2503;
+    --saldo-fim: #7e5225;
 }
 
 [data-paleta='marrom'].dark {
@@ -781,8 +781,8 @@
     --sidebar-border: #634225;
     --sidebar-ring: #f8f4f1;
     --theme-color: #120d0a;
-    --saldo-inicio: #522d0d;
-    --saldo-fim: #674523;
+    --saldo-inicio: #4a2605;
+    --saldo-fim: #7e5325;
 }
 
 /* Marrom escuro: #6b3a0e / #9a5a1a */
@@ -815,8 +815,8 @@
     --sidebar-border: #7d522b;
     --sidebar-ring: #fcf5f1;
     --theme-color: #fdf5f0;
-    --saldo-inicio: #673709;
-    --saldo-fim: #864900;
+    --saldo-inicio: #4c2501;
+    --saldo-fim: #8a4c01;
 }
 
 [data-paleta='marrom-escuro'].dark {
@@ -848,8 +848,8 @@
     --sidebar-border: #68401a;
     --sidebar-ring: #f9f4f1;
     --theme-color: #130d09;
-    --saldo-inicio: #572b00;
-    --saldo-fim: #733e00;
+    --saldo-inicio: #4b2400;
+    --saldo-fim: #8a4b00;
 }
 
 /* Limão: #c49c00 / #fed639 */
@@ -882,8 +882,8 @@
     --sidebar-border: #7f6a1f;
     --sidebar-ring: #f9f7ef;
     --theme-color: #faf7ee;
-    --saldo-inicio: #524001;
-    --saldo-fim: #695604;
+    --saldo-inicio: #3b2d01;
+    --saldo-fim: #6e5a02;
 }
 
 [data-paleta='limao'].dark {
@@ -915,8 +915,8 @@
     --sidebar-border: #594a1a;
     --sidebar-ring: #f7f5ef;
     --theme-color: #110e07;
-    --saldo-inicio: #463601;
-    --saldo-fim: #5d4b03;
+    --saldo-inicio: #3b2d01;
+    --saldo-fim: #6e5a02;
 }
 
 /* Folha: #93a421 / #c7c232 */
@@ -949,8 +949,8 @@
     --sidebar-border: #69711f;
     --sidebar-ring: #f6f8f0;
     --theme-color: #f6f8ef;
-    --saldo-inicio: #404701;
-    --saldo-fim: #5e5b02;
+    --saldo-inicio: #2d3301;
+    --saldo-fim: #625f02;
 }
 
 [data-paleta='folha'].dark {
@@ -982,8 +982,8 @@
     --sidebar-border: #4a501b;
     --sidebar-ring: #f4f6f0;
     --theme-color: #0e0f08;
-    --saldo-inicio: #363d02;
-    --saldo-fim: #535001;
+    --saldo-inicio: #2c3200;
+    --saldo-fim: #615e00;
 }
 
 /* Verde: #3e8e1e / #7cc43a */
@@ -1016,8 +1016,8 @@
     --sidebar-border: #3e7820;
     --sidebar-ring: #f3f8f2;
     --theme-color: #f3f9f1;
-    --saldo-inicio: #194d00;
-    --saldo-fim: #376301;
+    --saldo-inicio: #103701;
+    --saldo-fim: #3a6802;
 }
 
 [data-paleta='verde'].dark {
@@ -1049,8 +1049,8 @@
     --sidebar-border: #2c571a;
     --sidebar-ring: #f2f6f1;
     --theme-color: #0b100a;
-    --saldo-inicio: #154401;
-    --saldo-fim: #315a00;
+    --saldo-inicio: #0f3800;
+    --saldo-fim: #3a6900;
 }
 
 /* Preto: #393939 / #646464 */
@@ -1083,8 +1083,8 @@
     --sidebar-border: #515151;
     --sidebar-ring: #f7f7f7;
     --theme-color: #f7f7f7;
-    --saldo-inicio: #393939;
-    --saldo-fim: #595959;
+    --saldo-inicio: #303030;
+    --saldo-fim: #5d5d5d;
 }
 
 [data-paleta='preto'].dark {
@@ -1116,8 +1116,8 @@
     --sidebar-border: #4c4c4c;
     --sidebar-ring: #f5f5f5;
     --theme-color: #0e0e0e;
-    --saldo-inicio: #383838;
-    --saldo-fim: #4d4d4d;
+    --saldo-inicio: #303030;
+    --saldo-fim: #5d5d5d;
 }
 
 /* Preto profundo: #000000 / #393939 */
@@ -1241,9 +1241,9 @@
 
 /*
  * Balance card gradient ("Elegant" palettes): from the bottom left corner (--saldo-inicio, the dark
- * seed) to the top right corner (--saldo-fim, the light seed), like the wallet card below. Both
- * ends keep white at 7:1 and red-200/emerald-200 at 4.5:1; the start is at least 0.08 OKLCH
- * lightness below the end so the gradient shows. A card in the wallet color keeps its own gradient.
+ * seed) to the top right corner (--saldo-fim, the light seed with 25% more chroma), like the wallet
+ * card below. Both ends keep white at 75% and red-200/emerald-200 at 4.5:1; the start is at least
+ * 0.17 OKLCH lightness below the end so the gradient stands out. A card in the wallet color keeps its own gradient.
  */
 .bg-saldo:not(.fundo-carteira) {
     background-image: linear-gradient(
