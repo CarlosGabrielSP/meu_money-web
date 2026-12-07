@@ -107,6 +107,43 @@ it('CA-072.5 recalculates in mass only installments without an executed particip
         ->and($serie->fresh()->valor_parcela)->toBe(12000);
 });
 
+it('RN-461 warns that installments with a participant share already paid kept amount and split', function () {
+    $serie = serieRateada($this->a, $this->carteiraA, $this->mercado, $this->iguaisAB);
+    $parcelas = $serie->lancamentos()->orderBy('numero_parcela')->get();
+    $parcelas[0]->cotas()->where('user_id', $this->b->id)->update(['executado' => true, 'executado_em' => now()]);
+    $parcelas[2]->cotas()->where('user_id', $this->b->id)->update(['executado' => true, 'executado_em' => now()]);
+
+    $this->actingAs($this->a)->put(route('lancamentos.update', $parcelas[0]), [
+        ...dadosRateio($this->carteiraA, $this->mercado, 'iguais', $this->iguaisAB, ['data' => '2026-12-05', 'valor' => '120,00', 'descricao' => $parcelas[0]->descricao]),
+        'escopo' => 'proximas',
+    ])->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'warning')
+        ->assertInertiaFlash('toast.message', 'A parcela de 05/12 manteve valor e divisão porque um participante já pagou a parte dele. '
+            .'1 parcela manteve valor e divisão porque um participante já pagou a parte dele. As demais parcelas foram atualizadas.');
+
+    expect($serie->lancamentos()->orderBy('numero_parcela')->pluck('valor')->all())->toBe([10000, 12000, 10000, 12000]);
+});
+
+it('RN-461 names the participant when an installment without an author share was left out', function (string $acao, string $mensagem) {
+    $serie = serieRateada($this->a, $this->carteiraA, $this->mercado, [['user_id' => $this->b->id]]);
+    $parcelas = $serie->lancamentos()->orderBy('numero_parcela')->get();
+    $parcelas[2]->cotas()->where('user_id', $this->b->id)->update(['executado' => true, 'executado_em' => now()]);
+
+    $resposta = $acao === 'editar'
+        ? $this->actingAs($this->a)->put(route('lancamentos.update', $parcelas[0]), [
+            ...dadosRateio($this->carteiraA, $this->mercado, 'iguais', [['user_id' => $this->b->id]], ['data' => '2026-12-05', 'valor' => '120,00', 'descricao' => $parcelas[0]->descricao]),
+            'escopo' => 'proximas',
+        ])
+        : $this->actingAs($this->a)->delete(route('lancamentos.destroy', $parcelas[0]), ['escopo' => 'proximas']);
+
+    $resposta->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'warning')
+        ->assertInertiaFlash('toast.message', $mensagem);
+})->with([
+    'alteração' => ['editar', '1 parcela não mudou porque um participante já pagou a parte dele. As demais parcelas foram atualizadas.'],
+    'exclusão' => ['excluir', '1 parcela não foi excluída porque um participante já pagou a parte dele. As demais parcelas foram excluídas.'],
+]);
+
 it('CA-072.5 keeps an installment shared on its own when a mass edit of an unshared series has an executed participant share', function () {
     $this->actingAs($this->a)->post(route('lancamentos.store'), dadosSerie($this->carteiraA, $this->mercado, ['valor' => '100,00', 'total_parcelas' => 4, 'modo_valor' => 'parcela']))
         ->assertSessionHasNoErrors();

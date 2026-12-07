@@ -140,6 +140,68 @@ it('CA-053.6 CA-053.7 keeps notes of other installments and changes the note of 
         ->and(parcela($this->serie, 3)->descricao)->not->toBe('Televisão');
 });
 
+it('RN-461 confirms a mass edit that changed every installment of the scope', function () {
+    $quarta = parcela($this->serie, 4);
+
+    $this->actingAs($this->user)
+        ->put(route('lancamentos.update', $quarta), edicaoParcela($quarta, $this->carteira, $this->categoria, 'proximas', ['valor' => '120,00']))
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Parcelas atualizadas.');
+});
+
+it('RN-461 warns that a paid open installment and other paid installments kept their data', function () {
+    executar($this->serie, 4);
+    executar($this->serie, 6);
+    executar($this->serie, 7);
+    $quarta = parcela($this->serie, 4);
+
+    $this->actingAs($this->user)
+        ->put(route('lancamentos.update', $quarta), edicaoParcela($quarta, $this->carteira, $this->categoria, 'proximas', ['valor' => '120,00', 'executado' => '1']))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'warning')
+        ->assertInertiaFlash('toast.message', 'A parcela de 10/03 não teve descrição, valor, categoria, carteira e divisão alterados porque já está paga. '
+            .'Desmarque o pagamento para alterá-la. 2 parcelas já pagas não mudaram. As demais parcelas foram atualizadas.');
+
+    expect(parcela($this->serie, 4)->valor)->toBe(10000)
+        ->and(parcela($this->serie, 5)->valor)->toBe(12000);
+});
+
+it('RN-461 names a received income installment as "recebida" (DEC-093)', function () {
+    $this->actingAs($this->user)->post(route('lancamentos.store'), dadosSerie($this->carteira, $this->categoria, [
+        'tipo' => 'receita', 'valor' => '100,00', 'data' => '2026-12-10', 'total_parcelas' => 3, 'modo_valor' => 'parcela',
+    ]))->assertSessionHasNoErrors();
+    $receita = $this->user->parcelamentos()->latest('id')->firstOrFail();
+    executar($receita, 1);
+    $primeira = parcela($receita, 1);
+
+    $this->actingAs($this->user)
+        ->put(route('lancamentos.update', $primeira), [...edicaoParcela($primeira, $this->carteira, $this->categoria, 'todas', ['valor' => '120,00', 'executado' => '1']), 'tipo' => 'receita'])
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.message', 'A parcela de 10/12 não teve descrição, valor, categoria, carteira e divisão alterados porque já está recebida. '
+            .'Desmarque o recebimento para alterá-la. As demais parcelas foram atualizadas.');
+});
+
+it('RN-461 warns that paid installments of the scope were not deleted', function () {
+    executar($this->serie, 4);
+    executar($this->serie, 6);
+    $quarta = parcela($this->serie, 4);
+
+    $this->actingAs($this->user)
+        ->delete(route('lancamentos.destroy', $quarta), ['escopo' => 'proximas'])
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'warning')
+        ->assertInertiaFlash('toast.message', 'A parcela de 10/03 não foi excluída porque já está paga. 1 parcela já paga não foi excluída. As demais parcelas foram excluídas.');
+
+    expect($this->serie->lancamentos()->orderBy('numero_parcela')->pluck('numero_parcela')->all())->toBe([1, 2, 3, 4, 6]);
+});
+
+it('RN-461 confirms a mass deletion that removed every installment of the scope', function () {
+    $this->actingAs($this->user)
+        ->delete(route('lancamentos.destroy', parcela($this->serie, 4)), ['escopo' => 'proximas'])
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Lançamento excluído.');
+});
+
 it('CA-054.1 deletes only the open installment and keeps numbering', function () {
     $this->actingAs($this->user)
         ->delete(route('lancamentos.destroy', parcela($this->serie, 3)), ['escopo' => 'esta'])

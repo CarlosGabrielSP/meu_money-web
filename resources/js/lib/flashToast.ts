@@ -11,6 +11,12 @@ export function initializeFlashToast(): void {
             return;
         }
 
-        toast[data.type](data.message);
+        // A warning may list several reasons, so it stays longer and can be closed (RN-463).
+        toast[data.type](
+            data.message,
+            data.type === 'warning'
+                ? { duration: 10_000, closeButton: true }
+                : undefined,
+        );
     });
 }

@@ -37,11 +37,12 @@ class EditarParcelas
      *
      * A member passes the wallets delegated to them: only installments with the author's share in
      * those wallets change, and the model changes only when its wallet is one of them (RN-278, RN-291).
-     * Returns the ids of the installments changed, for the who-acted record (RN-293).
+     * Returns the ids of the installments changed, for the who-acted record (RN-293), and the
+     * partial-operation warning, or null when every part of the edit was applied (RN-461).
      *
      * @param  array{tipo: TipoLancamento, descricao: string, valor: int, data: string, categoria_id: int, carteira_id: int, observacao: string|null, executado: bool|null, rateio?: array{modo: ModoRateio, participantes: list<array{user_id: int, percentual: string|null, valor: int|null}>}|null}  $dados
      * @param  list<int>|null  $carteiras  wallets delegated to the member acting; null for the author
-     * @return list<int>
+     * @return array{alteradas: list<int>, aviso: string|null}
      *
      * @throws Throwable
      */
@@ -54,7 +55,7 @@ class EditarParcelas
         if ($escopo === EscopoSerie::Esta) {
             $this->salvarLancamento->handle($autor, $dados, $anexo, $parcela);
 
-            return [$parcela->id];
+            return ['alteradas' => [$parcela->id], 'aviso' => null];
         }
 
         $diaVencimento ??= $serie->dia_vencimento;
@@ -74,7 +75,9 @@ class EditarParcelas
             ];
         }
 
-        if ($abertaExecutada || $this->participanteExecutou($parcela, $cotas->all())) {
+        $abertaComParteTravada = ! $abertaExecutada && $this->participanteExecutou($parcela, $cotas->all());
+
+        if ($abertaExecutada || $abertaComParteTravada) {
             $dadosDaAberta = [...$dadosDaAberta, 'valor' => $parcela->valor, 'rateio' => $this->rateioAtual($parcela, $cotas->all())];
         }
 
@@ -86,13 +89,17 @@ class EditarParcelas
         $campoDaQuitacao = $diaVencimento !== $serie->dia_vencimento ? 'dia_vencimento' : 'data';
 
         $alteradas = [$parcela->id];
+        $pagas = 0;
+        $semParteDoAutor = 0;
+        $comParteTravada = 0;
+        $foraDasCarteiras = 0;
 
         $this->salvarLancamento->handle(
             $autor,
             $dadosDaAberta,
             $anexo,
             $parcela,
-            function (Lancamento $aberta) use ($serie, $escopo, $dados, $diaVencimento, $campoDaQuitacao, $carteiras, &$alteradas): void {
+            function (Lancamento $aberta) use ($serie, $escopo, $dados, $diaVencimento, $campoDaQuitacao, $carteiras, &$alteradas, &$pagas, &$semParteDoAutor, &$comParteTravada, &$foraDasCarteiras): void {
                 $diaAnterior = $serie->dia_vencimento;
                 $rateio = $dados['rateio'] ?? null;
 
@@ -115,14 +122,21 @@ class EditarParcelas
                     }
                 }
 
-                $pendentes = $serie->lancamentos()
+                $doEscopo = fn () => $serie->lancamentos()
                     ->whereKeyNot($aberta->id)
-                    ->when($escopo === EscopoSerie::Proximas, fn ($query) => $query->where('numero_parcela', '>', $aberta->numero_parcela))
-                    ->when($carteiras !== null, fn ($query) => $query->doAutorNasCarteiras($carteiras ?? []))
+                    ->when($escopo === EscopoSerie::Proximas, fn ($query) => $query->where('numero_parcela', '>', $aberta->numero_parcela));
+                $nasCarteiras = fn () => $doEscopo()->when($carteiras !== null, fn ($query) => $query->doAutorNasCarteiras($carteiras ?? []));
+
+                $pendentes = $nasCarteiras()
                     ->pendentesDoAutor()
                     ->with('cotas')
                     ->get();
                 $alteradas = [$aberta->id, ...$pendentes->modelKeys()];
+                $noEscopo = $nasCarteiras()->pluck('id')->all();
+                $travadasSemParteDoAutor = $nasCarteiras()->travadosSemParteDoAutor()->pluck('id')->all();
+                $semParteDoAutor = count($travadasSemParteDoAutor);
+                $pagas = count(array_diff($noEscopo, $pendentes->modelKeys(), $travadasSemParteDoAutor));
+                $foraDasCarteiras = $carteiras === null ? 0 : max(0, $doEscopo()->count() - count($noEscopo));
                 Cota::marcarQuitadas($pendentes->flatMap->cotas);
 
                 Lancamento::query()->whereKey($pendentes->modelKeys())->update(['descricao' => $dados['descricao']]);
@@ -161,6 +175,7 @@ class EditarParcelas
                         ]);
                     } else {
                         $pendente->save();
+                        $comParteTravada++;
                     }
                 }
 
@@ -169,7 +184,58 @@ class EditarParcelas
             $campoDaQuitacao,
         );
 
-        return $alteradas;
+        $modeloMantido = $carteiras !== null && ! in_array($serie->carteira_id, $carteiras, true);
+
+        return [
+            'alteradas' => $alteradas,
+            'aviso' => $this->aviso($serie->tipo, $abertaExecutada || $abertaComParteTravada ? $dataOriginal->format('d/m') : null, $abertaExecutada, $pagas, $semParteDoAutor, $comParteTravada, $foraDasCarteiras, $modeloMantido),
+        ];
+    }
+
+    /**
+     * What the mass edit left unchanged and why, or null when nothing was left out (RN-461 item 2).
+     * "Paga" or "recebida" follows the series type (DEC-093).
+     */
+    private function aviso(TipoLancamento $tipo, ?string $dataDaAtual, bool $abertaExecutada, int $pagas, int $semParteDoAutor, int $comParteTravada, int $foraDasCarteiras, bool $modeloMantido): ?string
+    {
+        $executada = $tipo->executadaNaInterface();
+        $participantePagou = 'um participante já '.($tipo === TipoLancamento::Receita ? 'recebeu' : 'pagou').' a parte dele';
+        $marcacao = $tipo === TipoLancamento::Receita ? 'recebimento' : 'pagamento';
+        $frases = [];
+
+        if ($dataDaAtual !== null) {
+            $frases[] = $abertaExecutada
+                ? "A parcela de {$dataDaAtual} não teve descrição, valor, categoria, carteira e divisão alterados porque já está {$executada}. Desmarque o {$marcacao} para alterá-la."
+                : "A parcela de {$dataDaAtual} manteve valor e divisão porque {$participantePagou}.";
+        }
+
+        if ($pagas > 0) {
+            $frases[] = $pagas === 1 ? "1 parcela já {$executada} não mudou." : "{$pagas} parcelas já {$executada}s não mudaram.";
+        }
+
+        if ($semParteDoAutor > 0) {
+            $frases[] = $semParteDoAutor === 1
+                ? "1 parcela não mudou porque {$participantePagou}."
+                : "{$semParteDoAutor} parcelas não mudaram porque {$participantePagou}.";
+        }
+
+        if ($comParteTravada > 0) {
+            $frases[] = $comParteTravada === 1
+                ? "1 parcela manteve valor e divisão porque {$participantePagou}."
+                : "{$comParteTravada} parcelas mantiveram valor e divisão porque {$participantePagou}.";
+        }
+
+        if ($foraDasCarteiras > 0) {
+            $frases[] = $foraDasCarteiras === 1
+                ? '1 parcela em carteira não delegada a você não mudou.'
+                : "{$foraDasCarteiras} parcelas em carteiras não delegadas a você não mudaram.";
+        }
+
+        if ($modeloMantido) {
+            $frases[] = 'O modelo da série não mudou, então as parcelas futuras seguem os dados antigos.';
+        }
+
+        return $frases === [] ? null : implode(' ', [...$frases, 'As demais parcelas foram atualizadas.']);
     }
 
     /**

@@ -56,6 +56,7 @@ class LancamentoController extends Controller
      * Update a simple entry, convert it into a series, or edit installments with a scope
      * (RF-041, RF-053, RF-057). A member acts for the author and reaches only installments of the
      * wallets delegated to them (RN-278, RN-291); the changed entries record who acted (RN-293).
+     * A mass edit that left something unchanged shows a warning instead of the success message (RN-461).
      */
     public function update(SalvarLancamentoRequest $request, Lancamento $lancamento, SalvarLancamento $salvarLancamento, CriarSerie $criarSerie, EditarParcelas $editarParcelas): RedirectResponse
     {
@@ -68,10 +69,12 @@ class LancamentoController extends Controller
             /** @var EscopoSerie $escopo */
             $escopo = $request->escopo();
 
-            $alteradas = $editarParcelas->handle($dono, $lancamento, $escopo, $dados, $request->diaVencimento(), $request->anexo(), $user->carteirasDelegadasPor($dono));
+            ['alteradas' => $alteradas, 'aviso' => $aviso] = $editarParcelas->handle($dono, $lancamento, $escopo, $dados, $request->diaVencimento(), $request->anexo(), $user->carteirasDelegadasPor($dono));
             $this->registrarQuemAgiu->alterou($user, $dono, $alteradas);
 
-            Inertia::flash('toast', ['type' => 'success', 'message' => 'Parcelas atualizadas.']);
+            Inertia::flash('toast', $aviso === null
+                ? ['type' => 'success', 'message' => 'Parcelas atualizadas.']
+                : ['type' => 'warning', 'message' => $aviso]);
 
             return back();
         }
@@ -98,7 +101,8 @@ class LancamentoController extends Controller
 
     /**
      * Delete a simple entry, or installments with a scope (RF-043, RF-054). A member removes only
-     * installments of the wallets delegated to them (RN-278, RN-291).
+     * installments of the wallets delegated to them (RN-278, RN-291). A mass deletion that kept some
+     * installment shows a warning instead of the success message (RN-461).
      */
     public function destroy(ExcluirLancamentoRequest $request, Lancamento $lancamento, ExcluirLancamento $excluirLancamento, ExcluirParcelas $excluirParcelas): RedirectResponse
     {
@@ -106,13 +110,17 @@ class LancamentoController extends Controller
         $user = $request->user();
         $escopo = $request->escopo();
 
+        $aviso = null;
+
         if ($lancamento->parcelamento_id !== null && $escopo !== null) {
-            $excluirParcelas->handle($lancamento, $escopo, $user->carteirasDelegadasPor($lancamento->user));
+            $aviso = $excluirParcelas->handle($lancamento, $escopo, $user->carteirasDelegadasPor($lancamento->user));
         } else {
             $excluirLancamento->handle($lancamento);
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Lançamento excluído.']);
+        Inertia::flash('toast', $aviso === null
+            ? ['type' => 'success', 'message' => 'Lançamento excluído.']
+            : ['type' => 'warning', 'message' => $aviso]);
 
         return back();
     }

@@ -519,7 +519,11 @@ it('CA-207.1 CA-207.4 changes only installments of delegated wallets and the mod
     $this->actingAs($this->membro)->put(route('lancamentos.update', $aberta), [
         ...dadosDelegados(['descricao' => 'TV nova', 'valor' => '100,00', 'data' => $aberta->data->toDateString()]),
         'escopo' => 'todas',
-    ])->assertSessionHasNoErrors();
+    ])->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'warning')
+        ->assertInertiaFlash('toast.message', '1 parcela em carteira não delegada a você não mudou. '
+            .($modeloDelegado ? '' : 'O modelo da série não mudou, então as parcelas futuras seguem os dados antigos. ')
+            .'As demais parcelas foram atualizadas.');
 
     expect(Lancamento::query()->whereKey($foraId)->value('descricao'))->toBe('TV')
         ->and(Lancamento::query()->whereKey($aberta->id)->value('descricao'))->toBe('TV nova')
@@ -535,7 +539,10 @@ it('CA-207.1 CA-207.4 deletes only installments of delegated wallets and does no
     $primeira->cotas()->update(['carteira_id' => $this->principal->id]);
     $total = $serie->lancamentos()->count();
 
-    $this->actingAs($this->membro)->delete(route('lancamentos.destroy', $primeira), ['escopo' => 'proximas'])->assertSessionHasNoErrors();
+    $this->actingAs($this->membro)->delete(route('lancamentos.destroy', $primeira), ['escopo' => 'proximas'])->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'warning')
+        ->assertInertiaFlash('toast.message', ($total - 1).' parcelas em carteiras não delegadas a você não foram excluídas. '
+            .'A série não foi encerrada, então novas parcelas continuam sendo geradas. As demais parcelas foram excluídas.');
 
     expect($serie->lancamentos()->count())->toBe($total - 1)
         ->and($serie->refresh()->encerrado_em)->toBeNull();

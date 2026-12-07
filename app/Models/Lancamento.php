@@ -104,6 +104,19 @@ class Lancamento extends Model
     }
 
     /**
+     * Entries without an author share where a participant share is executed or settled: mass
+     * operations leave them out (pendentesDoAutor), and the warning names the participant (RN-461).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function travadosSemParteDoAutor(Builder $query): void
+    {
+        $query->whereDoesntHave('cotas', fn (Builder $cotas) => $cotas->whereColumn('cotas.user_id', 'lancamentos.user_id'))
+            ->whereHas('cotas', fn (Builder $cotas) => $cotas->travadas());
+    }
+
+    /**
      * Entries whose author's share is in one of the wallets, or, without an author share, whose entry
      * wallet is one of them (RN-145, RN-278).
      *
