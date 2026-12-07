@@ -1255,7 +1255,7 @@
 
 /*
  * Card in the wallet color (RN-397, DEC-125): diagonal gradient from the bottom left corner (tone
- * 900, 950 in dark) to the top right corner (tone 800). Tone 800 is the lightest one where white at
+ * 950 in both modes, RN-459) to the top right corner (tone 800). Tone 800 is the lightest one where white at
  * 75%, red-200 and emerald-200 still pass AA (4.5:1) on all twelve colors; tone 700 does not. No
  * border: the color already sets the card apart from the page.
  */
@@ -1350,15 +1350,6 @@
     --saldo: var(--cc-800);
     --saldo-foreground: #ffffff;
     --saldo-borda: transparent;
-    background-color: var(--cc-800);
-    background-image: linear-gradient(
-        to top right,
-        var(--cc-900),
-        var(--cc-800)
-    );
-}
-
-.dark .fundo-carteira {
     background-color: var(--cc-900);
     background-image: linear-gradient(
         to top right,
