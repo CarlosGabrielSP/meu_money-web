@@ -90,7 +90,7 @@
 }
 
 /*
- * Account palettes "Elegant" (temas-elegant demo). Each palette comes from two seed colors, a dark
+ * Account palettes "Elegant" (RN-457, DEC-133). Each palette comes from two seed colors, a dark
  * one and a light one. Light mode: the dark seed is the primary and the side menu, the light seed is
  * the destaque; backgrounds, surfaces and borders are tinted with the dark seed hue. Dark mode: the
  * light seed is the primary, the menu is the dark seed. Seeds are darkened or lightened (same hue)
@@ -1221,7 +1221,7 @@
 
 /*
  * Main balance card (RN-169, DEC-070): the dark color of the palette, the same as the side menu,
- * with its text (at least 7:1). Prata light keeps a light menu, so its card is #262626.
+ * with its text (at least 7:1). Prata light keeps a light menu, so its card is #262626 (gradient to #5d5d5d, RN-458).
  * Income and expense on the card use emerald-200 and red-200 in every palette (RN-153, DEC-070),
  * which also pass AA on the wallet color background below (RN-397, DEC-125).
  */
@@ -1240,7 +1240,7 @@
 }
 
 /*
- * Balance card gradient ("Elegant" palettes): from the bottom left corner (--saldo-inicio, the dark
+ * Balance card gradient (RN-458, DEC-133): from the bottom left corner (--saldo-inicio, the dark
  * seed) to the top right corner (--saldo-fim, the light seed with 25% more chroma), like the wallet
  * card below. Both ends keep white at 75% and red-200/emerald-200 at 4.5:1; the start is at least
  * 0.17 OKLCH lightness below the end so the gradient stands out. A card in the wallet color keeps its own gradient.

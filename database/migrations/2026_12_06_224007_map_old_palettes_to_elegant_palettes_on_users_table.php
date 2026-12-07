@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Old palette => closest "Elegant" palette.
+     * Old palette => closest "Elegant" palette (RN-457 item 4).
      *
      * @var array<string, string>
      */

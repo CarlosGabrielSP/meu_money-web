@@ -3,8 +3,8 @@
 namespace App\Enums;
 
 /**
- * Color palette chosen in the account (RN-151, RN-152). Each palette comes from two seed colors of
- * the "Elegant" set; Prata is the default.
+ * Color palette chosen in the account (RN-151, RN-152, RN-457). Each palette comes from two seed
+ * colors of the "Elegant" set (DEC-133); Prata is the default.
  */
 enum Paleta: string
 {
