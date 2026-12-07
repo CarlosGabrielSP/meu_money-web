@@ -1,5 +1,5 @@
 @php
-    $paleta ??= \App\Enums\Paleta::Neutro;
+    $paleta ??= \App\Enums\Paleta::Prata;
     $fundo = $paleta->fundo();
 @endphp
 <!DOCTYPE html>

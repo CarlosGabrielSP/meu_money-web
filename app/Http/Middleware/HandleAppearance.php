@@ -18,7 +18,7 @@ class HandleAppearance
     public function handle(Request $request, Closure $next): Response
     {
         View::share('appearance', $request->cookie('appearance') ?? 'system');
-        View::share('paleta', $request->user()->paleta ?? Paleta::Neutro);
+        View::share('paleta', $request->user()->paleta ?? Paleta::Prata);
         View::share('modoSimples', (bool) $request->user()?->modo_simples);
 
         return $next($request);

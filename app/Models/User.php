@@ -50,7 +50,7 @@ class User extends Authenticatable implements MustVerifyEmail
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'paleta' => 'neutro',
+        'paleta' => 'prata',
         'modo_simples' => false,
     ];
 
@@ -74,7 +74,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Account palette (RN-151). A stored value outside the enum falls back to Neutro instead of
+     * Account palette (RN-151). A stored value outside the enum falls back to Prata instead of
      * breaking every page of the user.
      *
      * @return Attribute<Paleta, Paleta|string>
@@ -82,7 +82,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected function paleta(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $valor): Paleta => Paleta::tryFrom($valor ?? '') ?? Paleta::Neutro,
+            get: fn (?string $valor): Paleta => Paleta::tryFrom($valor ?? '') ?? Paleta::Prata,
             set: fn (Paleta|string $valor): string => $valor instanceof Paleta ? $valor->value : $valor,
         );
     }

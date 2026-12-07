@@ -115,7 +115,7 @@ it('CA-112.1 turns the simple mode on and off in Aparência', function () {
 });
 
 it('RN-157 changing the simple mode keeps the palette, and an invalid value changes nothing', function () {
-    $user = User::factory()->create(['paleta' => 'areia']);
+    $user = User::factory()->create(['paleta' => 'marrom']);
 
     $this->actingAs($user)
         ->patch(route('appearance.update'), ['modo_simples' => 'talvez'])
@@ -125,7 +125,7 @@ it('RN-157 changing the simple mode keeps the palette, and an invalid value chan
 
     expect($user->refresh())
         ->modo_simples->toBeTrue()
-        ->paleta->value->toBe('areia');
+        ->paleta->value->toBe('marrom');
 });
 
 it('CA-112.2 every page receives modoSimples from the account and renders it on the html element', function (bool $modoSimples) {

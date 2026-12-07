@@ -35,7 +35,7 @@ function escolher(paleta: Paleta): void {
 </script>
 
 <template>
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <button
             v-for="{ valor: paleta, nome } in props.paletas"
             :key="paleta"

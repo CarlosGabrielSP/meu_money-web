@@ -11,17 +11,17 @@ it('RNF-002 colors the browser bar with the appearance chosen by the user', func
         ->get(route('login'))
         ->assertSee('<meta name="theme-color" content="'.$cor.'">', false);
 })->with([
-    'dark' => ['dark', '#0a0a0a'],
-    'light' => ['light', '#ffffff'],
+    'dark' => ['dark', '#0e0e0e'],
+    'light' => ['light', '#f7f7f7'],
 ]);
 
 it('RNF-002 turns the browser bar dark before the app loads when the system appearance is dark', function () {
     $this->withUnencryptedCookie('appearance', 'system')
         ->get(route('login'))
         ->assertSeeInOrder([
-            '<meta name="theme-color" content="#ffffff">',
+            '<meta name="theme-color" content="#f7f7f7">',
             'if (prefersDark) {',
-            "document.querySelector('meta[name=\"theme-color\"]')?.setAttribute('content', '#0a0a0a');",
+            "document.querySelector('meta[name=\"theme-color\"]')?.setAttribute('content', '#0e0e0e');",
         ], false);
 });
 

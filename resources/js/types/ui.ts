@@ -1,12 +1,22 @@
 export type Appearance = 'light' | 'dark' | 'system';
 export type ResolvedAppearance = 'light' | 'dark';
 export type Paleta =
-    | 'neutro'
-    | 'esmeralda'
-    | 'ardosia'
-    | 'obsidiana'
-    | 'areia'
-    | 'grafite';
+    | 'prata'
+    | 'vermelho'
+    | 'azul'
+    | 'turquesa'
+    | 'dourado'
+    | 'roxo'
+    | 'azul-mar'
+    | 'marinho'
+    | 'marinho-escuro'
+    | 'marrom'
+    | 'marrom-escuro'
+    | 'limao'
+    | 'folha'
+    | 'verde'
+    | 'preto'
+    | 'preto-profundo';
 export type OpcaoPaleta = { valor: Paleta; nome: string };
 
 export type AppVariant = 'header' | 'sidebar';
