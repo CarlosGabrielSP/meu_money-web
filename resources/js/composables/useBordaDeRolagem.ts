@@ -11,10 +11,11 @@ export function useBordaDeRolagem(
     trilho: Ref<HTMLElement | null>,
     mudancas: WatchSource | WatchSource[],
 ): Ref<CSSProperties> {
-    const { arrivedState, measure } = useScroll(trilho);
+    const rolagem = useScroll(trilho);
+    const { arrivedState } = rolagem;
 
-    useResizeObserver(trilho, () => measure());
-    watch(mudancas, () => measure(), { flush: 'post' });
+    useResizeObserver(trilho, () => rolagem.measure());
+    watch(mudancas, () => rolagem.measure(), { flush: 'post' });
 
     return computed(() => {
         const esquerda = arrivedState.left ? '#000' : 'transparent';
