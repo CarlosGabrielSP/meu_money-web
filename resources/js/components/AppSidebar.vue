@@ -75,7 +75,7 @@ const itemSimulacoes = computed<NavItem>(() => ({
 }));
 
 /**
- * The simple mode keeps only Início, Adicionar, Carteiras (to create a card, DEC-087), Relatório,
+ * The simple mode keeps only Início, Adicionar, Relatório, Carteiras (to create a card, DEC-087),
  * Simulador and Recebidas, in this order (RN-357); the other pages stay reachable by address.
  * Configurações is in the user menu, as in the full mode (RN-163, DEC-075).
  */
@@ -92,15 +92,15 @@ const navSimples = computed<NavItem[]>(() => [
         acao: adicionar,
     },
     {
+        title: 'Relatório',
+        href: relatorio(),
+        icon: ChartPie,
+    },
+    {
         title: 'Carteiras',
         href: carteirasIndex(),
         icon: Wallet,
         contador: page.props.contadores.membros,
-    },
-    {
-        title: 'Relatório',
-        href: relatorio(),
-        icon: ChartPie,
     },
     itemSimulacoes.value,
     {
@@ -121,15 +121,15 @@ const navCompleta = computed<NavItem[]>(() => [
         icon: House,
     },
     {
+        title: 'Relatório',
+        href: relatorio(),
+        icon: ChartPie,
+    },
+    {
         title: 'Carteiras',
         href: carteirasIndex(),
         icon: Wallet,
         contador: page.props.contadores.membros,
-    },
-    {
-        title: 'Relatório',
-        href: relatorio(),
-        icon: ChartPie,
     },
     itemSimulacoes.value,
     {

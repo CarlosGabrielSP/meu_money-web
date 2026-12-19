@@ -61,23 +61,23 @@ const antesDoAdicionar = computed<ItemBarra[]>(() => [
         rotuloContador: '',
     },
     {
-        chave: 'carteiras',
-        titulo: 'Carteiras',
-        href: carteirasIndex(),
-        icone: Wallet,
-        contador: page.props.contadores.membros,
-        rotuloContador: 'convites de membro pendentes',
-    },
-]);
-
-const depoisDoAdicionar = computed<ItemBarra[]>(() => [
-    {
         chave: 'relatorio',
         titulo: 'Relatório',
         href: relatorio(),
         icone: ChartPie,
         contador: 0,
         rotuloContador: '',
+    },
+]);
+
+const depoisDoAdicionar = computed<ItemBarra[]>(() => [
+    {
+        chave: 'carteiras',
+        titulo: 'Carteiras',
+        href: carteirasIndex(),
+        icone: Wallet,
+        contador: page.props.contadores.membros,
+        rotuloContador: 'convites de membro pendentes',
     },
 ]);
 
@@ -114,7 +114,7 @@ function classeDaMarca(item: string): string[] {
 </script>
 
 <template>
-    <!-- Same bar in both modes: Início, Carteiras, (+), Relatório and Mais (RN-414). Simulador and
+    <!-- Same bar in both modes: Início, Relatório, (+), Carteiras and Mais (RN-414). Simulador and
          Recebidas are in the menu behind "Mais". Five items leave room for 12 px labels. -->
     <nav
         class="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid grid-cols-5 rounded-2xl border border-white/40 bg-card/60 shadow-lg ring-1 shadow-black/10 ring-black/5 backdrop-blur-xl backdrop-saturate-150 md:hidden dark:border-white/10 dark:bg-card/55 dark:ring-white/5"
